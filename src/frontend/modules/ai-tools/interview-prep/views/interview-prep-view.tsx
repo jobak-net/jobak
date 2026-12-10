@@ -49,7 +49,7 @@ function Practice({ settings, candidateName, accountId }: { settings: LiveKitSet
                 onChange={setDetails}
                 onStart={start}
                 busy={isCallActive(call)}
-                research={{ accountId, input, skipped: notes.skipped }}
+                research={{ accountId, input, skipped: notes.skipped, dropped: notes.dropped, shortened: notes.shortened }}
             />
             {call.state.phase === "ended" && !open && (
                 <div className="flex flex-wrap items-center gap-3 rounded-card border border-border-subtle bg-white/2 px-4 py-3">

@@ -23,8 +23,8 @@ export function InterviewForm({
     onStart: () => void;
     /** A call is starting or going: the form is locked. */
     busy: boolean;
-    /** Company research, with the account's id for the Steel key and how many pages were left out. Absent in the blurred preview. */
-    research?: { accountId: string; input: ReturnType<typeof useResearchInput>; skipped: number };
+    /** Company research, with the account's id for the Steel key and how many pages were left out, and whether the notes were dropped or cut to fit. Absent in the blurred preview. */
+    research?: { accountId: string; input: ReturnType<typeof useResearchInput>; skipped: number; dropped: boolean; shortened: boolean };
 }) {
     const id = useId();
     const set = (key: keyof InterviewDetails) => (value: string) => onChange({ ...details, [key]: value });
@@ -43,6 +43,10 @@ export function InterviewForm({
                     Skipped {research.skipped} company page(s) with instructions aimed at AI.
                 </p>
             )}
+            {research?.dropped && (
+                <p className="text-[13px] text-fg-tertiary">Company notes didn&apos;t fit. Shorten the job description to include them.</p>
+            )}
+            {research?.shortened && <p className="text-[13px] text-fg-tertiary">Company notes were shortened to fit.</p>}
             <div className="grid gap-4 sm:grid-cols-2">
                 <Field label="Role" htmlFor={`${id}-role`}>
                     <Input

@@ -39,12 +39,13 @@ const NOTES_HEADING = "\n\nAbout the company:\n";
  * agent: the posting is never cut, the notes take what is left under `limit`.
  * Company pages are untrusted, so each is scanned: one with instructions aimed
  * at AI is left out (and counted), the others lose their invisible characters.
+ * `dropped` says usable notes existed but none fit; `shortened` that they were cut.
  */
 export function withCompanyNotes(
     posting: string,
     pages: CompanyPage[],
     limit: number = INTERVIEW_LIMITS.jobDescription,
-): { text: string; skipped: number } {
+): { text: string; skipped: number; dropped: boolean; shortened: boolean } {
     let skipped = 0;
     const texts: string[] = [];
     for (const page of pages) {
@@ -58,14 +59,16 @@ export function withCompanyNotes(
     }
 
     const room = limit - posting.length - NOTES_HEADING.length;
-    if (texts.length === 0 || room <= 0) return { text: posting, skipped };
+    if (texts.length === 0) return { text: posting, skipped, dropped: false, shortened: false };
+    if (room <= 0) return { text: posting, skipped, dropped: true, shortened: false };
 
     let notes = texts.join("\n\n");
-    if (notes.length > room) {
+    const shortened = notes.length > room;
+    if (shortened) {
         const cut = notes.slice(0, room);
         const lastSpace = cut.lastIndexOf(" ");
         notes = (lastSpace > room / 2 ? cut.slice(0, lastSpace) : cut).trimEnd();
     }
-    if (!notes) return { text: posting, skipped };
-    return { text: posting + NOTES_HEADING + notes, skipped };
+    if (!notes) return { text: posting, skipped, dropped: true, shortened: false };
+    return { text: posting + NOTES_HEADING + notes, skipped, dropped: false, shortened };
 }
