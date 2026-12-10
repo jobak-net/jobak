@@ -5,6 +5,9 @@
  * `METADATA_KEYS` in interviewer-instructions.ts.
  */
 
+import { scanJobPosting } from "@/shared/ai-tools";
+import type { CompanyPage } from "@/shared/contracts/company-research";
+
 export interface InterviewDetails {
     role: string;
     company: string;
@@ -27,4 +30,42 @@ export function buildAgentMetadata(details: InterviewDetails, candidateName: str
         job_description: cap(details.jobDescription, INTERVIEW_LIMITS.jobDescription),
         candidate_name: cap(candidateName ?? "", INTERVIEW_LIMITS.name) || "the candidate",
     });
+}
+
+const NOTES_HEADING = "\n\nAbout the company:\n";
+
+/**
+ * The job description with the researched company pages after it, for the
+ * agent: the posting is never cut, the notes take what is left under `limit`.
+ * Company pages are untrusted, so each is scanned: one with instructions aimed
+ * at AI is left out (and counted), the others lose their invisible characters.
+ */
+export function withCompanyNotes(
+    posting: string,
+    pages: CompanyPage[],
+    limit: number = INTERVIEW_LIMITS.jobDescription,
+): { text: string; skipped: number } {
+    let skipped = 0;
+    const texts: string[] = [];
+    for (const page of pages) {
+        const scan = scanJobPosting(page.text);
+        if (scan.findings.some((finding) => finding.kind === "ai-instruction")) {
+            skipped += 1;
+            continue;
+        }
+        const cleaned = scan.cleaned.trim();
+        if (cleaned) texts.push(cleaned);
+    }
+
+    const room = limit - posting.length - NOTES_HEADING.length;
+    if (texts.length === 0 || room <= 0) return { text: posting, skipped };
+
+    let notes = texts.join("\n\n");
+    if (notes.length > room) {
+        const cut = notes.slice(0, room);
+        const lastSpace = cut.lastIndexOf(" ");
+        notes = (lastSpace > room / 2 ? cut.slice(0, lastSpace) : cut).trimEnd();
+    }
+    if (!notes) return { text: posting, skipped };
+    return { text: posting + NOTES_HEADING + notes, skipped };
 }
