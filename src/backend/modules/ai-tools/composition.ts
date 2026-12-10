@@ -44,7 +44,7 @@ export interface AiToolsModule {
   };
 }
 
-const VERSION = 7;
+const VERSION = 8;
 
 const globalForAiTools = globalThis as unknown as {
   aiToolsModule?: AiToolsModule;
