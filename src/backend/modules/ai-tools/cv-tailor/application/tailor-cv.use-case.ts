@@ -1,10 +1,11 @@
 import { ServiceUnavailableError } from "@/backend/shared/exceptions";
-import { fitCompanyPages, plantedWordsIn, restoreContactDetails, scanJobPosting, unsupportedNumbers } from "@/shared/ai-tools";
+import { plantedWordsIn, restoreContactDetails, scanJobPosting, unsupportedNumbers } from "@/shared/ai-tools";
 import { COMPANY_TEXT_MAX } from "@/shared/contracts/company-research";
 import type { CvTailorRequest, CvTailorResponse } from "@/shared/contracts/cv-tailor";
 
 import { completeWithRetry, type AiClientForUser } from "../../shared/application/complete-with-retry";
-import { inputCharsLeft, replyCeiling } from "../../shared/application/token-budget";
+import { fitCompanyToPrompt, withCompanyPlantedWords } from "../../shared/application/company-budget";
+import { replyCeiling } from "../../shared/application/token-budget";
 import { scanCompanyPages } from "../../shared/domain/company-pages";
 import { keywordsNotIn } from "../../shared/domain/claims";
 import { buildTailorPrompt, readTailorReply } from "../domain/cv-tailor-prompt";
@@ -33,11 +34,10 @@ export class TailorCvUseCase {
     const ai = await this.aiFor(user.id, request.provider);
     const posting = scanJobPosting(request.job.description);
     const company = scanCompanyPages(request.company);
-    const scan = { ...posting, plantedWords: [...new Set([...posting.plantedWords, ...company.plantedWords])] };
+    const scan = withCompanyPlantedWords(posting, company);
     // Company text only gets the room the prompt has left once the posting and the smallest reply are counted.
     const bare = buildTailorPrompt(request.cv, request.job, scan, request.focus, request.originalScores);
-    const left = inputCharsLeft(bare, RETRY_MAX_TOKENS);
-    const fitted = fitCompanyPages(company.pages, Math.min(COMPANY_TEXT_MAX.cvTailor, left));
+    const fitted = fitCompanyToPrompt(company, bare, RETRY_MAX_TOKENS, COMPANY_TEXT_MAX.cvTailor);
     const prompt = buildTailorPrompt(request.cv, request.job, scan, request.focus, request.originalScores, fitted.pages);
 
     const call = {
@@ -76,7 +76,7 @@ export class TailorCvUseCase {
       unsupportedKeywords: keywordsNotIn(tailored.keywords, request.cv.text),
       plantedWordsInCv: plantedWordsIn(contacts.text, scan.plantedWords),
       companyFindings: company.findings,
-      companyTrimmed: fitted.trimmed || company.pages.length > fitted.pages.length,
+      companyTrimmed: fitted.trimmed,
     };
   }
 }

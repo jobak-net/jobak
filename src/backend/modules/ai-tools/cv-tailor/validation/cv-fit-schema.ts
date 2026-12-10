@@ -1,9 +1,8 @@
 import { z } from "zod";
 
 import { AI_PROVIDER_IDS } from "@/shared/ai";
-import type { CvFitRequest } from "@/shared/contracts/cv-tailor";
-
 import { COMPANY_TEXT_MAX } from "@/shared/contracts/company-research";
+import type { CvFitRequest } from "@/shared/contracts/cv-tailor";
 
 import { companyResearchSchema } from "../../shared/validation/company-research-schema";
 import { cvInputSchema } from "../../cv-review/validation/cv-input-schema";

@@ -1,10 +1,11 @@
 import { ServiceUnavailableError } from "@/backend/shared/exceptions";
-import { fitCompanyPages, scanJobPosting } from "@/shared/ai-tools";
+import { scanJobPosting } from "@/shared/ai-tools";
 import { COMPANY_TEXT_MAX } from "@/shared/contracts/company-research";
 import { fitRatingFor, type CvFitRequest, type CvFitResponse } from "@/shared/contracts/cv-tailor";
 
 import { completeWithRetry, type AiClientForUser } from "../../shared/application/complete-with-retry";
-import { inputCharsLeft, replyCeiling } from "../../shared/application/token-budget";
+import { fitCompanyToPrompt, withCompanyPlantedWords } from "../../shared/application/company-budget";
+import { replyCeiling } from "../../shared/application/token-budget";
 import { scanCompanyPages } from "../../shared/domain/company-pages";
 import { buildFitPrompt, readFitReply } from "../domain/cv-tailor-prompt";
 
@@ -35,10 +36,9 @@ export class AnalyzeCvFitUseCase {
     const ai = await this.aiFor(user.id, request.provider);
     const posting = scanJobPosting(request.job.description);
     const company = scanCompanyPages(request.company);
-    const scan = { ...posting, plantedWords: [...new Set([...posting.plantedWords, ...company.plantedWords])] };
+    const scan = withCompanyPlantedWords(posting, company);
     // Company text only gets the room the prompt has left once the posting and the smallest reply are counted.
-    const left = inputCharsLeft(buildFitPrompt(request.cv, request.job, scan), RETRY_MAX_TOKENS);
-    const fitted = fitCompanyPages(company.pages, Math.min(COMPANY_TEXT_MAX.cvTailor, left));
+    const fitted = fitCompanyToPrompt(company, buildFitPrompt(request.cv, request.job, scan), RETRY_MAX_TOKENS, COMPANY_TEXT_MAX.cvTailor);
     const prompt = buildFitPrompt(request.cv, request.job, scan, fitted.pages);
 
     const call = {
@@ -63,7 +63,7 @@ export class AnalyzeCvFitUseCase {
     return {
       ...fit, provider: reply.provider, model: reply.model, score, rating: fitRatingFor(score), postingFindings: scan.findings,
       companyFindings: company.findings,
-      companyTrimmed: fitted.trimmed || company.pages.length > fitted.pages.length,
+      companyTrimmed: fitted.trimmed,
     };
   }
 }
