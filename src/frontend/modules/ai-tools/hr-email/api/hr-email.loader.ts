@@ -10,6 +10,8 @@ import { skillApiPath, type SkillVersionsResponse } from "@/shared/contracts/ski
 import { loadApplicant } from "../../api/applicant.loader";
 
 export interface HrEmailPage {
+  /** The dashboard user's id: keys the Steel key kept in the browser for company research. */
+  accountId: string;
   /** The tool opens once an AI key is saved (or when that couldn't be checked — see `loadAiAccess`). */
   unlocked: boolean;
   /** What the name starts with: the name saved for applications, else the account's. */
@@ -37,6 +39,7 @@ export async function loadHrEmailPage(): Promise<HrEmailPage> {
   ]);
 
   return {
+    accountId: user.id,
     unlocked: ai === null || ai.connected.length > 0,
     name: applicant?.name ?? user.fullName ?? "",
     savedCvs: applicant?.cvs ?? [],

@@ -9,6 +9,7 @@ import { findAiModel } from "@/shared/ai";
 import { plantedWordsIn } from "@/shared/ai-tools";
 import type { HrEmailResponse } from "@/shared/contracts/hr-email";
 
+import { CompanyPagesCheck } from "../../shared/components/company-pages-check";
 import { ResultSection, ResultSheet } from "../../shared/components/tool-parts";
 
 /** A `mailto:` link: the user's own email app opens with it, nothing is sent from here. */
@@ -31,6 +32,7 @@ export function HrEmailResult({
     styleFlags,
     recipientEmail,
     plantedWords,
+    companyTrimmed,
 }: {
     result: HrEmailResponse;
     subject: string;
@@ -43,6 +45,8 @@ export function HrEmailResult({
     recipientEmail: string;
     /** Words the posting or their message planted for AI tools. */
     plantedWords: string[];
+    /** True when the company pages sent were shortened, here or on the server. */
+    companyTrimmed: boolean;
 }) {
     const [copied, setCopied] = useState<"all" | "body" | null>(null);
     const model = findAiModel(result.provider, result.model)?.label ?? result.model;
@@ -129,6 +133,12 @@ export function HrEmailResult({
                     )}
                 </div>
             </ResultSection>
+
+            {(result.companyFindings.length > 0 || companyTrimmed) && (
+                <ResultSection>
+                    <CompanyPagesCheck findings={result.companyFindings} trimmed={companyTrimmed} />
+                </ResultSection>
+            )}
 
             <ResultSection title="Before you send it">
                 {result.notes.length > 0 ? (

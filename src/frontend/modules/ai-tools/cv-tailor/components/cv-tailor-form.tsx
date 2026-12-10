@@ -8,12 +8,15 @@ import { CV_TAILOR_LIMITS as L } from "@/shared/contracts/cv-tailor";
 
 import type { useCvTailor } from "../hooks/use-cv-tailor";
 import { CvInput } from "../../shared/components/cv-input";
+import { CompanyResearchPanel } from "../../shared/components/company-research-panel";
 import { PostingCheck } from "../../shared/components/posting-check";
+import { ReplaceWithJobAd } from "../../shared/components/replace-with-job-ad";
 import { ToolInput } from "../../shared/components/tool-parts";
 
 /** The input column: the job (the posting, checked for planted text) and the CV to tailor to it. */
-export function CvTailorForm({ tool }: { tool: ReturnType<typeof useCvTailor> }) {
+export function CvTailorForm({ tool, accountId }: { tool: ReturnType<typeof useCvTailor>; accountId: string }) {
     const id = useId();
+    const { research } = tool;
     const missing = tool.postingTooShort ? "the job posting" : tool.cv.tooShort ? "your CV" : null;
 
     return (
@@ -22,6 +25,8 @@ export function CvTailorForm({ tool }: { tool: ReturnType<typeof useCvTailor> })
                 <h2 className="text-[15px] font-semibold text-fg-primary">The job</h2>
                 <p className="mt-0.5 text-[13px] text-fg-tertiary">The requirements matter most.</p>
             </div>
+
+            <CompanyResearchPanel accountId={accountId} onJobFound={research.onJobFound} onCompanyChange={research.onCompanyChange} />
 
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
                 <Field label="Company (optional)" htmlFor={`${id}-company`}>
@@ -32,6 +37,7 @@ export function CvTailorForm({ tool }: { tool: ReturnType<typeof useCvTailor> })
                         maxLength={L.company}
                         placeholder="Khazna"
                     />
+                    {research.offers.company !== undefined && <ReplaceWithJobAd onClick={() => research.replace("company")} />}
                 </Field>
                 <Field label="Job title (optional)" htmlFor={`${id}-title`}>
                     <Input
@@ -41,6 +47,7 @@ export function CvTailorForm({ tool }: { tool: ReturnType<typeof useCvTailor> })
                         maxLength={L.jobTitle}
                         placeholder="Back End Developer"
                     />
+                    {research.offers.title !== undefined && <ReplaceWithJobAd onClick={() => research.replace("title")} />}
                 </Field>
             </div>
 
@@ -61,6 +68,7 @@ export function CvTailorForm({ tool }: { tool: ReturnType<typeof useCvTailor> })
                     placeholder="Paste the job posting here"
                     aria-invalid={tool.postingTooLong}
                 />
+                {research.offers.posting !== undefined && <ReplaceWithJobAd onClick={() => research.replace("posting")} />}
             </Field>
 
             <PostingCheck findings={tool.scan.findings} />

@@ -6,6 +6,7 @@ import type { AiProvider } from "@/frontend/modules/onboarding";
 import { errorMessageOf } from "@/frontend/shared/api";
 import { scanJobPosting } from "@/shared/ai-tools";
 import type { SavedCv } from "@/shared/contracts/applicant";
+import { COMPANY_TEXT_MAX } from "@/shared/contracts/company-research";
 import {
   COVER_LETTER_LIMITS as L,
   type CoverLetterResponse,
@@ -14,6 +15,7 @@ import {
 
 import { useWriteCoverLetter } from "../api/cover-letter.mutations";
 import { useSaveApplicantName } from "../../api/applicant.mutations";
+import { useResearchInput } from "../../shared/hooks/use-research-input";
 import { useSavedCvs } from "../../shared/hooks/use-saved-cvs";
 
 export interface CoverLetterFields {
@@ -58,6 +60,8 @@ export function useCoverLetter(defaults: { name: string }, savedInitial: SavedCv
   const [result, setResult] = useState<CoverLetterResponse | null>(null);
   const [letter, setLetter] = useState("");
   const [error, setError] = useState<string | null>(null);
+  /** Whether the pages sent with the last letter were cut to fit (here or on the server). */
+  const [companyTrimmed, setCompanyTrimmed] = useState(false);
   const write = useWriteCoverLetter();
 
   const scan = useMemo(() => scanJobPosting(fields.description), [fields.description]);
@@ -79,6 +83,14 @@ export function useCoverLetter(defaults: { name: string }, savedInitial: SavedCv
     setFields((all) => ({ ...all, [key]: value }));
     setError(null);
   }
+
+  /** Company research: fills the empty job fields, offers to replace filled ones, and carries the pages to send. */
+  const research = useResearchInput({
+    maxChars: COMPANY_TEXT_MAX.coverLetter,
+    limits: { company: L.company, title: L.jobTitle, posting: L.descriptionMax },
+    read: (key) => (key === "posting" ? fields.description : fields[key]),
+    write: (key, value) => set(key === "posting" ? "description" : key, value),
+  });
 
   function openPicker() {
     if (canWrite) setPickerOpen(true);
@@ -113,9 +125,11 @@ export function useCoverLetter(defaults: { name: string }, savedInitial: SavedCv
         applicant: { name: fields.name.trim(), ...(experienceLength > 0 && { experience: fields.experience.trim() }) },
         job: { company: fields.company.trim(), title: fields.title.trim(), description: fields.description },
         tone: fields.tone,
+        ...(research.company && { company: research.company }),
       },
       {
         onSuccess: (response) => {
+          setCompanyTrimmed(response.companyTrimmed || research.trimmed);
           setResult(response);
           setLetter(response.letter);
           setPickerOpen(false);
@@ -150,6 +164,9 @@ export function useCoverLetter(defaults: { name: string }, savedInitial: SavedCv
     writing: write.isPending,
     error,
     result,
+    research,
+    /** True when some company pages sent with the shown letter were shortened. */
+    companyTrimmed,
     /** The draft as the user edits it. */
     letter,
     setLetter,

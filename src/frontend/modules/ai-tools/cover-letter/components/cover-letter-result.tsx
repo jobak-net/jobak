@@ -14,6 +14,7 @@ import { documentTitle } from "../../shared/lib/export-document";
 import { ResultSection, ResultSheet } from "../../shared/components/tool-parts";
 import { BeforeYouSend } from "./before-you-send";
 import { PostingCheck } from "../../shared/components/posting-check";
+import { CompanyPagesCheck } from "../../shared/components/company-pages-check";
 
 /**
  * The draft, editable in place, with what it was built from: who wrote it,
@@ -27,6 +28,7 @@ export function CoverLetterResult({
     onLetterChange,
     meta,
     facts,
+    companyTrimmed,
 }: {
     result: CoverLetterResponse;
     letter: string;
@@ -35,6 +37,8 @@ export function CoverLetterResult({
     meta: { name: string; company: string };
     /** What the user wrote under "What you've done": a duration the letter claims beyond it is flagged. */
     facts: string;
+    /** True when the company pages sent were shortened, here or on the server. */
+    companyTrimmed: boolean;
 }) {
     const [copied, setCopied] = useState(false);
     const model = findAiModel(result.provider, result.model)?.label ?? result.model;
@@ -168,6 +172,12 @@ export function CoverLetterResult({
             {result.postingFindings.length > 0 && (
                 <ResultSection>
                     <PostingCheck findings={result.postingFindings} />
+                </ResultSection>
+            )}
+
+            {(result.companyFindings.length > 0 || companyTrimmed) && (
+                <ResultSection>
+                    <CompanyPagesCheck findings={result.companyFindings} trimmed={companyTrimmed} />
                 </ResultSection>
             )}
         </ResultSheet>

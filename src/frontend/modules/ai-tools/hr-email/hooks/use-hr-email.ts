@@ -6,8 +6,10 @@ import type { AiProvider } from "@/frontend/modules/onboarding";
 import { errorMessageOf } from "@/frontend/shared/api";
 import { findAiTells, scanJobPosting } from "@/shared/ai-tools";
 import type { SavedCv } from "@/shared/contracts/applicant";
+import { COMPANY_TEXT_MAX } from "@/shared/contracts/company-research";
 import {
   HR_EMAIL_LIMITS as L,
+  HR_EMAIL_RESEARCH_PURPOSES,
   type HrEmailPurpose,
   type HrEmailRequest,
   type HrEmailResponse,
@@ -17,6 +19,7 @@ import {
 import { useWriteHrEmail } from "../api/hr-email.mutations";
 import { PURPOSES } from "../lib/purposes";
 import { useSaveApplicantName } from "../../api/applicant.mutations";
+import { useResearchInput } from "../../shared/hooks/use-research-input";
 
 export interface HrEmailFields {
   name: string;
@@ -68,6 +71,8 @@ export function useHrEmail(defaults: { name: string }, savedCvs: SavedCv[]) {
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
   const [error, setError] = useState<string | null>(null);
+  /** Whether the pages sent with the last email were cut to fit (here or on the server). */
+  const [companyTrimmed, setCompanyTrimmed] = useState(false);
   const write = useWriteHrEmail();
   const saveName = useSaveApplicantName();
 
@@ -100,6 +105,16 @@ export function useHrEmail(defaults: { name: string }, savedCvs: SavedCv[]) {
     setError(null);
   }
 
+  /** Company research: fills the empty job fields, offers to replace filled ones, and carries the pages to send. */
+  const research = useResearchInput({
+    maxChars: COMPANY_TEXT_MAX.hrEmail,
+    limits: { company: L.company, title: L.jobTitle, posting: L.posting },
+    read: (key) => fields[key],
+    write: (key, value) => set(key, value),
+  });
+  /** Only some emails are about the company; for the others the panel is hidden and no pages are sent. */
+  const researchable = (HR_EMAIL_RESEARCH_PURPOSES as readonly HrEmailPurpose[]).includes(purpose);
+
   function setPurpose(next: HrEmailPurpose) {
     setPurposeState(next);
     setError(null);
@@ -125,6 +140,7 @@ export function useHrEmail(defaults: { name: string }, savedCvs: SavedCv[]) {
         notes: fields.notes.trim(),
       },
       ...(cv && { cv: { text: cv.text, source: cv.source, ...(cv.pages && { pages: cv.pages }) } }),
+      ...(researchable && research.company && { company: research.company }),
     };
   }
 
@@ -132,6 +148,7 @@ export function useHrEmail(defaults: { name: string }, savedCvs: SavedCv[]) {
     setError(null);
     write.mutate(request(provider), {
       onSuccess: (response) => {
+        setCompanyTrimmed(response.companyTrimmed || (researchable && research.trimmed));
         setResult(response);
         setSubject(response.subject);
         setBody(response.body);
@@ -174,6 +191,11 @@ export function useHrEmail(defaults: { name: string }, savedCvs: SavedCv[]) {
     writing: write.isPending,
     error,
     result,
+    research,
+    /** Whether the purpose is one the company's pages can be used for. */
+    researchable,
+    /** True when some company pages sent with the shown email were shortened. */
+    companyTrimmed,
     subject,
     setSubject,
     body,

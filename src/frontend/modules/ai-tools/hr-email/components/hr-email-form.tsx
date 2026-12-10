@@ -8,15 +8,17 @@ import { HR_EMAIL_LIMITS as L, HR_EMAIL_PURPOSES, HR_EMAIL_TONES } from "@/share
 
 import type { useHrEmail } from "../hooks/use-hr-email";
 import { PURPOSES, TONE_LABEL } from "../lib/purposes";
+import { CompanyResearchPanel } from "../../shared/components/company-research-panel";
 import { PostingCheck } from "../../shared/components/posting-check";
+import { ReplaceWithJobAd } from "../../shared/components/replace-with-job-ad";
 import { ToolInput } from "../../shared/components/tool-parts";
 
 const tooLongHint = (length: number, max: number) => `Too long: ${length.toLocaleString()} of ${max.toLocaleString()} characters`;
 
 /** The input column: what the email is for, then only the fields that purpose needs. */
-export function HrEmailForm({ tool }: { tool: ReturnType<typeof useHrEmail> }) {
+export function HrEmailForm({ tool, accountId }: { tool: ReturnType<typeof useHrEmail>; accountId: string }) {
     const id = useId();
-    const { fields, set, config } = tool;
+    const { fields, set, config, research } = tool;
 
     return (
         <ToolInput>
@@ -68,6 +70,10 @@ export function HrEmailForm({ tool }: { tool: ReturnType<typeof useHrEmail> }) {
                 />
             </Field>
 
+            {tool.researchable && (
+                <CompanyResearchPanel accountId={accountId} onJobFound={research.onJobFound} onCompanyChange={research.onCompanyChange} />
+            )}
+
             {config.fields.job && (
                 <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
                     <Field label="Company" htmlFor={`${id}-company`}>
@@ -78,6 +84,7 @@ export function HrEmailForm({ tool }: { tool: ReturnType<typeof useHrEmail> }) {
                             maxLength={L.company}
                             placeholder="Khazna"
                         />
+                        {research.offers.company !== undefined && <ReplaceWithJobAd onClick={() => research.replace("company")} />}
                     </Field>
                     <Field label="Position" htmlFor={`${id}-title`}>
                         <Input
@@ -87,6 +94,7 @@ export function HrEmailForm({ tool }: { tool: ReturnType<typeof useHrEmail> }) {
                             maxLength={L.jobTitle}
                             placeholder="Back End Developer"
                         />
+                        {research.offers.title !== undefined && <ReplaceWithJobAd onClick={() => research.replace("title")} />}
                     </Field>
                 </div>
             )}
@@ -105,6 +113,7 @@ export function HrEmailForm({ tool }: { tool: ReturnType<typeof useHrEmail> }) {
                         placeholder="Paste the job posting"
                         aria-invalid={fields.posting.length > L.posting}
                     />
+                    {research.offers.posting !== undefined && <ReplaceWithJobAd onClick={() => research.replace("posting")} />}
                 </Field>
             )}
 
