@@ -21,9 +21,9 @@ import type { ConnectionOptions } from "node:tls";
  * Since the database carries user data and encrypted API keys, the right fix
  * is the CA, not the opt-out. Supabase publishes it: Dashboard → Project
  * Settings → Database → SSL Configuration → download the certificate, save it
- * in the repo, and point `SUPABASE_DB_CA_CERT` at the path (or paste the PEM
- * into `SUPABASE_DB_CA_CERT_PEM`, which is easier on hosts with no filesystem
- * to write to).
+ * in the repo, and point `SUPABASE_DB_CA_CERT` at the path — or paste the PEM
+ * itself into `SUPABASE_DB_CA_CERT` (or `SUPABASE_DB_CA_CERT_PEM`), which is
+ * easier on hosts with no filesystem to write to.
  *
  * Without one of those set, this refuses to run in production and falls back to
  * unverified TLS in development with a warning — so a missing certificate is
@@ -51,20 +51,39 @@ function isPlaintextDatabase(connectionString: string): boolean {
   }
 }
 
+const PEM_HEADER = "-----BEGIN";
+
+/**
+ * Hosting dashboards often store a multi-line value with its newlines escaped
+ * as a literal `\n`; the PEM parser needs real ones.
+ */
+function normalizePem(pem: string): string {
+  return pem.trim().replace(/\\n/g, "\n");
+}
+
+/**
+ * The CA from the environment: the PEM itself, or the path to a file holding
+ * it. `SUPABASE_DB_CA_CERT` accepts either, since pasting the certificate into
+ * it is an easy mistake and reading that as a path fails with ENAMETOOLONG.
+ */
+function readCaCertificate(): string | undefined {
+  const pem = process.env.SUPABASE_DB_CA_CERT_PEM?.trim();
+  if (pem) return normalizePem(pem);
+
+  const value = process.env.SUPABASE_DB_CA_CERT?.trim();
+  if (!value) return undefined;
+  if (value.startsWith(PEM_HEADER)) return normalizePem(value);
+  return readFileSync(value, "utf8");
+}
+
 export function resolveSslConfig(
   connectionString: string,
 ): ConnectionOptions | false {
   if (isPlaintextDatabase(connectionString)) return false;
 
-  const pem = process.env.SUPABASE_DB_CA_CERT_PEM;
-  const path = process.env.SUPABASE_DB_CA_CERT;
-
-  if (pem) {
-    return { ca: pem, rejectUnauthorized: true };
-  }
-
-  if (path) {
-    return { ca: readFileSync(path, "utf8"), rejectUnauthorized: true };
+  const ca = readCaCertificate();
+  if (ca) {
+    return { ca, rejectUnauthorized: true };
   }
 
   if (process.env.NODE_ENV === "production") {
