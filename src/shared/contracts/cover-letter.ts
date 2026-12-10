@@ -22,6 +22,8 @@
 import type { AiProviderId } from "@/shared/ai";
 import type { PostingFinding } from "@/shared/ai-tools";
 
+import type { CompanyPageFinding, CompanyResearch } from "./company-research";
+
 export const COVER_LETTER_API_PATH = "/api/v1/ai-tools/cover-letter";
 
 export const COVER_LETTER_TONES = ["professional", "warm", "confident", "concise"] as const;
@@ -59,6 +61,8 @@ export interface CoverLetterRequest {
     description: string;
   };
   tone: CoverLetterTone;
+  /** The company's own pages, scraped in the browser; absent when the user didn't research it. */
+  company?: CompanyResearch;
 }
 
 export interface CoverLetterResponse {
@@ -84,4 +88,8 @@ export interface CoverLetterResponse {
    * are very even"). For the user to fix in their own words.
    */
   styleFlags: string[];
+  /** What the company pages hid for AI tools, each tagged with its page. Empty when there were none. */
+  companyFindings: CompanyPageFinding[];
+  /** True when some company text was cut or dropped to fit the prompt. */
+  companyTrimmed: boolean;
 }

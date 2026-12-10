@@ -1,9 +1,11 @@
 import { ServiceUnavailableError } from "@/backend/shared/exceptions";
-import { scanJobPosting } from "@/shared/ai-tools";
+import { fitCompanyPages, scanJobPosting } from "@/shared/ai-tools";
+import { COMPANY_TEXT_MAX } from "@/shared/contracts/company-research";
 import { fitRatingFor, type CvFitRequest, type CvFitResponse } from "@/shared/contracts/cv-tailor";
 
 import { completeWithRetry, type AiClientForUser } from "../../shared/application/complete-with-retry";
-import { replyCeiling } from "../../shared/application/token-budget";
+import { inputCharsLeft, replyCeiling } from "../../shared/application/token-budget";
+import { scanCompanyPages } from "../../shared/domain/company-pages";
 import { buildFitPrompt, readFitReply } from "../domain/cv-tailor-prompt";
 
 /** The analysis's ceiling: requirements and scores as JSON plus thinking; smaller for long inputs (`replyCeiling`). */
@@ -31,8 +33,13 @@ export class AnalyzeCvFitUseCase {
 
   async execute(user: { id: string }, request: CvFitRequest): Promise<CvFitResponse> {
     const ai = await this.aiFor(user.id, request.provider);
-    const scan = scanJobPosting(request.job.description);
-    const prompt = buildFitPrompt(request.cv, request.job, scan);
+    const posting = scanJobPosting(request.job.description);
+    const company = scanCompanyPages(request.company);
+    const scan = { ...posting, plantedWords: [...new Set([...posting.plantedWords, ...company.plantedWords])] };
+    // Company text only gets the room the prompt has left once the posting and the smallest reply are counted.
+    const left = inputCharsLeft(buildFitPrompt(request.cv, request.job, scan), RETRY_MAX_TOKENS);
+    const fitted = fitCompanyPages(company.pages, Math.min(COMPANY_TEXT_MAX.cvTailor, left));
+    const prompt = buildFitPrompt(request.cv, request.job, scan, fitted.pages);
 
     const call = {
       system: prompt.system,
@@ -53,6 +60,10 @@ export class AnalyzeCvFitUseCase {
     if (!fit) throw new ServiceUnavailableError(`${reply.provider} didn't return a usable analysis`);
 
     const score = fit.categories.reduce((sum, c) => sum + c.score, 0);
-    return { ...fit, provider: reply.provider, model: reply.model, score, rating: fitRatingFor(score), postingFindings: scan.findings };
+    return {
+      ...fit, provider: reply.provider, model: reply.model, score, rating: fitRatingFor(score), postingFindings: scan.findings,
+      companyFindings: company.findings,
+      companyTrimmed: fitted.trimmed || company.pages.length > fitted.pages.length,
+    };
   }
 }
