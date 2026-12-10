@@ -6,7 +6,7 @@ import type { AiProvider } from "@/frontend/modules/onboarding";
 import { errorMessageOf } from "@/frontend/shared/api";
 import { findAiTells, scanJobPosting } from "@/shared/ai-tools";
 import type { SavedCv } from "@/shared/contracts/applicant";
-import { COMPANY_TEXT_MAX } from "@/shared/contracts/company-research";
+import { COMPANY_TEXT_MAX, type CompanyResearch } from "@/shared/contracts/company-research";
 import {
   HR_EMAIL_LIMITS as L,
   HR_EMAIL_RESEARCH_PURPOSES,
@@ -73,6 +73,8 @@ export function useHrEmail(defaults: { name: string }, savedCvs: SavedCv[]) {
   const [error, setError] = useState<string | null>(null);
   /** Whether the pages sent with the last email were cut to fit (here or on the server). */
   const [companyTrimmed, setCompanyTrimmed] = useState(false);
+  /** The pages sent with the shown email, for the words they plant. */
+  const [sentCompany, setSentCompany] = useState<CompanyResearch | undefined>(undefined);
   const write = useWriteHrEmail();
   const saveName = useSaveApplicantName();
 
@@ -149,6 +151,7 @@ export function useHrEmail(defaults: { name: string }, savedCvs: SavedCv[]) {
     write.mutate(request(provider), {
       onSuccess: (response) => {
         setCompanyTrimmed(response.companyTrimmed || (researchable && research.trimmed));
+        setSentCompany(researchable ? research.company : undefined);
         setResult(response);
         setSubject(response.subject);
         setBody(response.body);
@@ -196,6 +199,8 @@ export function useHrEmail(defaults: { name: string }, savedCvs: SavedCv[]) {
     researchable,
     /** True when some company pages sent with the shown email were shortened. */
     companyTrimmed,
+    /** The company pages sent with the shown email. */
+    sentCompany,
     subject,
     setSubject,
     body,

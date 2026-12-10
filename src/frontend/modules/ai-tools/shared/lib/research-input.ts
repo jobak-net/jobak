@@ -1,5 +1,5 @@
-import { fitCompanyPages } from "@/shared/ai-tools";
-import type { CompanyResearch } from "@/shared/contracts/company-research";
+import { fitCompanyPages, scanJobPosting } from "@/shared/ai-tools";
+import type { CompanyPageFinding, CompanyResearch } from "@/shared/contracts/company-research";
 
 import type { ResearchedJob } from "./run-research";
 
@@ -30,4 +30,17 @@ export function companyForRequest(
     const fitted = fitCompanyPages(company.pages, maxChars);
     if (fitted.pages.length === 0) return { trimmed: fitted.trimmed };
     return { company: { website: company.website, pages: fitted.pages }, trimmed: fitted.trimmed };
+}
+
+/** The words the company pages try to plant in an AI's output, so a tool can flag them if they reach the text. */
+export function companyPlantedWords(company: CompanyResearch | undefined): string[] {
+    if (!company) return [];
+    return [...new Set(company.pages.flatMap((page) => scanJobPosting(page.text).plantedWords))];
+}
+
+/** The findings of each page together, in the order the pages first appear. */
+export function groupByUrl(findings: CompanyPageFinding[]): [string, CompanyPageFinding[]][] {
+    const groups = new Map<string, CompanyPageFinding[]>();
+    for (const finding of findings) groups.set(finding.url, [...(groups.get(finding.url) ?? []), finding]);
+    return [...groups];
 }

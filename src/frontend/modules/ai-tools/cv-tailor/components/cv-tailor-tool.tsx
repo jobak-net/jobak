@@ -1,5 +1,7 @@
 "use client";
 
+import { useMemo } from "react";
+
 import type { AiSettingsResponse } from "@/shared/contracts/ai-settings";
 import type { SavedCv } from "@/shared/contracts/applicant";
 
@@ -7,6 +9,7 @@ import { useCvTailor } from "../hooks/use-cv-tailor";
 import { CompanyPagesCheck } from "../../shared/components/company-pages-check";
 import { PostingCheck } from "../../shared/components/posting-check";
 import { ProviderPickerDialog } from "../../shared/components/provider-picker-dialog";
+import { companyPlantedWords } from "../../shared/lib/research-input";
 import { ResultArea, ResultSection, ResultSheet } from "../../shared/components/tool-parts";
 import { CvTailorForm } from "./cv-tailor-form";
 import { FitOverview } from "./fit-overview";
@@ -34,6 +37,11 @@ export function CvTailorTool({
     savedCvs: SavedCv[];
 }) {
     const tool = useCvTailor(savedCvs);
+    // The posting's words and the analysed company pages' words: flagged if they reach the tailored CV.
+    const plantedWords = useMemo(
+        () => [...new Set([...tool.scan.plantedWords, ...companyPlantedWords(tool.analysed?.company)])],
+        [tool.scan.plantedWords, tool.analysed?.company],
+    );
     const status = tool.analyzing ? "running" : tool.fit ? "done" : "idle";
 
     return (
@@ -68,7 +76,7 @@ export function CvTailorTool({
                             fit={tool.fit}
                             original={tool.analysed.cv.text}
                             job={tool.analysed.job}
-                            plantedWords={tool.scan.plantedWords}
+                            plantedWords={plantedWords}
                             tailored={tool.tailored}
                             text={tool.tailoredText}
                             onTextChange={tool.setTailoredText}
