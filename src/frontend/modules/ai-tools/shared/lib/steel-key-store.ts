@@ -32,21 +32,45 @@ export function readSteelKey(accountId: string, storage: Storage | undefined = b
     }
 }
 
-/** False when the browser won't keep it. */
-export function saveSteelKey(accountId: string, key: string, storage: Storage | undefined = browserStorage()): boolean {
-    if (!storage) return false;
+/** Fired on this tab when the Steel key is saved or removed; other tabs hear the browser's own `storage` event. */
+export const STEEL_KEY_CHANGED = "jobak:steel-key";
+
+/** Where the change is announced: the window, or nothing on the server. */
+type ChangeTarget = Pick<EventTarget, "dispatchEvent">;
+
+function announceChange(target: ChangeTarget | undefined): void {
+    target?.dispatchEvent(new Event(STEEL_KEY_CHANGED));
+}
+
+const browserWindow = (): ChangeTarget | undefined => (typeof window === "undefined" ? undefined : window);
+
+/** False when the key is blank or the browser won't keep it. Announces the change on success. */
+export function saveSteelKey(
+    accountId: string,
+    key: string,
+    storage: Storage | undefined = browserStorage(),
+    announceTo: ChangeTarget | undefined = browserWindow(),
+): boolean {
+    const trimmed = key.trim();
+    if (!storage || !trimmed) return false;
     try {
-        storage.setItem(steelKeyName(accountId), key.trim());
-        return true;
+        storage.setItem(steelKeyName(accountId), trimmed);
     } catch {
         return false;
     }
+    announceChange(announceTo);
+    return true;
 }
 
-export function removeSteelKey(accountId: string, storage: Storage | undefined = browserStorage()): void {
+export function removeSteelKey(
+    accountId: string,
+    storage: Storage | undefined = browserStorage(),
+    announceTo: ChangeTarget | undefined = browserWindow(),
+): void {
     try {
         storage?.removeItem(steelKeyName(accountId));
     } catch {
         /* nothing kept, nothing to remove */
     }
+    announceChange(announceTo);
 }

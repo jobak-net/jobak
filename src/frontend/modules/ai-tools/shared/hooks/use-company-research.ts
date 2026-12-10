@@ -9,10 +9,7 @@ import { normaliseSiteUrl } from "../lib/company-research";
 import { readCachedResearch, writeCachedResearch } from "../lib/research-cache";
 import { researchCacheKey, runResearch, type ResearchResult } from "../lib/run-research";
 import { retrySteel } from "../lib/steel-client";
-import { readSteelKey, type SteelKeyRead } from "../lib/steel-key-store";
-
-/** Fired on this tab when the Steel key is saved or removed; other tabs hear the browser's own `storage` event. */
-export const STEEL_KEY_CHANGED = "jobak:steel-key";
+import { readSteelKey, STEEL_KEY_CHANGED, type SteelKeyRead } from "../lib/steel-key-store";
 
 const JOB_URL_MESSAGE = "Enter the job ad's full web address.";
 const WEBSITE_MESSAGE = "Enter the company's website, like acme.com, or leave it empty.";
