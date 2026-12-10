@@ -8,6 +8,7 @@ import {
     jobFieldsFrom,
     normaliseSiteUrl,
     pickCompanyLinks,
+    researchCostLabel,
 } from "./company-research";
 import type { ScrapedPage } from "./steel-client";
 
@@ -130,4 +131,11 @@ test("jobFieldsFrom falls back to the page title", () => {
         company: "Acme",
         posting: cleanPageText(markdown, 12_000),
     });
+});
+
+test("researchCostLabel prices a run at half a cent a page", () => {
+    assert.equal(researchCostLabel(5), "$0.025");
+    assert.equal(researchCostLabel(2), "$0.01");
+    assert.equal(researchCostLabel(3), "$0.015");
+    assert.equal(researchCostLabel(1), "$0.005");
 });

@@ -52,10 +52,34 @@ test("runResearch stops on a blocked job ad", async () => {
 });
 
 test("runResearch keeps an empty-looking job ad when JSON-LD carries the posting", async () => {
-    const jsonLd = [{ "@type": "JobPosting", title: "Dev", description: "<p>Build things</p>" }];
+    const jsonLd = [{ "@type": "JobPosting", title: "Dev", description: `<p>${"Build things. ".repeat(30)}</p>` }];
     const { scrape } = fakeScrape((url) => page(url, { markdown: "", jsonLd }));
     const result = await runResearch({ ...input, website: "" }, { scrape });
-    assert.equal(result.job.posting, "Build things");
+    assert.ok(result.job.posting.startsWith("Build things."));
+});
+
+test("runResearch stops on a job ad that answers with an error status", async () => {
+    const { scrape } = fakeScrape((url) => page(url, { statusCode: 404 }));
+    await assert.rejects(runResearch(input, { scrape }), new Error(BLOCKED_MESSAGES.status(404)));
+});
+
+test("runResearch stops on an empty job ad with no JSON-LD, even when the page has a little junk text", async () => {
+    const { scrape } = fakeScrape((url) => page(url, { markdown: "Loading..." }));
+    await assert.rejects(runResearch(input, { scrape }), new Error(BLOCKED_MESSAGES.empty(200)));
+});
+
+test("runResearch stops on an empty job ad whose JSON-LD posting is only a few words", async () => {
+    const jsonLd = [{ "@type": "JobPosting", title: "Dev", description: "Short" }];
+    const { scrape } = fakeScrape((url) => page(url, { markdown: "", jsonLd }));
+    await assert.rejects(runResearch(input, { scrape }), new Error(BLOCKED_MESSAGES.empty(200)));
+});
+
+test("runResearch marks transient company-page failures as retryable", async () => {
+    const { scrape } = fakeScrape((url, call) =>
+        call === 3 ? new SteelError("rate-limited") : call === 4 ? new SteelError("failed") : call === 5 ? new SteelError("network") : page(url, url === "https://acme.com/" ? { links: HOME_LINKS } : {}),
+    );
+    const result = await runResearch(input, { scrape });
+    assert.deepEqual(result.failed.map((f) => f.retryable), [true, false, true]);
 });
 
 test("runResearch without a website reads only the job ad", async () => {
@@ -75,6 +99,7 @@ test("runResearch keeps earlier pages when a later scrape fails", async () => {
     assert.equal(result.failed.length, 1);
     assert.equal(result.failed[0]?.message, STEEL_ERROR_MESSAGES["rate-limited"]);
     assert.equal(result.failed[0]?.url, "https://acme.com/values");
+    assert.equal(result.failed[0]?.retryable, true);
 });
 
 test("runResearch sends a blocked home page to failed and follows no links", async () => {

@@ -85,3 +85,21 @@ test("retries only transient errors", () => {
   assert.equal(retrySteel(0, new SteelError("bad-key")), false);
   assert.equal(retrySteel(0, new Error("x")), false);
 });
+
+test("ignores fields of the wrong type instead of crashing", async () => {
+  const { fn } = fakeFetch(200, {
+    content: { markdown: 5 },
+    metadata: { title: { a: 1 }, statusCode: "200", jsonLd: { "@type": "JobPosting" } },
+    links: "https://a.com/about",
+  });
+  assert.deepEqual(await scrapePage("k", "https://a.com", { fetch: fn }), {
+    url: "https://a.com",
+    title: "",
+    markdown: "",
+    statusCode: null,
+    links: [],
+    jsonLd: [],
+  });
+  const nul = fakeFetch(200, null);
+  assert.equal((await scrapePage("k", "https://a.com", { fetch: nul.fn })).title, "");
+});

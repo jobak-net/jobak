@@ -45,7 +45,7 @@ export function CompanyResearchPanel({
     return (
         <section aria-label="Research the company" className="space-y-3 rounded-card border border-border-subtle bg-white/2 p-4">
             <p className="text-[13px] font-medium text-fg-primary">Research the company</p>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-3">
                 <Field label="Job ad URL" htmlFor="research-job-url">
                     <Input
                         id="research-job-url"
@@ -77,7 +77,7 @@ export function CompanyResearchPanel({
                     {research.error}
                 </p>
             )}
-            {result && <ResearchResults result={result} company={company} onRemove={research.removePage} />}
+            {result && <ResearchResults result={result} company={company} fromCache={research.fromCache} onRemove={research.removePage} />}
         </section>
     );
 }

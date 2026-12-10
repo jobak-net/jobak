@@ -8,6 +8,14 @@ import type { PageLink, ScrapedPage } from "./steel-client";
 
 export const RESEARCH_LIMITS = { companyLinks: 3, pageText: 2_500, postingText: 12_000, minPageText: 200 } as const;
 
+/** What Steel charges for one page read, in dollars. */
+const PAGE_PRICE = 0.005;
+
+/** "$0.025" for 5 pages: what a run cost, for the line under the results. */
+export function researchCostLabel(pages: number): string {
+    return `$${(pages * PAGE_PRICE).toFixed(3).replace(/0$/, "")}`;
+}
+
 export type BlockedReason = "blocked" | "empty" | "status";
 
 export const BLOCKED_MESSAGES: Record<BlockedReason, (statusCode: number | null) => string> = {

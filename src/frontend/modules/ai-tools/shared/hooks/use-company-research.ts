@@ -42,6 +42,8 @@ export function useCompanyResearch(accountId: string) {
     const [jobUrl, setJobUrl] = useState("");
     const [website, setWebsite] = useState("");
     const [result, setResult] = useState<ResearchResult | null>(null);
+    /** True when the shown result came from the session cache, so this run cost nothing. */
+    const [fromCache, setFromCache] = useState(false);
     const [removed, setRemoved] = useState<string[]>([]);
     const [inputError, setInputError] = useState<string | null>(null);
 
@@ -49,17 +51,18 @@ export function useCompanyResearch(accountId: string) {
         mutationFn: async ({ job, site }: { job: string; site: string }) => {
             const cacheName = researchCacheKey(accountId, job, site);
             const cached = readCachedResearch(cacheName);
-            if (cached) return cached;
+            if (cached) return { fresh: cached, cached: true };
             const read = readSteelKey(accountId);
             if (read.state !== "saved") throw new Error("Add your Steel key in Settings first.");
             const fresh = await runResearch({ key: read.key, jobUrl: job, website: site });
             writeCachedResearch(cacheName, fresh);
-            return fresh;
+            return { fresh, cached: false };
         },
         // A run's errors carry the Steel error as `cause`; only that kind of failure is worth trying again.
         retry: (failureCount, error) => retrySteel(failureCount, error.cause),
-        onSuccess: (fresh) => {
+        onSuccess: ({ fresh, cached }) => {
             setResult(fresh);
+            setFromCache(cached);
             setRemoved([]);
         },
     });
@@ -71,6 +74,10 @@ export function useCompanyResearch(accountId: string) {
         const site = website.trim() ? normaliseSiteUrl(website) : "";
         if (site === null) return setInputError(WEBSITE_MESSAGE);
         setInputError(null);
+        // The earlier job's pages must not outlive a run that then fails.
+        setResult(null);
+        setRemoved([]);
+        setFromCache(false);
         mutation.mutate({ job, site });
     }
 
@@ -90,6 +97,7 @@ export function useCompanyResearch(accountId: string) {
         run,
         running: mutation.isPending,
         result,
+        fromCache,
         error: inputError ?? mutation.error?.message ?? null,
         removePage: (url: string) => setRemoved((current) => [...current, url]),
         company,

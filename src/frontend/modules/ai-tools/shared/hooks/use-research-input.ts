@@ -58,7 +58,8 @@ export function useResearchInput({
         if (value === undefined) return;
         write(key, value);
         setHeld((all) => {
-            const { [key]: _gone, ...rest } = all;
+            const rest = { ...all };
+            delete rest[key];
             return rest;
         });
     }

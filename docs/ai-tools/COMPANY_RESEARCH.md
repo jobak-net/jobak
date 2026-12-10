@@ -45,7 +45,11 @@ the tool works as usual.
 At most **5 pages a run**: 1 job ad, 1 company home page and 3 more company
 pages. The panel shows "up to 5 pages · about $0.03 on your Steel account"
 before you press Research. Steel allows 20 reads a minute from one address;
-if it is busy the panel asks you to try again shortly.
+if it is busy the panel asks you to try again shortly (a result with a page
+that failed that way is not kept for the session, so pressing Research again
+reads it again). When a run finishes the panel shows what it cost, like "Read 5
+pages · about $0.025 on your Steel account", or "From earlier in this session ·
+no new cost" when the result came from the session.
 
 ## Which tools use it
 
@@ -78,7 +82,9 @@ AI providers on a free plan limit how much one request can carry. Company text
 is the part that gives way: each tool caps the total company text it sends
 (cover letter 6,000 characters, CV tailor 3,000, HR email 5,000), and the
 backend trims it further, last page first, to what is left after your CV, the
-posting and the reply are counted. Your posting and CV are never cut for it.
+posting and the reply are counted. Company text only takes the slack: the reply ceiling with
+pages is the same as it would be without them. Your posting and CV are never
+cut for it.
 When pages were shortened, the result says "Some company pages were shortened to
 fit your AI's limit."
 

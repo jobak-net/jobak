@@ -29,6 +29,8 @@ export interface ResearchedJob {
 export interface ResearchFailure {
     url: string;
     message: string;
+    /** True for a failure a second try can fix (Steel busy, no network), so the result is not cached. */
+    retryable: boolean;
 }
 
 export interface ResearchResult {
@@ -54,8 +56,9 @@ function steelMessage(error: unknown): string {
 function readJobAd(page: ScrapedPage): ResearchedJob {
     const reason = blockedReason(page);
     const fields = jobFieldsFrom(page);
-    // Job boards often carry the ad in JSON-LD only, which the empty check ignores.
-    if (reason === "blocked" || reason === "status" || (reason === "empty" && !fields.posting)) {
+    // Job boards often carry the ad in JSON-LD only, which the empty check ignores:
+    // an "empty" page goes on only when the JSON-LD gave a real posting.
+    if (reason === "blocked" || reason === "status" || (reason === "empty" && fields.posting.length < RESEARCH_LIMITS.minPageText)) {
         throw stop(BLOCKED_MESSAGES[reason ?? "empty"](page.statusCode));
     }
     return { url: page.url, ...fields };
@@ -93,12 +96,13 @@ export async function runResearch(
             if (error instanceof SteelError && (error.kind === "bad-key" || error.kind === "no-credit")) {
                 throw stop(STEEL_ERROR_MESSAGES[error.kind], error);
             }
-            failed.push({ url, message: steelMessage(error) });
+            const retryable = error instanceof SteelError && (error.kind === "rate-limited" || error.kind === "network");
+            failed.push({ url, message: steelMessage(error), retryable });
             return null;
         }
         const reason = blockedReason(page);
         if (reason) {
-            failed.push({ url, message: BLOCKED_MESSAGES[reason](page.statusCode) });
+            failed.push({ url, message: BLOCKED_MESSAGES[reason](page.statusCode), retryable: false });
             return null;
         }
         pages.push({

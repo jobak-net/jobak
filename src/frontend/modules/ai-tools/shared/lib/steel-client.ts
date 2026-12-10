@@ -89,12 +89,14 @@ export async function scrapePage(
     } catch {
         throw new SteelError("failed", response.status);
     }
+    // Steel's answer is outside our control: take only fields of the right type.
+    const { content, metadata, links } = raw ?? {};
     return {
         url,
-        title: raw.metadata?.title ?? "",
-        markdown: raw.content?.markdown ?? "",
-        statusCode: raw.metadata?.statusCode ?? null,
-        links: raw.links ?? [],
-        jsonLd: raw.metadata?.jsonLd ?? [],
+        title: typeof metadata?.title === "string" ? metadata.title : "",
+        markdown: typeof content?.markdown === "string" ? content.markdown : "",
+        statusCode: typeof metadata?.statusCode === "number" ? metadata.statusCode : null,
+        links: Array.isArray(links) ? links : [],
+        jsonLd: Array.isArray(metadata?.jsonLd) ? metadata.jsonLd : [],
     };
 }
