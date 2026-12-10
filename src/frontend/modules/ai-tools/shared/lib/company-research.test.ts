@@ -63,6 +63,13 @@ test("pickCompanyLinks matches Arabic link text", () => {
     ]);
 });
 
+test("pickCompanyLinks survives malformed percent-encoding", () => {
+    assert.deepEqual(
+        pickCompanyLinks("https://acme.com/", [link("https://acme.com/100%", "About"), link("https://acme.com/about")]),
+        ["https://acme.com/100%", "https://acme.com/about"],
+    );
+});
+
 test("cleanPageText strips images, link-only lines and extra blank lines", () => {
     const md = "![logo](x.png)\n[Home](/)\n\nWe build   tools.\n\n\n\n[Read more](/a) about us";
     assert.equal(cleanPageText(md), "We build tools.\n\nRead more about us");

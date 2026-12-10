@@ -65,7 +65,13 @@ function dedupeKey(url: URL): string {
 }
 
 function groupOf(url: URL, text: string): number {
-    const haystack = `${decodeURIComponent(url.pathname)} ${text}`.toLowerCase();
+    let path = url.pathname;
+    try {
+        path = decodeURIComponent(path);
+    } catch {
+        // Malformed percent-encoding: match against the raw path.
+    }
+    const haystack = `${path} ${text}`.toLowerCase();
     return LINK_GROUPS.findIndex((words) => words.some((word) => haystack.includes(word)));
 }
 
