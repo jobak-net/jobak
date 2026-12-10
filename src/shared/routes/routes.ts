@@ -32,5 +32,8 @@ export const SETTINGS_HREF = "/dashboard/settings";
 /** Settings, opened on the tab where the Apify token is added (kept in the browser only). */
 export const APIFY_SETTINGS_HREF = "/dashboard/settings?tab=job-collection";
 
+/** Settings, opened on the tab where the Steel key is added (kept in the browser only). */
+export const STEEL_SETTINGS_HREF = "/dashboard/settings?tab=web-research";
+
 /** Find jobs elsewhere: Apify actors run from the browser on the user's own Apify account. */
 export const JOB_COLLECTION_HREF = "/dashboard/job-collection";
