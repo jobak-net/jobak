@@ -46,9 +46,9 @@ export class WriteHrEmailUseCase {
       posting: withCompanyPlantedWords(scanJobPosting(request.job.posting), company),
       theirMessage: scanJobPosting(request.context.theirMessage),
     };
-    // Company text only gets the room the prompt has left once the posting and the smallest reply are counted.
+    // Company text only gets the slack: the room left once the reply ceiling the bare prompt would get is counted.
     const bare = buildHrEmailPrompt(request, profile, scans);
-    const fitted = fitCompanyToPrompt(company, bare, RETRY_MAX_TOKENS, COMPANY_TEXT_MAX.hrEmail);
+    const fitted = fitCompanyToPrompt(company, bare, replyCeiling(bare, { max: MAX_TOKENS, min: RETRY_MAX_TOKENS }), COMPANY_TEXT_MAX.hrEmail);
     const prompt = buildHrEmailPrompt(request, profile, scans, fitted.pages);
 
     const call = {

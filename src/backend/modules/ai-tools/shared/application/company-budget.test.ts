@@ -5,7 +5,7 @@ import type { PostingScan } from "@/shared/ai-tools";
 
 import { COMPANY_PAGES_RULE, companyPagesBlock, type ScannedCompany } from "../domain/company-pages";
 import { fitCompanyToPrompt, withCompanyPlantedWords } from "./company-budget";
-import { inputCharsLeft } from "./token-budget";
+import { inputCharsLeft, replyCeiling } from "./token-budget";
 
 const scan = (plantedWords: string[]): PostingScan => ({ findings: [], cleaned: "posting", plantedWords });
 const company = (pages: ScannedCompany["pages"], plantedWords: string[] = []): ScannedCompany => ({ pages, findings: [], plantedWords });
@@ -50,4 +50,18 @@ test("fitCompanyToPrompt is trimmed when a page is dropped or cut", () => {
 test("fitCompanyToPrompt gives no pages when the prompt leaves no room", () => {
   const full = { system: "s".repeat(30_000), user: "" };
   assert.deepEqual(fitCompanyToPrompt(company([page(1, 500)]), full, 1_500, 5_000), { pages: [], trimmed: true });
+});
+
+test("company text takes only the slack: the reply ceiling with pages equals the one without them", () => {
+  const limits = { max: 3_000, min: 1_500 };
+  // Roughly a cover letter with an 8,000-character posting.
+  const bare = { system: "s".repeat(4_000), user: "u".repeat(8_000) };
+  const fitted = fitCompanyToPrompt(company([page(1, 2_500), page(2, 2_500), page(3, 2_500)]), bare, replyCeiling(bare, limits), 6_000);
+  assert.ok(fitted.pages.length > 0, "some company text should fit in the slack");
+  const final = { system: `${bare.system}\n${COMPANY_PAGES_RULE}`, user: `${bare.user}\n${companyPagesBlock(fitted.pages)}\n` };
+  assert.ok(Math.abs(replyCeiling(final, limits) - replyCeiling(bare, limits)) <= 1, `${replyCeiling(final, limits)} vs ${replyCeiling(bare, limits)}`);
+  // Counting against the smallest reply instead is what ate the ceiling.
+  const greedy = fitCompanyToPrompt(company([page(1, 2_500), page(2, 2_500), page(3, 2_500)]), bare, limits.min, 6_000);
+  const greedyFinal = { system: final.system, user: `${bare.user}\n${companyPagesBlock(greedy.pages)}\n` };
+  assert.ok(replyCeiling(greedyFinal, limits) < replyCeiling(bare, limits));
 });

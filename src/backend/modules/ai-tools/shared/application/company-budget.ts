@@ -11,8 +11,9 @@ export function withCompanyPlantedWords(scan: PostingScan, company: ScannedCompa
 
 /**
  * The company pages that fit a prompt: company text gives way first. Room is
- * what `inputCharsLeft` allows for the bare prompt (without pages) and the
- * smallest reply, minus what adding pages costs besides their text (the rule,
+ * what `inputCharsLeft` allows for the bare prompt (without pages) and
+ * `replyMin`, which callers set to the bare prompt's own reply ceiling so
+ * pages never lower it, minus what adding pages costs besides their text (the rule,
  * the `<company_pages>` wrapper, each page's tags), capped at `textMax`.
  */
 export function fitCompanyToPrompt(

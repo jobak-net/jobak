@@ -90,9 +90,14 @@ export class WriteCoverLetterUseCase {
     const fill = { name: applicant.name, company: request.job.company, role: request.job.title };
 
     const brief = { profile, applicant, job: request.job, scan, tone: request.tone, matchedSkills };
-    // Company text only gets the room the prompt has left once the posting and the smallest reply are counted.
+    // Company text only gets the slack: the room left once the reply ceiling the bare prompt would get is counted.
     const bare = buildCoverLetterPrompt(brief);
-    const fitted = fitCompanyToPrompt(company, bare, DRAFT_RETRY_MAX_TOKENS, COMPANY_TEXT_MAX.coverLetter);
+    const fitted = fitCompanyToPrompt(
+      company,
+      bare,
+      replyCeiling(bare, { max: DRAFT_MAX_TOKENS, min: DRAFT_RETRY_MAX_TOKENS }),
+      COMPANY_TEXT_MAX.coverLetter,
+    );
     const prompt = buildCoverLetterPrompt(brief, fitted.pages);
 
     const draftRequest = {

@@ -37,8 +37,9 @@ export class AnalyzeCvFitUseCase {
     const posting = scanJobPosting(request.job.description);
     const company = scanCompanyPages(request.company);
     const scan = withCompanyPlantedWords(posting, company);
-    // Company text only gets the room the prompt has left once the posting and the smallest reply are counted.
-    const fitted = fitCompanyToPrompt(company, buildFitPrompt(request.cv, request.job, scan), RETRY_MAX_TOKENS, COMPANY_TEXT_MAX.cvTailor);
+    // Company text only gets the slack: the room left once the reply ceiling the bare prompt would get is counted.
+    const bare = buildFitPrompt(request.cv, request.job, scan);
+    const fitted = fitCompanyToPrompt(company, bare, replyCeiling(bare, { max: MAX_TOKENS, min: RETRY_MAX_TOKENS }), COMPANY_TEXT_MAX.cvTailor);
     const prompt = buildFitPrompt(request.cv, request.job, scan, fitted.pages);
 
     const call = {
