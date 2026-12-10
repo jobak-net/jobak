@@ -14,3 +14,12 @@ export function replyCeiling(prompt: { system: string; user: string }, limits: {
   const input = Math.ceil((prompt.system.length + prompt.user.length) / CHARS_PER_TOKEN);
   return Math.max(limits.min, Math.min(limits.max, MINUTE_BUDGET - input));
 }
+
+/**
+ * How many characters of extra input still fit once the prompt and the smallest
+ * reply `replyMin` are counted. Never negative.
+ */
+export function inputCharsLeft(prompt: { system: string; user: string }, replyMin: number): number {
+  const chars = (MINUTE_BUDGET - replyMin) * CHARS_PER_TOKEN - (prompt.system.length + prompt.user.length);
+  return Math.max(0, Math.floor(chars));
+}

@@ -15,3 +15,4 @@ export {
   type PostingFindingKind,
   type PostingScan,
 } from "./posting-scan";
+export { fitCompanyPages } from "./fit-company-pages";
