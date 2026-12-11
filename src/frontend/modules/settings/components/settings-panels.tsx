@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 
 import { StepTabs, stepTabId, useSlideDirection, JobakMark, Button } from "@/frontend/shared/ui";
-import { LiveKitSettingsPanel, useLiveKitSettings } from "@/frontend/modules/ai-tools";
+import { LiveKitSettingsPanel, SteelSettingsPanel, useLiveKitSettings } from "@/frontend/modules/ai-tools";
 import { ApifyTokenPanel, useApifyToken } from "@/frontend/modules/job-collection";
 import { ConnectionPanel, ChooseScreen, KeyScreen, PROVIDER_INFO } from "@/frontend/modules/onboarding";
 import { cn } from "@/frontend/shared/lib";
@@ -38,6 +38,7 @@ const TAB_LABEL: Record<TabId, string> = {
     ai: "AI provider",
     "job-collection": "Job collection",
     "interview-practice": "Interview practice",
+    "web-research": "Web research",
     notifications: "Notifications",
     account: "Account",
 };
@@ -126,6 +127,10 @@ export function SettingsPanels({
             title: "Practise interviews out loud",
             description: "Optional. Connect your own LiveKit to unlock interview practice: an AI interviewer that calls you in the browser.",
         },
+        "web-research": {
+            title: "Read the job and the company",
+            description: "Optional. Add your Steel key so the AI tools can read a job ad and a company's website before they write.",
+        },
         notifications: {
             title: "What should Jobak tell you about?",
             description: "Pick the updates worth an email. Everything else stays on your dashboard.",
@@ -183,6 +188,7 @@ export function SettingsPanels({
                                     ? "…"
                                     : "Optional",
                     },
+                    { id: "web-research", label: TAB_LABEL["web-research"], summary: "Optional" },
                     { id: "notifications", label: TAB_LABEL.notifications, summary: `${onCount} of ${NOTIFICATIONS.length} on` },
                     { id: "account", label: TAB_LABEL.account, summary: authEnabled ? (email ?? name) : "Local owner" },
                 ]}
@@ -329,6 +335,8 @@ export function SettingsPanels({
                             {active === "job-collection" && <ApifyTokenPanel accountId={accountId} />}
 
                             {active === "interview-practice" && <LiveKitSettingsPanel accountId={accountId} />}
+
+                            {active === "web-research" && <SteelSettingsPanel accountId={accountId} />}
 
                             {active === "notifications" && (
                                 <ul className="space-y-3">

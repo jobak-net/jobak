@@ -10,10 +10,12 @@ import type { useCoverLetter } from "../hooks/use-cover-letter";
 import { TONE_LABEL } from "../lib/tones";
 import { ToolInput } from "../../shared/components/tool-parts";
 import { PostingCheck } from "../../shared/components/posting-check";
+import { CompanyResearchPanel } from "../../shared/components/company-research-panel";
+import { ReplaceWithJobAd } from "../../shared/components/replace-with-job-ad";
 
 /** The input column: who's applying, what they've done, for what job, and in which tone. */
-export function CoverLetterForm({ tool }: { tool: ReturnType<typeof useCoverLetter> }) {
-    const { fields, set } = tool;
+export function CoverLetterForm({ tool, accountId }: { tool: ReturnType<typeof useCoverLetter>; accountId: string }) {
+    const { fields, set, research } = tool;
     const id = useId();
 
     return (
@@ -65,6 +67,8 @@ export function CoverLetterForm({ tool }: { tool: ReturnType<typeof useCoverLett
                 />
             </Field>
 
+            <CompanyResearchPanel accountId={accountId} onJobFound={research.onJobFound} onCompanyChange={research.onCompanyChange} />
+
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
                 <Field label="Company" htmlFor={`${id}-company`}>
                     <Input
@@ -74,6 +78,7 @@ export function CoverLetterForm({ tool }: { tool: ReturnType<typeof useCoverLett
                         maxLength={L.company}
                         placeholder="Talabat"
                     />
+                    {research.offers.company !== undefined && <ReplaceWithJobAd onClick={() => research.replace("company")} />}
                 </Field>
                 <Field label="Job title" htmlFor={`${id}-title`}>
                     <Input
@@ -83,6 +88,7 @@ export function CoverLetterForm({ tool }: { tool: ReturnType<typeof useCoverLett
                         maxLength={L.jobTitle}
                         placeholder="Senior Frontend Engineer"
                     />
+                    {research.offers.title !== undefined && <ReplaceWithJobAd onClick={() => research.replace("title")} />}
                 </Field>
             </div>
 
@@ -103,6 +109,7 @@ export function CoverLetterForm({ tool }: { tool: ReturnType<typeof useCoverLett
                     placeholder="Paste the job posting here"
                     aria-invalid={tool.tooLong}
                 />
+                {research.offers.posting !== undefined && <ReplaceWithJobAd onClick={() => research.replace("posting")} />}
             </Field>
 
             <PostingCheck findings={tool.scan.findings} />

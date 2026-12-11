@@ -1,8 +1,16 @@
 import { z } from "zod";
 
 import { AI_PROVIDER_IDS } from "@/shared/ai";
-import { HR_EMAIL_LIMITS as L, HR_EMAIL_PURPOSES, HR_EMAIL_TONES, type HrEmailRequest } from "@/shared/contracts/hr-email";
+import { COMPANY_TEXT_MAX } from "@/shared/contracts/company-research";
+import {
+  HR_EMAIL_LIMITS as L,
+  HR_EMAIL_PURPOSES,
+  HR_EMAIL_RESEARCH_PURPOSES,
+  HR_EMAIL_TONES,
+  type HrEmailRequest,
+} from "@/shared/contracts/hr-email";
 
+import { companyResearchSchema } from "../../shared/validation/company-research-schema";
 import { cvInputSchema } from "../../cv-review/validation/cv-input-schema";
 
 /**
@@ -31,8 +39,12 @@ export const hrEmailSchema = z
       notes: z.string().trim().max(L.notes),
     }),
     cv: cvInputSchema.optional(),
+    company: companyResearchSchema(COMPANY_TEXT_MAX.hrEmail).optional(),
   })
   .superRefine((body, ctx) => {
+    if (body.company && !(HR_EMAIL_RESEARCH_PURPOSES as readonly string[]).includes(body.purpose)) {
+      ctx.addIssue({ code: "custom", path: ["company"], message: "Company research isn't used for this email" });
+    }
     if (body.purpose === "reply" && body.context.theirMessage.length < 10) {
       ctx.addIssue({ code: "custom", path: ["context", "theirMessage"], message: "Paste the message you're replying to." });
     }

@@ -1,8 +1,10 @@
 import { z } from "zod";
 
 import { AI_PROVIDER_IDS } from "@/shared/ai";
+import { COMPANY_TEXT_MAX } from "@/shared/contracts/company-research";
 import { CV_TAILOR_LIMITS as L, FIT_CATEGORIES, type CvTailorRequest, type FitCategoryId } from "@/shared/contracts/cv-tailor";
 
+import { companyResearchSchema } from "../../shared/validation/company-research-schema";
 import { cvInputSchema } from "../../cv-review/validation/cv-input-schema";
 import { tailorJobSchema } from "./tailor-job-schema";
 
@@ -22,4 +24,5 @@ export const cvTailorSchema = z.object({
       z.ZodNumber
     >,
   ),
+  company: companyResearchSchema(COMPANY_TEXT_MAX.cvTailor).optional(),
 }) satisfies z.ZodType<CvTailorRequest>;

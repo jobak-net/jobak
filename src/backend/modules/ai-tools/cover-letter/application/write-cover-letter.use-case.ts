@@ -1,10 +1,13 @@
 import type { AiClient } from "@/backend/modules/integrations";
 import { ServiceUnavailableError } from "@/backend/shared/exceptions";
 import { findAiTells, plantedWordsIn, scanJobPosting, structuralTells, unsupportedDurations } from "@/shared/ai-tools";
+import { COMPANY_TEXT_MAX } from "@/shared/contracts/company-research";
 import type { CoverLetterRequest, CoverLetterResponse } from "@/shared/contracts/cover-letter";
 
 import { completeWithRetry, type AiClientForUser } from "../../shared/application/complete-with-retry";
+import { fitCompanyToPrompt, withCompanyPlantedWords } from "../../shared/application/company-budget";
 import { replyCeiling } from "../../shared/application/token-budget";
+import { scanCompanyPages } from "../../shared/domain/company-pages";
 import type { ApplicantProfileReader } from "../../shared/domain/applicant-profile";
 import { buildCoverLetterPrompt, matchSkills, readCoverLetterReply } from "../domain/cover-letter-prompt";
 import { applyRevisions, buildRevisionPrompt, reviewSentences } from "../domain/cover-letter-revision";
@@ -75,7 +78,9 @@ export class WriteCoverLetterUseCase {
       this.aiFor(user.id, request.provider),
     ]);
 
-    const scan = scanJobPosting(request.job.description);
+    const posting = scanJobPosting(request.job.description);
+    const company = scanCompanyPages(request.company);
+    const scan = withCompanyPlantedWords(posting, company);
     const matchedSkills = matchSkills(profile.skills, scan.cleaned);
     const applicant = {
       name: request.applicant.name.trim() || profile.fullName || "",
@@ -84,14 +89,16 @@ export class WriteCoverLetterUseCase {
     };
     const fill = { name: applicant.name, company: request.job.company, role: request.job.title };
 
-    const prompt = buildCoverLetterPrompt({
-      profile,
-      applicant,
-      job: request.job,
-      scan,
-      tone: request.tone,
-      matchedSkills,
-    });
+    const brief = { profile, applicant, job: request.job, scan, tone: request.tone, matchedSkills };
+    // Company text only gets the slack: the room left once the reply ceiling the bare prompt would get is counted.
+    const bare = buildCoverLetterPrompt(brief);
+    const fitted = fitCompanyToPrompt(
+      company,
+      bare,
+      replyCeiling(bare, { max: DRAFT_MAX_TOKENS, min: DRAFT_RETRY_MAX_TOKENS }),
+      COMPANY_TEXT_MAX.coverLetter,
+    );
+    const prompt = buildCoverLetterPrompt(brief, fitted.pages);
 
     const draftRequest = {
       system: prompt.system,
@@ -131,6 +138,8 @@ export class WriteCoverLetterUseCase {
       model: reply.model,
       matchedSkills,
       postingFindings: scan.findings,
+      companyFindings: company.findings,
+      companyTrimmed: fitted.trimmed,
       plantedWordsInLetter: plantedWordsIn(letter, scan.plantedWords),
       styleFlags: [
         ...findAiTells(letter),

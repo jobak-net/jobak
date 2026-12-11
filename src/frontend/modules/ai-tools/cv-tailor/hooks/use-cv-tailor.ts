@@ -6,6 +6,7 @@ import type { AiProvider } from "@/frontend/modules/onboarding";
 import { errorMessageOf } from "@/frontend/shared/api";
 import { scanJobPosting } from "@/shared/ai-tools";
 import type { SavedCv } from "@/shared/contracts/applicant";
+import { COMPANY_TEXT_MAX, type CompanyResearch } from "@/shared/contracts/company-research";
 import type { CvInput } from "@/shared/contracts/cv-review";
 import {
   CV_TAILOR_LIMITS as L,
@@ -17,6 +18,7 @@ import {
 
 import { useAnalyzeCvFit, useTailorCv } from "../api/cv-tailor.mutations";
 import { useCvInput } from "../../shared/hooks/use-cv-input";
+import { useResearchInput } from "../../shared/hooks/use-research-input";
 
 /**
  * The CV tailoring tool's state.
@@ -40,7 +42,9 @@ export function useCvTailor(savedInitial: SavedCv[]) {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [fit, setFit] = useState<CvFitResponse | null>(null);
   /** What the analysis was made on: the tailoring and the evidence use it, even if the fields change since. */
-  const [analysed, setAnalysed] = useState<{ cv: CvInput; job: TailorJob } | null>(null);
+  const [analysed, setAnalysed] = useState<{ cv: CvInput; job: TailorJob; company?: CompanyResearch } | null>(null);
+  /** Whether the company pages sent with the analysis were cut to fit (here or on the server). */
+  const [companyTrimmed, setCompanyTrimmed] = useState(false);
   const [tailored, setTailored] = useState<CvTailorResponse | null>(null);
   const [tailoredText, setTailoredText] = useState("");
   const [tailorError, setTailorError] = useState<string | null>(null);
@@ -58,9 +62,22 @@ export function useCvTailor(savedInitial: SavedCv[]) {
     setError(null);
   }
 
+  /** Company research: fills the empty job fields, offers to replace filled ones, and carries the pages to send. */
+  const research = useResearchInput({
+    maxChars: COMPANY_TEXT_MAX.cvTailor,
+    limits: { company: L.company, title: L.jobTitle, posting: L.descriptionMax },
+    read: (key) => (key === "posting" ? job.description : job[key]),
+    write: (key, value) => setJobField(key === "posting" ? "description" : key, value),
+  });
+
   function analyzeWith(provider: AiProvider) {
     setError(null);
-    const input = { cv: cv.current(), job: { company: job.company.trim(), title: job.title.trim(), description: job.description } };
+    const input = {
+      cv: cv.current(),
+      job: { company: job.company.trim(), title: job.title.trim(), description: job.description },
+      // Both requests (analyse, tailor) carry the same pages: `analysed` is sent back whole.
+      ...(research.company && { company: research.company }),
+    };
     // Kept for next time while the analysis runs; doesn't hold it up.
     cv.remember(input.cv);
     analyze.mutate(
@@ -69,6 +86,7 @@ export function useCvTailor(savedInitial: SavedCv[]) {
         onSuccess: (response) => {
           setFit(response);
           setAnalysed(input);
+          setCompanyTrimmed(response.companyTrimmed || research.trimmed);
           setTailored(null);
           setTailoredText("");
           setTailorError(null);
@@ -119,6 +137,9 @@ export function useCvTailor(savedInitial: SavedCv[]) {
     error,
     fit,
     analysed,
+    research,
+    /** True when some company pages sent with the shown analysis were shortened. */
+    companyTrimmed,
     tailor: tailorIt,
     tailoring: tailor.isPending,
     tailorError,

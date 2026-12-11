@@ -49,7 +49,8 @@ Some features run entirely in the user's browser against a third-party
 API, with a key the user keeps on their device. Jobak's server never sees
 that key or the results. Today that's Apify, for job collection
 ([`docs/features/JOB_COLLECTION.md`](../features/JOB_COLLECTION.md)), and LiveKit, for
-interview practice ([`docs/ai-tools/INTERVIEW_PRACTICE.md`](../ai-tools/INTERVIEW_PRACTICE.md)).
+interview practice ([`docs/ai-tools/INTERVIEW_PRACTICE.md`](../ai-tools/INTERVIEW_PRACTICE.md)), and
+Steel, for company research (web pages read in the browser).
 LiveKit is reached only through its SDK (`livekit-client`), so there is no
 client file of ours that calls `fetch` for it.
 
@@ -57,7 +58,9 @@ client file of ours that calls `fetch` for it.
 error codes. So such an API gets **one client file in its module** that
 may call `fetch`, to that API's origin only:
 `src/frontend/modules/job-collection/lib/apify-client.ts` calls
-`https://api.apify.com/v2/` and nothing else.
+`https://api.apify.com/v2/` and nothing else. Steel's is
+`src/frontend/modules/ai-tools/shared/lib/steel-client.ts`, which calls
+`https://api.steel.dev` and nothing else.
 
 The rest of the rules still apply:
 - its calls run through TanStack Query (`useGenericQuery` /

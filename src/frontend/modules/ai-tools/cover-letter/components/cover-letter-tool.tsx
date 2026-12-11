@@ -14,10 +14,13 @@ import { CoverLetterResult } from "./cover-letter-result";
  * the provider popup between pressing Write and the letter being written.
  */
 export function CoverLetterTool({
+    accountId,
     defaults,
     ai,
     savedCvs,
 }: {
+    /** The dashboard user's id, which keys the Steel key kept in this browser. */
+    accountId: string;
     defaults: { name: string };
     /** Their saved CVs, most recently used first. */
     savedCvs: SavedCv[];
@@ -29,7 +32,7 @@ export function CoverLetterTool({
 
     return (
         <div className="grid gap-6 xl:grid-cols-[420px_minmax(0,1fr)]">
-            <CoverLetterForm tool={tool} />
+            <CoverLetterForm tool={tool} accountId={accountId} />
 
             <ResultArea
                 status={status}
@@ -43,6 +46,7 @@ export function CoverLetterTool({
                         onLetterChange={tool.setLetter}
                         meta={{ name: tool.fields.name, company: tool.fields.company }}
                         facts={tool.fields.experience}
+                        companyTrimmed={tool.companyTrimmed}
                     />
                 )}
             </ResultArea>

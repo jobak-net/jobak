@@ -23,6 +23,7 @@
 import type { AiProviderId } from "@/shared/ai";
 import type { PostingFinding } from "@/shared/ai-tools";
 
+import type { CompanyPageFinding, CompanyResearch } from "./company-research";
 import type { CvInput } from "./cv-review";
 
 export const CV_TAILOR_ANALYZE_API_PATH = "/api/v1/ai-tools/cv-tailor/analyze";
@@ -92,6 +93,8 @@ export interface CvFitRequest {
   provider: AiProviderId;
   cv: CvInput;
   job: TailorJob;
+  /** The company's own pages, scraped in the browser; absent when the user didn't research it. */
+  company?: CompanyResearch;
 }
 
 export interface FitCategoryScore {
@@ -131,6 +134,10 @@ export interface CvFitResponse {
   gaps: string[];
   /** What the posting hid for AI tools (see `scanJobPosting`). Empty for a clean posting. */
   postingFindings: PostingFinding[];
+  /** What the company pages hid for AI tools, each tagged with its page. */
+  companyFindings: CompanyPageFinding[];
+  /** True when some company text was cut or dropped to fit the prompt. */
+  companyTrimmed: boolean;
 }
 
 export interface CvTailorRequest {
@@ -145,6 +152,8 @@ export interface CvTailorRequest {
   focus: string[];
   /** The analysis's score per category, so the tailored CV is scored against the same baseline. */
   originalScores: Record<FitCategoryId, number>;
+  /** The company's own pages, as in `CvFitRequest`. */
+  company?: CompanyResearch;
 }
 
 export interface CvTailorResponse {
@@ -169,4 +178,8 @@ export interface CvTailorResponse {
   unsupportedKeywords: string[];
   /** Words the posting planted for AI tools that made it into the CV. Should be empty; checked anyway. */
   plantedWordsInCv: string[];
+  /** What the company pages hid for AI tools, each tagged with its page. */
+  companyFindings: CompanyPageFinding[];
+  /** True when some company text was cut or dropped to fit the prompt. */
+  companyTrimmed: boolean;
 }

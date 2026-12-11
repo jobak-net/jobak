@@ -1,9 +1,12 @@
 import { ServiceUnavailableError } from "@/backend/shared/exceptions";
 import { findAiTells, plantedWordsIn, scanJobPosting } from "@/shared/ai-tools";
+import { COMPANY_TEXT_MAX } from "@/shared/contracts/company-research";
 import type { HrEmailRequest, HrEmailResponse } from "@/shared/contracts/hr-email";
 
 import { completeWithRetry, type AiClientForUser } from "../../shared/application/complete-with-retry";
+import { fitCompanyToPrompt, withCompanyPlantedWords } from "../../shared/application/company-budget";
 import { replyCeiling } from "../../shared/application/token-budget";
+import { scanCompanyPages } from "../../shared/domain/company-pages";
 import { skillsNotIn } from "../../shared/domain/claims";
 import type { ApplicantProfileReader } from "../../shared/domain/applicant-profile";
 import { buildHrEmailPrompt, readHrEmailReply } from "../domain/hr-email-prompt";
@@ -37,8 +40,16 @@ export class WriteHrEmailUseCase {
 
   async execute(user: { id: string; fullName: string | null }, request: HrEmailRequest): Promise<HrEmailResponse> {
     const [profile, ai] = await Promise.all([this.profiles.forUser(user), this.aiFor(user.id, request.provider)]);
-    const scans = { posting: scanJobPosting(request.job.posting), theirMessage: scanJobPosting(request.context.theirMessage) };
-    const prompt = buildHrEmailPrompt(request, profile, scans);
+    const company = scanCompanyPages(request.company);
+    // The company pages' planted words are forbidden and checked like the posting's.
+    const scans = {
+      posting: withCompanyPlantedWords(scanJobPosting(request.job.posting), company),
+      theirMessage: scanJobPosting(request.context.theirMessage),
+    };
+    // Company text only gets the slack: the room left once the reply ceiling the bare prompt would get is counted.
+    const bare = buildHrEmailPrompt(request, profile, scans);
+    const fitted = fitCompanyToPrompt(company, bare, replyCeiling(bare, { max: MAX_TOKENS, min: RETRY_MAX_TOKENS }), COMPANY_TEXT_MAX.hrEmail);
+    const prompt = buildHrEmailPrompt(request, profile, scans, fitted.pages);
 
     const call = {
       system: prompt.system,
@@ -71,6 +82,8 @@ export class WriteHrEmailUseCase {
       model: reply.model,
       styleFlags: findAiTells(`${email.subject}\n${email.body}`),
       postingFindings: [...scans.posting.findings, ...scans.theirMessage.findings],
+      companyFindings: company.findings,
+      companyTrimmed: fitted.trimmed,
       plantedWordsInEmail: plantedWordsIn(`${email.subject}\n${email.body}`, planted),
       unsupportedSkills: skillsNotIn(email.body, `${request.job.posting}\n${request.context.theirMessage}`, facts, [
         request.job.company,

@@ -10,6 +10,8 @@ import { skillApiPath, type SkillVersionsResponse } from "@/shared/contracts/ski
 import { loadApplicant } from "../../api/applicant.loader";
 
 export interface CvTailorPage {
+  /** The dashboard user's id: keys the Steel key kept in the browser for company research. */
+  accountId: string;
   /** The tool opens once an AI key is saved (or when that couldn't be checked — see `loadAiAccess`). */
   unlocked: boolean;
   /** The name on applications (or the account's), for the tailored CV's file name. */
@@ -37,6 +39,7 @@ export async function loadCvTailorPage(): Promise<CvTailorPage> {
   ]);
 
   return {
+    accountId: user.id,
     unlocked: ai === null || ai.connected.length > 0,
     name: applicant?.name ?? user.fullName ?? "",
     savedCvs: applicant?.cvs ?? [],
