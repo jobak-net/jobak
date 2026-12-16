@@ -13,7 +13,7 @@
  * move to the default on their next call, without an error.
  *
  * Checked against each provider's models and deprecations pages on
- * 2026-11-22 (see docs/backend/AI_PROVIDERS.md, "Models: the user's pick").
+ * 2026-11-22 (see docs/technical/backend/ai-providers.md, "Models: the user's pick").
  * Retired since the first list: Groq's Llama 3.x (shut down 2026-08-16),
  * Gemini 2.5 (Flash/Pro shut down 2026-12-01, closed to new users), OpenAI
  * GPT-4.1 and GPT-5 mini (shutting down 2027-01-14 / 2026-12-11).

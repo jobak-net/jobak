@@ -7,7 +7,7 @@ import { queryClientConfig } from "@/frontend/shared/api";
 
 /**
  * TanStack Query for the whole app: what the hooks in `modules/<name>/api/`
- * run on. See `docs/frontend/DATA_FETCHING.md`.
+ * run on. See `docs/technical/frontend/data-fetching.md`.
  *
  * One client per browser tab, made once (`useState`), so it survives
  * re-renders but is never shared between requests on the server.

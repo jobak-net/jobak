@@ -5,7 +5,7 @@ import type { CvFitResponse } from "@/shared/contracts/cv-tailor";
 
 /**
  * /api/v1/ai-tools/cv-tailor/analyze — how the user's CV fits one job, by
- * their own AI. Contract: `@/shared/contracts/cv-tailor`. Guide: docs/ai-tools/CV_TAILOR.md.
+ * their own AI. Contract: `@/shared/contracts/cv-tailor`. Guide: docs/technical/features/cv-tailor.md.
  */
 export const dynamic = "force-dynamic";
 /** A reasoning model on a CV and a posting can take a while; the AI client's own timeout is 90s. */

@@ -1,6 +1,6 @@
 /**
  * The AI integration: one client for whichever provider the user picked.
- * Guide: `docs/backend/AI_PROVIDERS.md`.
+ * Guide: `docs/technical/backend/ai-providers.md`.
  *
  *   ai-client.factory.ts           createAiClient(): provider id → that provider's client
  *   config.ts                      default models, AI_MODEL_<PROVIDER> / AI_TIMEOUT_MS overrides

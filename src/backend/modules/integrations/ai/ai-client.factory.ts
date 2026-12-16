@@ -33,7 +33,7 @@ const PROVIDERS: Record<AiProviderId, () => Promise<AiClientClass>> = {
  *   const { text } = await ai.complete({ system, messages: [{ role: "user", content: cv }] });
  *
  * Callers branch on nothing: which provider answers is decided here, once.
- * Guide: `docs/backend/AI_PROVIDERS.md`.
+ * Guide: `docs/technical/backend/ai-providers.md`.
  */
 export async function createAiClient(options: AiClientOptions): Promise<AiClient> {
   const { provider } = options;

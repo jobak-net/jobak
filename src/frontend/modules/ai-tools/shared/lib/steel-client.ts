@@ -4,7 +4,7 @@
  * this browser and goes to Steel in a `steel-api-key` header, never in a URL.
  *
  * This file is an exception to "call `clientFetch`, never `fetch`"
- * (AGENTS.md, docs/frontend/DATA_FETCHING.md): `clientFetch` is built for
+ * (AGENTS.md, docs/technical/frontend/data-fetching.md): `clientFetch` is built for
  * Jobak's own API. It calls `https://api.steel.dev` and nothing else, and its
  * calls still run through TanStack Query.
  */

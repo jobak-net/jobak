@@ -5,7 +5,7 @@ import type { HrEmailResponse } from "@/shared/contracts/hr-email";
 
 /**
  * /api/v1/ai-tools/hr-email — an email to HR, a recruiter or a hiring manager,
- * by the user's own AI. Contract: `@/shared/contracts/hr-email`. Guide: docs/ai-tools/HR_EMAIL.md.
+ * by the user's own AI. Contract: `@/shared/contracts/hr-email`. Guide: docs/technical/features/hr-email.md.
  */
 export const dynamic = "force-dynamic";
 /** A reasoning model can take a while; the AI client's own timeout is 90s. */

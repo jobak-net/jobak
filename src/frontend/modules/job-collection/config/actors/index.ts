@@ -9,7 +9,7 @@ import { SOUTH_ASIA_ACTORS } from "./south-asia";
 import { SOUTHEAST_ASIA_ACTORS } from "./southeast-asia";
 import { WORLDWIDE_ACTORS } from "./worldwide";
 
-/** Every actor in the catalogue, in category order (docs/features/JOB_COLLECTION.md). */
+/** Every actor in the catalogue, in category order (docs/technical/features/job-collection.md). */
 export const ACTORS: readonly ActorEntry[] = [
     ...MENA_ACTORS,
     ...WORLDWIDE_ACTORS,
