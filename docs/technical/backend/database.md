@@ -1,0 +1,281 @@
+# Database interaction
+
+Jobak uses one Postgres database (Supabase), reached directly with `pg` over a pooled connection: no ORM, no Supabase client library. Every query is hand-written, parameterised SQL inside a repository class. The schema is 25 numbered migrations in `db/supabase/`, applied by `pnpm db:migrate` (`scripts/db/migration.ts`).
+
+**Related:** [Data flow](../system/data-flow.md) · [Function call chains](call-chains.md) · [Error handling](../system/error-handling.md) · [Back to overview](../README.md)
+
+---
+
+## G1. Which modules touch which tables
+
+**What it shows:** every path from a use case to a table, verified by the SQL text in each repository. **Starts:** the backend modules. **Ends:** the tables.
+
+Only repositories (and the rate-limit store) import `@/backend/shared/database`, which exports three helpers: `query`, `queryOne` and `transaction`. Use cases never see SQL.
+
+<!-- diagram: db-module-tables -->
+```mermaid
+flowchart LR
+    subgraph mods["Repositories (src/backend/modules/*/infrastructure)"]
+        auth["auth · PgUserRepository"]:::db
+        prefs["preferences · PgPreferencesRepository"]:::db
+        ai["integrations · PgAiSettingsRepository"]:::db
+        app["applicant · PgApplicantRepository"]:::db
+        search["job-search · PgJobPoolRepository<br/>PgSearchStatsRepository · PgBookmarkRepository"]:::db
+        board["job-board · PgJobBoardRepository"]:::db
+        cat["job-catalogue · PgJobCatalogueRepository"]:::db
+        refs["referrals · PgReferralRepository"]:::db
+        fb["feedback · PgFeedbackRepository"]:::db
+        tal["talent · PgPublicTalentRepository"]:::db
+        rl["shared/rate-limit · PgRateLimitStore"]:::infra
+    end
+    helpers["query · queryOne · transaction<br/><i>src/backend/shared/database/client.ts</i><br/>getPool() — globalThis, max 10, TLS via ssl.ts"]:::infra
+
+    users[("users")]:::db
+    up[("user_preferences")]:::db
+    cvs[("user_cvs")]:::db
+    jobs[("jobs")]:::db
+    ujm[("user_job_matches")]:::db
+    regions[("regions")]:::db
+    sources[("sources")]:::db
+    companies[("companies")]:::db
+    jf[("job_fields")]:::db
+    jt[("job_titles")]:::db
+    rf[("referrals")]:::db
+    fbt[("feedback")]:::db
+    pt[("public_talent (view)")]:::db
+    rlt[("rate_limits via consume_rate_limit()")]:::db
+
+    mods --> helpers
+    auth --> users
+    prefs --> up
+    ai --> up
+    app --> up
+    app --> cvs
+    search --> jobs
+    search --> ujm
+    search --> regions
+    search --> sources
+    board --> jobs
+    board --> companies
+    board --> sources
+    board --> regions
+    cat --> jf
+    cat --> jt
+    refs --> rf
+    refs --> users
+    fb --> fbt
+    tal --> pt
+    rl --> rlt
+
+    classDef db fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef infra fill:#f3f4f6,stroke:#6b7280,color:#111827
+```
+
+| Repository | File | Reads | Writes |
+|---|---|---|---|
+| `PgUserRepository` | `auth/infrastructure/repositories/user.repository.ts` | `users` by `external_id` | upsert `ON CONFLICT (external_id)`, delete |
+| `PgPreferencesRepository` | `preferences/infrastructure/pg-preferences.repository.ts` | `user_preferences` | upsert `ON CONFLICT (user_id)` |
+| `PgAiSettingsRepository` | `integrations/ai/infrastructure/pg-ai-settings.repository.ts` | AI columns of `user_preferences` | `UPDATE` only: JSONB key-by-key merges |
+| `PgApplicantRepository` | `applicant/infrastructure/pg-applicant.repository.ts` | `user_preferences.applicant_name`, `user_cvs` | name `UPDATE`; CV insert + trim **in a transaction**; delete |
+| `PgJobPoolRepository` | `job-search/infrastructure/pg-job-pool.repository.ts` | `jobs` ⨝ `sources`, `regions`; `user_job_matches` | — |
+| `PgSearchStatsRepository` | `job-search/infrastructure/pg-search-stats.repository.ts` | counts over `jobs`, `sources`, `regions` (mirrors `match_candidate_jobs` filters) | — |
+| `PgBookmarkRepository` | `job-search/infrastructure/pg-bookmark.repository.ts` | — | `user_job_matches` upsert `is_bookmarked` |
+| `PgJobBoardRepository` | `job-board/infrastructure/pg-job-board.repository.ts` | `jobs` ⨝ `companies`, `sources`, `regions` (active, relevant, with slug) | — |
+| `PgJobCatalogueRepository` | `job-catalogue/infrastructure/pg-job-catalogue.repository.ts` | `job_fields`, `job_titles` (trigram search) | — |
+| `PgReferralRepository` | `referrals/infrastructure/referral.repository.ts` | `referrals` ⨝ `users` | `INSERT … SELECT … ON CONFLICT (referred_id) DO NOTHING` |
+| `PgFeedbackRepository` | `feedback/infrastructure/pg-feedback.repository.ts` | — | `feedback` insert |
+| `PgPublicTalentRepository` | `talent/infrastructure/pg-public-talent.repository.ts` | `public_talent` view | — |
+| `PgRateLimitStore` | `backend/shared/rate-limit/pg-rate-limit.store.ts` | — | `consume_rate_limit()`, `sweep_rate_limits()` |
+
+---
+
+## G2. Tables and relationships
+
+**What it shows:** the tables the application reads or writes, with the columns that matter to it. Tables that only outside workflows use (`collection_runs`, `collection_cursor`, `search_requests`, `user_marketing`, `waitlist`, `linkedin_post_cursor`) are left out. **Source:** migrations `001`–`025` (later `ALTER`s folded in).
+
+<!-- diagram: db-erd -->
+```mermaid
+erDiagram
+    users ||--o| user_preferences : "user_id (cascade)"
+    users ||--o{ user_cvs : "user_id (cascade)"
+    users ||--o{ user_job_matches : "user_id (cascade)"
+    users ||--o| user_profiles : "user_id (cascade)"
+    users ||--o{ referrals : "referrer_id (cascade)"
+    users ||--o| referrals : "referred_id unique (cascade)"
+    users |o--o{ feedback : "user_id (set null)"
+    jobs ||--o{ user_job_matches : "job_id"
+    sources |o--o{ jobs : "source_id"
+    regions |o--o{ jobs : "region_id"
+    companies |o--o{ jobs : "company_id"
+    job_fields ||--o{ job_titles : "field_value"
+    user_profiles ||..|| public_talent : "view"
+    user_preferences ||..|| public_talent : "view (opt-in fields)"
+
+    users {
+        uuid id PK
+        text external_id UK "Clerk user_… or local:owner"
+        citext email "nullable"
+        text full_name
+        text referral_code "generated: first 10 hex of id"
+        timestamptz created_at
+    }
+    user_preferences {
+        uuid user_id FK "unique"
+        jsonb location "countries, worldwide"
+        text_array work_preference
+        text_array job_titles
+        text_array skills
+        text_array job_types
+        text seniority
+        text field
+        boolean onboarding_completed
+        text_array ai_providers "order = preference"
+        jsonb ai_keys_encrypted "provider → iv:ciphertext"
+        text groq_api_key_encrypted "legacy, kept in step"
+        jsonb ai_models "provider → model id"
+        text applicant_name
+        text apify_key_encrypted "unused by src/"
+    }
+    user_cvs {
+        uuid id PK
+        uuid user_id FK
+        text label
+        text content "200–10,000 chars"
+        text source "pdf | docx | text"
+        smallint pages
+        text content_hash "unique per user"
+        timestamptz last_used_at
+    }
+    jobs {
+        uuid id PK
+        text title
+        text company
+        text description "raw HTML or text"
+        text job_type "remote | onsite | hybrid"
+        text apply_url UK
+        boolean is_active
+        boolean is_relevant
+        text public_slug UK "trigger-set"
+        int source_id FK
+        int region_id FK
+        int company_id FK
+    }
+    user_job_matches {
+        uuid user_id FK
+        uuid job_id FK
+        int score "0–100, written outside src/"
+        timestamptz scored_at
+        text match_reason
+        boolean is_bookmarked "written by the app"
+    }
+    referrals {
+        uuid id PK
+        uuid referrer_id FK
+        uuid referred_id FK
+    }
+    feedback {
+        uuid id PK
+        text category
+        text message
+        text email
+        text page_path
+        uuid user_id FK
+        text status
+    }
+    user_profiles {
+        uuid user_id PK
+        text slug UK
+        boolean is_public
+        boolean show_field
+        boolean show_skills
+    }
+    public_talent {
+        text slug
+        text display_name
+        text field "if show_field"
+        text_array skills "if show_skills"
+    }
+    job_fields {
+        int id PK
+        text value UK
+        text label
+    }
+    job_titles {
+        int id PK
+        text field_value FK
+        text title "unique lower(title), trigram"
+        text source "curated | onet"
+    }
+    sources {
+        int id PK
+        text name UK
+    }
+    regions {
+        int id PK
+        text country_code UK
+    }
+    companies {
+        int id PK
+        text name_key UK
+    }
+    rate_limits {
+        text key PK "policy:subject"
+        int count
+        timestamptz window_started_at
+    }
+```
+
+**History worth knowing:** `user_preferences.user_id` first pointed at Supabase's `auth.users` (`001`). Migration `014` introduced the app's own `users` table and moved every foreign key to it. Migration `017` switched to Clerk (dropped `sessions`, `auth_tokens` and `password_hash`, added `external_id`), and `018` made `external_id` required.
+
+---
+
+## G3. Transactions and atomicity
+
+The codebase uses three ways to keep writes consistent:
+
+| Mechanism | Where | Why |
+|---|---|---|
+| **Explicit transaction** (`transaction(fn)` in `backend/shared/database/client.ts`: `BEGIN` / `COMMIT`, `ROLLBACK` on throw, client always released) | `PgApplicantRepository.saveCv` only | insert-or-bump plus "keep only the newest N" must happen together, or two saves at once could leave more than N |
+| **Single-statement upserts** (`INSERT … ON CONFLICT`) | users, preferences, bookmarks, referrals, CV dedupe | a concurrent first request, or a retried webhook, can't fail on a unique index |
+| **Atomic SQL function** | `consume_rate_limit()` (`015_rate_limits.sql`) | count-or-start-window in one upsert, so concurrent calls can't all read the same count |
+| **JSONB key-level updates** | `PgAiSettingsRepository` (`ai_keys_encrypted \|\| jsonb_build_object(…)`, `- $2`) | two tabs saving different providers don't overwrite each other |
+
+`queryOne` throws when a query returns more than one row: a lookup meant to be unique that returns two is treated as a bug, never silently resolved to `rows[0]`.
+
+---
+
+## G4. Caching
+
+There is no Redis or other external cache. All caching is in-process memory or in the browser:
+
+| Cache | Where | Lifetime | On failure |
+|---|---|---|---|
+| pg `Pool` | `backend/shared/database/connection.ts` (`globalThis`, keyed by URL) | process; idle clients 30 s | idle-client errors are logged `[db]`, not fatal |
+| Module objects | every `composition.ts` (`globalThis`, keyed by `VERSION`, and `AUTH_ENABLED` for auth) | process | — |
+| Job fields | `ListFieldsUseCase` (`job-catalogue/application/job-catalogue.use-cases.ts`) | 5 minutes | serves the last good copy |
+| Skill manifests / versions | `GitHubSkillRepository` | 5 minutes / forever; in-flight requests shared | last good manifest for 30 s more |
+| Encryption key | `secret-box.ts` (`cachedKey`) | process | reset on failure so a fixed env works without a restart |
+| Dashboard access | React `cache()` around `resolveDashboardAccess` | one request | — |
+| TanStack Query | browser `QueryClient` | `staleTime` 30 s (skill versions: forever; Apify limits: 60 s) | `smartRetry` |
+| HTTP | every API response is `Cache-Control: no-store`; `serverFetch`/`clientFetch` use `cache: "no-store"` | none | — |
+| Static flags | `next.config.ts` headers for `/flags/*` | 1 year, immutable | — |
+
+---
+
+## G5. Triggers, generated columns and functions
+
+**Used by the application (confirmed in `src/`):**
+
+| Object | Migration | Effect on the app |
+|---|---|---|
+| `consume_rate_limit(key, interval)`, `sweep_rate_limits()` | `015` | the rate limiter's store |
+| trigger `feedback_flood` → `feedback_flood_guard()` | `011` | raises `check_violation` past 5 submissions a minute in total. `PgFeedbackRepository` maps SQLSTATE `23514` to `TooManyRequestsError` (429) |
+| generated column `users.referral_code` | `019` | the referral claim joins on it; the app computes the same value with `referralCodeFor()` |
+| trigger `jobs_public_slug` → `set_job_public_slug()` | `009` | gives jobs the slugs the public board serves |
+| triggers `*_updated_at` → `set_updated_at()` | `001`, `006`, `010`, `014` | `users`, `user_preferences`, `companies`, `user_profiles` |
+| view `public_talent` (`security_barrier`) | `010` | the talent directory: published profiles only, each field gated by its own toggle |
+| `CHECK` constraints | `020`, `021`, `024`, `025` | location shape, worldwide implies remote, `ai_models` shape, applicant name and CV bounds |
+
+**Defined but not called from `src/`** (inferred to be used by outside workflows, per their comments and the README): `match_candidate_jobs` (`001`/`012`; `PgSearchStatsRepository` copies its filters), `collect_targets_public` / `collect_targets_private` (`007`), `company_key`, `upsert_company`, `companies_to_enrich`, `apply_company_enrichment` (`006`), `next_linkedin_posts`, `mark_linkedin_posted`, `job_public_slug` (`009`, `022`), `profile_slug_base`, `claim_profile_slug`, `set_profile_visibility` (`010`, `014`).
+
+**Row-level security:** most tables have RLS policies written for Supabase's `auth.uid()` (`001`, `004`, `010`, …). The app connects with a direct connection string (`SUPABASE_DB_URL`), not as a Supabase-authenticated user, so these policies are not what protects user data in the app. The application's `WHERE user_id = $1` scoping is ([authentication F6](../system/authentication-flow.md#f6-authorization)). *Inferred:* whether RLS applies at all depends on the role in the connection string. A `postgres` / service role bypasses it.

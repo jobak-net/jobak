@@ -1,0 +1,35 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import { scanJobPosting } from "@/shared/ai-tools";
+import type { HrEmailRequest } from "@/shared/contracts/hr-email";
+
+import { COMPANY_PAGES_RULE, companyPagesBlock } from "../../shared/domain/company-pages";
+import { buildHrEmailPrompt } from "./hr-email-prompt";
+
+const request: HrEmailRequest = {
+  provider: "openai",
+  purpose: "apply",
+  tone: "friendly",
+  sender: { name: "Sam" },
+  recipient: { name: "", email: "" },
+  job: { company: "Acme", title: "Engineer", posting: "We build rockets and need a frontend engineer." },
+  context: { theirMessage: "", draft: "", notes: "" },
+};
+const profile = { fullName: "Sam", skills: ["React"], targetTitles: [], seniority: null, field: null, locations: [], workModes: [] };
+const scans = { posting: scanJobPosting(request.job.posting), theirMessage: scanJobPosting("") };
+const pages = [{ url: "https://acme.com/about", title: "About", text: "Acme makes rockets for schools." }];
+
+test("adds the company block for apply", () => {
+  const { system, user } = buildHrEmailPrompt(request, profile, scans, pages);
+  assert.ok(user.includes(companyPagesBlock(pages)));
+  assert.ok(user.indexOf("<company_pages>") > user.indexOf("</job_posting>"));
+  assert.ok(system.includes(COMPANY_PAGES_RULE));
+});
+
+test("is unchanged without pages", () => {
+  const base = buildHrEmailPrompt(request, profile, scans);
+  assert.deepEqual(buildHrEmailPrompt(request, profile, scans, []), base);
+  assert.ok(!base.user.includes("<company_pages>"));
+  assert.ok(!base.system.includes(COMPANY_PAGES_RULE));
+});

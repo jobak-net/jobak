@@ -151,13 +151,49 @@ POST /webhook/job-search
 
 ---
 
+## 🏃 Running without auth
+
+To work on the features without setting up Clerk, turn sign-in off in `.env.local`:
+
+```bash
+AUTH_ENABLED=false
+```
+
+Then `pnpm install` and `pnpm dev` as usual.
+
+- No Clerk keys are needed. Clerk is never called.
+- There is no sign-in or sign-up. Every visitor is the single **local owner**,
+  who goes straight to onboarding and then the dashboard. `/login` and
+  `/register` redirect to `/dashboard`, and referral links do nothing.
+- The rest of `.env.local` (database, encryption secret) is still required,
+  because the features need them.
+- Accepted values are `false`, `0`, `no` and `off`. Leaving it unset means auth
+  is **on**, and any other value stops the app with an error rather than
+  guessing.
+- If you build (`pnpm build`), build with the same value you run with:
+  prerendered pages decide at build time whether Clerk wraps them.
+
+> ⚠️ With auth off, anyone who can reach the server acts as the owner, with the
+> owner's data and saved API keys. Only run it on localhost or behind your own
+> access control (VPN, reverse-proxy auth).
+
+What every part of the app does in each mode: [`docs/technical/backend/auth.md`](docs/technical/backend/auth.md#5-running-without-auth). The request pipeline: [`docs/technical/backend/proxy.md`](docs/technical/backend/proxy.md).
+
+---
+
 ## 📚 Documentation
 
-- [`docs/general/PROJECT_OVERVIEW.md`](docs/general/PROJECT_OVERVIEW.md) — architecture, tech stack, and feature-by-feature implementation notes.
-- [`docs/general/PRE_PRODUCTION.md`](docs/general/PRE_PRODUCTION.md) — the pre-launch checklist: what's done, what needs config, and what's still a product decision.
-- [`docs/frontend/DESIGN_SYSTEM.md`](docs/frontend/DESIGN_SYSTEM.md) — the visual language and design tokens.
+- [`docs/technical/archive/project-overview-legacy.md`](docs/technical/archive/project-overview-legacy.md) — architecture, tech stack, and feature-by-feature implementation notes.
+- [`docs/technical/operations/pre-production.md`](docs/technical/operations/pre-production.md) — the pre-launch checklist: what's done, what needs config, and what's still a product decision.
+- [`docs/technical/frontend/design-system.md`](docs/technical/frontend/design-system.md) — the visual language and design tokens.
+- [`docs/technical/frontend/onboarding.md`](docs/technical/frontend/onboarding.md) — how the onboarding steps work (Strategy + Factory), with diagrams, and how to add a step.
+- [`docs/technical/frontend/data-fetching.md`](docs/technical/frontend/data-fetching.md) — how the frontend gets data: `serverFetch` on the server, `use()` for server data in client components, TanStack Query in the browser.
+- [`docs/technical/backend/auth.md`](docs/technical/backend/auth.md) — the full auth cycle (Clerk, the `users` row, the gates), referrals on top of it, and running without auth. Start here if you're new.
+- [`docs/technical/backend/api.md`](docs/technical/backend/api.md) — how API routes are written: `withMiddlewares`, Zod schemas, thrown errors.
+- [`docs/technical/backend/rate-limit.md`](docs/technical/backend/rate-limit.md) — rate limits: one policy per integration (our routes and the services we call), counted in Postgres, overridable per environment.
+- [`docs/technical/backend/proxy.md`](docs/technical/backend/proxy.md) — the request pipeline (`src/proxy.ts`): auth session, steps, and how to add one.
 - [`db/README.md`](db/README.md) — database migrations, one subfolder per database.
-- [`docs/general/scripts/README.md`](docs/general/scripts/README.md) — the project scripts CLI (`pnpm scripts`).
+- [`docs/technical/operations/scripts.md`](docs/technical/operations/scripts.md) — the project scripts CLI (`pnpm scripts`).
 
 ---
 

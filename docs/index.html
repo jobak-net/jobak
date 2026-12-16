@@ -1,0 +1,1299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jobak docs</title>
+<link rel="icon" href="data:,">
+<script>
+  // The theme is set before anything paints: the saved choice, else the system's.
+  (function () {
+    var saved = null;
+    try { saved = localStorage.getItem("jobak-docs-theme"); } catch (e) {}
+    var dark = saved ? saved === "dark" : window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches;
+    document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+  })();
+</script>
+<!--
+  The documentation portal. Open it straight from disk to read: everything it
+  reads is loaded with <script src> (site/data/*.js, built by
+  `node docs/site/tools/build.mjs`) and the libraries are vendored in site/vendor/.
+  Served by `pnpm docs` (site/tools/serve.mjs) it also takes notes: highlights
+  and comments, kept as a history of actions in .visualizer-history/, never in
+  the .md files.
+-->
+<style>
+  :root {
+    --fe-bg:#dbeafe; --fe:#2563eb; --logic-bg:#ede9fe; --logic:#7c3aed; --db-bg:#dcfce7; --db:#16a34a;
+    --ext-bg:#ffedd5; --ext:#ea580c; --err-bg:#fee2e2; --err:#dc2626;
+    --ink:#111827; --ink-2:#374151; --muted:#6b7280; --line:#e5e7eb; --soft:#f3f4f6; --bg:#f8fafc; --panel:#fff;
+    --accent:#2563eb; --top:56px;
+    --on-ink:#fff; --topbar:rgba(255,255,255,.94); --shadow:rgba(0,0,0,.14); --mark:#fef08a; --tree-on:#1e3a8a;
+    --code-bg:#0f172a; --code-ink:#e2e8f0; --stripe:#fcfcfd; --flash:#fef9c3; --err-ink:#7f1d1d;
+    --n-yellow:#fef08a; --n-green:#bbf7d0; --n-pink:#fbcfe8; --n-blue:#bfdbfe;
+    color-scheme:light;
+  }
+  [data-theme="dark"] {
+    --fe-bg:#172554; --fe:#60a5fa; --logic-bg:#2e1065; --logic:#c4b5fd; --db-bg:#052e16; --db:#4ade80;
+    --ext-bg:#431407; --ext:#fb923c; --err-bg:#450a0a; --err:#f87171;
+    --ink:#e5e7eb; --ink-2:#cbd5e1; --muted:#94a3b8; --line:#263244; --soft:#1e293b; --bg:#0b1120; --panel:#111827;
+    --accent:#60a5fa;
+    --on-ink:#0b1120; --topbar:rgba(11,17,32,.92); --shadow:rgba(0,0,0,.5); --mark:#854d0e; --tree-on:#bfdbfe;
+    --code-bg:#020617; --code-ink:#e2e8f0; --stripe:#0f172a; --flash:#713f12; --err-ink:#fecaca;
+    --n-yellow:rgba(250,204,21,.32); --n-green:rgba(74,222,128,.28); --n-pink:rgba(244,114,182,.3); --n-blue:rgba(96,165,250,.32);
+    color-scheme:dark;
+  }
+  .theme-toggle { width:36px; height:36px; padding:0; display:grid; place-items:center; font-size:17px; line-height:1; flex:none; }
+  * { box-sizing:border-box; }
+  html { scroll-padding-top:calc(var(--top) + 16px); }
+  body { margin:0; font:15px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--ink); background:var(--bg); }
+  a { color:var(--accent); text-decoration:none; }
+  a:hover { text-decoration:underline; }
+  code, pre, .mono { font-family:ui-monospace, SFMono-Regular, Consolas, monospace; }
+  button { font:inherit; cursor:pointer; border:1px solid var(--line); background:var(--panel); border-radius:8px; padding:5px 12px; color:var(--ink); }
+  button:hover { background:var(--soft); }
+  button.on { background:var(--ink); color:var(--on-ink); border-color:var(--ink); }
+  [hidden] { display:none !important; }
+
+  /* ── Top bar ── */
+  header.top { position:sticky; top:0; z-index:30; height:var(--top); display:flex; align-items:center; gap:20px; padding:0 20px;
+    background:var(--topbar); backdrop-filter:blur(8px); border-bottom:1px solid var(--line); }
+  .brand { display:flex; align-items:center; gap:10px; font-weight:650; color:var(--ink); white-space:nowrap; }
+  .brand:hover { text-decoration:none; }
+  .logo { width:28px; height:28px; border-radius:8px; background:var(--ink); color:var(--on-ink); display:grid; place-items:center; font-size:14px; }
+  nav.views { display:flex; gap:2px; }
+  nav.views a { color:var(--ink-2); padding:6px 12px; border-radius:8px; font-size:14px; white-space:nowrap; }
+  nav.views a:hover { background:var(--soft); text-decoration:none; }
+  nav.views a.on { background:var(--ink); color:var(--on-ink); }
+  .search { position:relative; margin-left:auto; width:min(380px, 34vw); }
+  .search input { width:100%; padding:8px 12px; border:1px solid var(--line); border-radius:10px; font:inherit; font-size:14px; background:var(--panel); }
+  .search input:focus { outline:2px solid var(--fe-bg); border-color:var(--accent); }
+  #results { position:absolute; top:44px; right:0; width:min(560px, 92vw); background:var(--panel); border:1px solid var(--line); border-radius:12px;
+    box-shadow:0 12px 32px var(--shadow); max-height:70vh; overflow:auto; display:none; }
+  #results.open { display:block; }
+  #results .r { padding:10px 14px; cursor:pointer; border-bottom:1px solid var(--soft); }
+  #results .r:last-child { border-bottom:0; }
+  #results .r.sel, #results .r:hover { background:var(--soft); }
+  #results .t { font-weight:600; font-size:14px; }
+  #results .h { color:var(--muted); font-weight:400; }
+  #results .s { color:var(--muted); font-size:13px; margin-top:2px; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+  #results mark { background:var(--mark); color:inherit; border-radius:2px; }
+  #results .none { padding:14px; color:var(--muted); font-size:14px; }
+
+  /* ── Home ── */
+  .home { max-width:1180px; margin:0 auto; padding:40px 24px 80px; }
+  .hero h1 { font-size:40px; line-height:1.1; letter-spacing:-.03em; margin:0 0 12px; }
+  .hero p { font-size:18px; color:var(--ink-2); max-width:62ch; margin:0; }
+  .stats { display:flex; flex-wrap:wrap; gap:12px; margin:28px 0 36px; }
+  .stat { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px 18px; min-width:140px; }
+  .stat b { display:block; font-size:26px; letter-spacing:-.02em; }
+  .stat span { color:var(--muted); font-size:13px; }
+  .halves { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:22px 24px; }
+  .card h2 { margin:0 0 4px; font-size:20px; letter-spacing:-.01em; }
+  .card > p { margin:0 0 16px; color:var(--muted); font-size:14px; }
+  .flows { display:grid; grid-template-columns:1fr 1fr; gap:4px 16px; }
+  .flows a, .techlist a { display:flex; gap:10px; align-items:baseline; padding:4px 6px; border-radius:6px; color:var(--ink); font-size:14px; }
+  .flows a:hover, .techlist a:hover { background:var(--soft); text-decoration:none; }
+  .num { font:600 12px ui-monospace, Consolas, monospace; color:var(--logic); background:var(--logic-bg); border-radius:5px; padding:1px 6px; flex:none; }
+  .techlist h3 { font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:14px 0 4px; }
+  .techlist h3:first-child { margin-top:0; }
+  .wide { margin-top:20px; }
+  .wide .diagram { margin:8px 0 0; }
+  .btn { display:inline-block; background:var(--ink); color:var(--on-ink); padding:9px 16px; border-radius:10px; font-weight:600; font-size:14px; white-space:nowrap; }
+  .btn:hover { text-decoration:none; opacity:.9; }
+
+  /* ── Reader ── */
+  .reader { display:grid; grid-template-columns:280px minmax(0, 1fr) 290px; gap:0; max-width:1500px; margin:0 auto; }
+  #tree { position:sticky; top:var(--top); height:calc(100vh - var(--top)); overflow:auto; padding:20px 12px 40px 20px; border-right:1px solid var(--line); font-size:14px; }
+  #tree details { margin-bottom:6px; }
+  #tree summary { cursor:pointer; font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); padding:6px 6px; list-style:none; user-select:none; }
+  #tree summary::-webkit-details-marker { display:none; }
+  #tree summary::before { content:"▸"; display:inline-block; width:14px; transition:transform .15s; }
+  #tree details[open] > summary::before { transform:rotate(90deg); }
+  #tree .sub { font-size:11px; color:var(--muted); margin:8px 6px 2px 20px; text-transform:uppercase; letter-spacing:.05em; }
+  #tree a { display:flex; gap:8px; align-items:baseline; padding:4px 8px 4px 20px; border-radius:6px; color:var(--ink-2); line-height:1.35; }
+  #tree a:hover { background:var(--soft); text-decoration:none; }
+  #tree a.on { background:var(--fe-bg); color:var(--tree-on); font-weight:600; }
+  #tree a .num { font-size:11px; }
+  .doc-wrap { padding:28px 48px 80px; min-width:0; }
+  .crumbs { font-size:13px; color:var(--muted); margin-bottom:6px; display:flex; gap:12px; flex-wrap:wrap; }
+  .crumbs code { font-size:12px; }
+  #side { position:sticky; top:var(--top); height:calc(100vh - var(--top)); overflow:auto; padding:18px 16px 40px; font-size:13px; }
+  #toc .empty { padding-left:10px; }
+  #toc a { display:block; color:var(--muted); padding:3px 0 3px 10px; border-left:2px solid var(--line); line-height:1.35; }
+  #toc a.l3 { padding-left:22px; }
+  #toc a.on { color:var(--accent); border-left-color:var(--accent); }
+  .pager { display:flex; justify-content:space-between; gap:16px; margin-top:48px; padding-top:20px; border-top:1px solid var(--line); }
+  .pager a { display:block; border:1px solid var(--line); border-radius:12px; padding:10px 16px; max-width:48%; background:var(--panel); }
+  .pager a:hover { text-decoration:none; border-color:var(--accent); }
+  .pager small { display:block; color:var(--muted); font-size:12px; }
+  .pager .next { margin-left:auto; text-align:right; }
+
+  /* ── Markdown ── */
+  .md { max-width:880px; }
+  .md h1 { font-size:32px; line-height:1.2; letter-spacing:-.02em; margin:0 0 16px; }
+  .md h2 { font-size:23px; letter-spacing:-.01em; margin:40px 0 12px; padding-bottom:6px; border-bottom:1px solid var(--line); }
+  .md h3 { font-size:18px; margin:28px 0 8px; }
+  .md h4 { font-size:15px; margin:22px 0 6px; }
+  .md h1, .md h2, .md h3, .md h4 { position:relative; }
+  .md .anchor { position:absolute; left:-22px; color:var(--muted); opacity:0; font-weight:400; padding-right:6px; }
+  .md h2:hover .anchor, .md h3:hover .anchor, .md h4:hover .anchor { opacity:1; text-decoration:none; }
+  .md p, .md li { color:var(--ink-2); }
+  .md li { margin:3px 0; }
+  .md hr { border:0; border-top:1px solid var(--line); margin:28px 0; }
+  .md blockquote { margin:16px 0; padding:4px 16px; border-left:3px solid var(--line); color:var(--muted); }
+  .md code { background:var(--soft); padding:1px 5px; border-radius:5px; font-size:.86em; }
+  .md pre { background:var(--code-bg); color:var(--code-ink); padding:14px 16px; border-radius:10px; overflow:auto; font-size:13px; line-height:1.5; }
+  .md pre code { background:none; padding:0; color:inherit; font-size:inherit; }
+  .md table { border-collapse:collapse; margin:16px 0; font-size:14px; display:block; overflow-x:auto; max-width:100%; }
+  .md th, .md td { border:1px solid var(--line); padding:7px 11px; text-align:left; vertical-align:top; }
+  .md th { background:var(--soft); font-weight:600; }
+  .md tr:nth-child(even) td { background:var(--stripe); }
+  .md img { max-width:100%; }
+  .md :target { scroll-margin-top:calc(var(--top) + 16px); }
+  .flash { animation:flash 1.6s ease-out; }
+  @keyframes flash { from { background:var(--flash); } to { background:transparent; } }
+
+  /* ── Diagrams ── */
+  figure.diagram { margin:20px 0; background:var(--panel); border:1px solid var(--line); border-radius:14px; overflow:hidden; }
+  .mmd { padding:18px; overflow-x:auto; min-height:120px; display:flex; justify-content:center; align-items:flex-start; }
+  .mmd:not(.done):not(.failed)::before { content:"Drawing the diagram…"; color:var(--muted); font-size:13px; align-self:center; }
+  .mmd svg { height:auto; max-height:760px; }
+  .mmd.failed { display:block; }
+  .mmd-error { background:var(--err-bg) !important; color:var(--err-ink) !important; white-space:pre-wrap; font-size:12px; }
+  figcaption { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:8px 14px; border-top:1px solid var(--line);
+    background:var(--bg); font-size:12px; color:var(--muted); }
+  figcaption .name { font-family:ui-monospace, Consolas, monospace; }
+  figcaption button { font-size:12px; padding:3px 10px; }
+  .gallery-page { max-width:1500px; margin:0 auto; padding:28px 24px 80px; }
+  .gallery-page h1 { margin:0 0 4px; font-size:28px; letter-spacing:-.02em; }
+  .gallery-page > p { margin:0 0 18px; color:var(--muted); }
+  .gbar { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:18px; position:sticky; top:var(--top); background:var(--bg); padding:10px 0; z-index:5; }
+  .gbar input { padding:6px 10px; border:1px solid var(--line); border-radius:8px; font:inherit; font-size:14px; width:260px; }
+  .gbar .count { margin-left:auto; color:var(--muted); font-size:13px; }
+  #gallery { display:grid; grid-template-columns:repeat(auto-fill, minmax(440px, 1fr)); gap:18px; }
+  #gallery figure { margin:0; display:flex; flex-direction:column; }
+  #gallery .mmd { flex:1; max-height:520px; overflow:hidden; cursor:zoom-in; align-items:center; }
+  #gallery .mmd svg { max-height:480px; width:auto !important; max-width:100% !important; }
+  .gtitle { padding:12px 14px 0; font-size:14px; font-weight:600; }
+  .gtitle small { display:block; color:var(--muted); font-weight:400; font-size:12px; }
+
+  /* ── Lightbox ── */
+  #lightbox { position:fixed; inset:0; z-index:50; background:rgba(15,23,42,.9); display:flex; flex-direction:column; padding:20px; }
+  .lb-bar { display:flex; gap:8px; align-items:center; color:#f8fafc; margin-bottom:10px; }
+  .lb-bar .t { font-weight:600; margin-right:auto; }
+  .lb-stage { flex:1; overflow:auto; background:var(--panel); border-radius:12px; padding:24px; }
+  .lb-stage svg { display:block; margin:0 auto; max-width:none !important; height:auto; }
+
+  /* ── Notes ── */
+  mark.note { color:inherit; border-radius:2px; cursor:pointer; }
+  mark.c-yellow { background:var(--n-yellow); } mark.c-green { background:var(--n-green); }
+  mark.c-pink { background:var(--n-pink); } mark.c-blue { background:var(--n-blue); }
+  mark.note.has-comment.note-end::after { content:""; display:inline-block; width:6px; height:6px; margin-left:2px; border-radius:50%;
+    background:var(--accent); vertical-align:super; }
+  .dot { width:22px; height:22px; padding:0; border-radius:50%; border:2px solid var(--panel); flex:none; }
+  .dot:hover { filter:brightness(1.08); }
+  .dot.c-yellow, .nitem.c-yellow { --swatch:#facc15; } .dot.c-green, .nitem.c-green { --swatch:#4ade80; }
+  .dot.c-pink, .nitem.c-pink { --swatch:#f472b6; } .dot.c-blue, .nitem.c-blue { --swatch:#60a5fa; }
+  .dot, .dot:hover { background:var(--swatch); }
+  .dot.picked { outline:2px solid var(--ink); outline-offset:1px; }
+  .selbar, .notepop { position:absolute; z-index:40; background:var(--panel); border:1px solid var(--line); border-radius:12px;
+    box-shadow:0 10px 28px var(--shadow); font-size:14px; }
+  .selbar { padding:6px; display:flex; flex-direction:column; gap:8px; }
+  .sb-row { display:flex; gap:6px; align-items:center; }
+  .sb-row button:not(.dot) { font-size:13px; padding:3px 10px; margin-left:4px; }
+  .notes-text { width:300px; max-width:80vw; min-height:76px; font:inherit; font-size:14px; padding:7px 9px; border:1px solid var(--line);
+    border-radius:8px; background:var(--bg); color:var(--ink); resize:vertical; display:block; }
+  .notes-actions { display:flex; gap:6px; justify-content:flex-end; align-items:center; }
+  .notes-actions .hint { margin-right:auto; color:var(--muted); font-size:12px; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:var(--on-ink); }
+  button.primary:hover { background:var(--accent); opacity:.9; }
+  button.primary:disabled { opacity:.45; cursor:default; }
+  .notepop { width:320px; max-width:90vw; padding:12px 14px; }
+  .np-note + .np-note { border-top:1px solid var(--line); margin-top:12px; padding-top:12px; }
+  .np-quote { border-left:3px solid var(--swatch, var(--line)); padding-left:8px; color:var(--muted); font-size:13px;
+    overflow:hidden; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; }
+  .np-comment { white-space:pre-wrap; margin:10px 0 4px; overflow-wrap:anywhere; }
+  .np-meta { color:var(--muted); font-size:12px; margin:6px 0 10px; }
+  .tabs { display:flex; gap:2px; border-bottom:1px solid var(--line); margin-bottom:12px; }
+  .tabs button { border:0; border-radius:0; background:none; padding:6px 8px; font-size:12px; color:var(--muted); border-bottom:2px solid transparent;
+    margin-bottom:-1px; white-space:nowrap; }
+  .tabs button:hover { color:var(--ink); background:none; }
+  .tabs button.on { color:var(--ink); border-bottom-color:var(--accent); font-weight:600; }
+  .badge { display:inline-block; min-width:18px; text-align:center; font-size:11px; line-height:16px; padding:0 5px; border-radius:999px;
+    background:var(--soft); color:var(--muted); margin-left:3px; font-weight:600; }
+  nav.views a.on .badge { background:var(--panel); color:var(--ink); }
+  .nitem { display:block; padding:8px 10px; margin-bottom:8px; background:var(--panel); border:1px solid var(--line);
+    border-left:4px solid var(--swatch); border-radius:8px; cursor:pointer; color:var(--ink); }
+  a.nitem:hover, .nitem:hover { text-decoration:none; border-color:var(--accent); border-left-color:var(--swatch); }
+  .nitem .nq { color:var(--ink-2); overflow:hidden; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; }
+  .nitem .nc { margin-top:5px; white-space:pre-wrap; overflow-wrap:anywhere; color:var(--ink); }
+  .nitem .nc::before { content:"💬 "; }
+  .nitem .nm { margin-top:5px; color:var(--muted); font-size:11px; }
+  .nitem .warn { color:var(--err); font-size:11px; margin-top:4px; }
+  .nitem.detached { cursor:default; }
+  .ro { background:var(--soft); border-radius:8px; padding:8px 10px; color:var(--muted); margin-bottom:12px; font-size:12px; line-height:1.45; }
+  .ro code { font-size:11px; }
+  .empty { color:var(--muted); line-height:1.5; }
+  .hitem { display:flex; gap:8px; align-items:flex-start; padding:8px 0; border-bottom:1px solid var(--line); }
+  .hitem .hs { flex:1; min-width:0; overflow-wrap:anywhere; }
+  .hitem small { display:block; color:var(--muted); font-size:11px; }
+  .hitem.undone .hs > span { text-decoration:line-through; color:var(--muted); }
+  .hitem button { font-size:11px; padding:2px 8px; flex:none; }
+  .notes-page { max-width:920px; margin:0 auto; padding:28px 24px 80px; }
+  .notes-page h1 { margin:0 0 4px; font-size:28px; letter-spacing:-.02em; }
+  .notes-page > p { margin:0 0 18px; color:var(--muted); }
+  .ngroup { margin:26px 0; }
+  .ngroup h2 { font-size:17px; margin:0 0 10px; display:flex; gap:8px; align-items:baseline; }
+  .gone-path { font-size:13px; font-weight:400; margin:14px 0 8px; color:var(--muted); }
+  .ngroup h2 small { color:var(--muted); font-weight:400; font-size:13px; }
+  .toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); z-index:60; background:var(--ink); color:var(--on-ink);
+    padding:10px 16px; border-radius:10px; font-size:14px; box-shadow:0 10px 28px var(--shadow); max-width:90vw; }
+
+  .missing { max-width:640px; margin:80px auto; background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:24px 28px; }
+
+  @media (max-width:1200px) { .reader { grid-template-columns:260px minmax(0,1fr); } #side { display:none; } }
+  @media (max-width:900px) {
+    .reader { grid-template-columns:1fr; } #tree { position:static; height:auto; border-right:0; border-bottom:1px solid var(--line); max-height:40vh; }
+    .doc-wrap { padding:20px; } .halves, .flows { grid-template-columns:1fr; } #gallery { grid-template-columns:1fr; }
+    nav.views a { padding:6px 8px; } .search { width:40vw; }
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#home"><span class="logo">J</span>Jobak docs</a>
+  <nav class="views" aria-label="Sections">
+    <a data-nav="home" href="#home">Home</a>
+    <a data-nav="business" href="#doc=business%2FREADME.md">Business</a>
+    <a data-nav="technical" href="#doc=technical%2FREADME.md">Technical</a>
+    <a data-nav="diagrams" href="#diagrams">Diagrams</a>
+    <a data-nav="notes" href="#notes">Notes<span class="badge" id="nav-notes" hidden></span></a>
+  </nav>
+  <div class="search">
+    <input id="q" type="search" placeholder="Search the docs   /" autocomplete="off" aria-label="Search the docs">
+    <div id="results" role="listbox"></div>
+  </div>
+  <button id="theme" class="theme-toggle" type="button"></button>
+</header>
+
+<div id="missing" class="missing" hidden>
+  <h2>The portal's data is missing</h2>
+  <p>Run this from the repository root, then reload:</p>
+  <pre><code>node docs/site/tools/build.mjs</code></pre>
+</div>
+
+<main id="view-home" class="home" hidden></main>
+
+<div id="view-doc" class="reader" hidden>
+  <nav id="tree" aria-label="Documents"></nav>
+  <div class="doc-wrap">
+    <div class="crumbs" id="crumbs"></div>
+    <article id="article" class="md"></article>
+    <div class="pager" id="pager"></div>
+  </div>
+  <aside id="side" aria-label="Notes and contents">
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" data-tab="notes">Notes<span class="badge" id="tab-notes-count" hidden></span></button>
+      <button type="button" role="tab" data-tab="history">History</button>
+      <button type="button" role="tab" data-tab="toc">On this page</button>
+    </div>
+    <div id="tab-notes" role="tabpanel"></div>
+    <div id="tab-history" role="tabpanel"></div>
+    <nav id="toc" role="tabpanel" aria-label="On this page"></nav>
+  </aside>
+</div>
+
+<main id="view-diagrams" class="gallery-page" hidden>
+  <h1>Every diagram</h1>
+  <p>Each one is drawn from the Markdown, so it is always the version in the docs. Click a diagram to enlarge it.</p>
+  <div class="gbar">
+    <button data-area="all" class="on">All</button>
+    <button data-area="business">Business</button>
+    <button data-area="technical">Technical</button>
+    <input id="gq" type="search" placeholder="Filter by name or document" aria-label="Filter diagrams">
+    <span class="count" id="gcount"></span>
+  </div>
+  <div id="gallery"></div>
+</main>
+
+
+<main id="view-notes" class="notes-page" hidden>
+  <h1>Notes</h1>
+  <p>Every highlight and comment, grouped by document. Open one to jump to it.</p>
+  <div id="notes-all"></div>
+</main>
+
+<div id="selbar" class="selbar" hidden>
+  <div class="sb-row">
+    <button type="button" class="dot c-yellow" data-color="yellow" title="Highlight yellow" aria-label="Highlight yellow"></button>
+    <button type="button" class="dot c-green" data-color="green" title="Highlight green" aria-label="Highlight green"></button>
+    <button type="button" class="dot c-pink" data-color="pink" title="Highlight pink" aria-label="Highlight pink"></button>
+    <button type="button" class="dot c-blue" data-color="blue" title="Highlight blue" aria-label="Highlight blue"></button>
+    <button type="button" id="sb-comment">Comment</button>
+  </div>
+  <div id="sb-box" hidden>
+    <textarea id="sb-text" class="notes-text" maxlength="5000" placeholder="Your comment"></textarea>
+    <div class="notes-actions">
+      <span class="hint">Pick a colour above</span>
+      <button type="button" id="sb-cancel">Cancel</button>
+      <button type="button" id="sb-save" class="primary" disabled>Save</button>
+    </div>
+  </div>
+</div>
+<div id="notepop" class="notepop" hidden></div>
+<div id="toast" class="toast" role="status" hidden></div>
+
+<div id="lightbox" hidden>
+  <div class="lb-bar">
+    <span class="t" id="lb-title"></span>
+    <button id="lb-fit">Fit</button>
+    <button id="lb-out">−</button>
+    <button id="lb-in">+</button>
+    <button id="lb-open">Open in document</button>
+    <button id="lb-close">Close  Esc</button>
+  </div>
+  <div class="lb-stage" id="lb-stage"></div>
+</div>
+
+<script src="site/vendor/marked.umd.js"></script>
+<script src="site/vendor/mermaid.min.js"></script>
+<script src="site/data/docs.js"></script>
+<script src="site/lib/notes.js"></script>
+<script>
+(() => {
+  "use strict";
+
+  const DATA = window.JOBAK_DOCS;
+  if (!DATA || !window.marked || !window.mermaid || !window.JobakNotes) {
+    document.getElementById("missing").hidden = false;
+    return;
+  }
+
+  const DOCS = DATA.docs;
+  const BY_PATH = new Map(DOCS.map((d) => [d.path, d]));
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+  // ── Headings: GitHub's ids. Keep in step with slug() in site/tools/build.mjs. ──
+  function headingText(raw) {
+    return raw
+      .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
+      .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+      .replace(/<[^>]+>/g, "")
+      .replace(/[`*]/g, "")
+      .trim();
+  }
+  const slug = (text) => headingText(text).toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, "").replace(/\s/g, "-");
+
+  // ── Paths ──
+  function normalize(path) {
+    const out = [];
+    for (const part of path.split("/")) {
+      if (part === "" || part === ".") continue;
+      if (part === ".." && out.length && out[out.length - 1] !== "..") out.pop();
+      else out.push(part);
+    }
+    return out.join("/");
+  }
+  const dirOf = (path) => (path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "");
+  const docHash = (path, at) => "#doc=" + encodeURIComponent(path) + (at ? "&at=" + encodeURIComponent(at) : "");
+
+  /** Where a link in `base` should go: another doc, a portal view, a file on disk, or the web. */
+  function resolveLink(base, href) {
+    if (/^[a-z][a-z0-9+.-]*:/i.test(href)) return { href, external: true };
+    if (href.startsWith("#")) return { href: docHash(base, decodeURIComponent(href.slice(1))) };
+    const [raw, at] = href.split("#");
+    const target = normalize((dirOf(base) ? dirOf(base) + "/" : "") + decodeURIComponent(raw));
+    if (BY_PATH.has(target)) return { href: docHash(target, at && decodeURIComponent(at)) };
+    if (BY_PATH.has(normalize(target + "/README.md"))) return { href: docHash(normalize(target + "/README.md"), at) };
+    if (target === "index.html") return { href: "#" + (at || "home") };
+    return { href: target, external: true }; // a source file, relative to docs/
+  }
+
+  // ── Diagrams: every ```mermaid block, named by the <!-- diagram: name --> before it ──
+  const DIAGRAMS = [];
+  for (const doc of DOCS) {
+    const re = /(?:<!--\s*diagram:\s*([^\s>]+)\s*-->[ \t]*\n(?:[ \t]*\n)?)?^```mermaid[ \t]*\n([\s\S]*?)^```[ \t]*$/gm;
+    let m, i = 0;
+    while ((m = re.exec(doc.text))) {
+      const before = doc.text.slice(0, m.index);
+      const headings = [...before.matchAll(/^(#{2,4})\s+(.+)$/gm)];
+      const h = headings.length ? headings[headings.length - 1][2] : null;
+      DIAGRAMS.push({
+        doc, index: i++, code: m[2],
+        name: m[1] || `${doc.path.replace(/\.md$/, "").split("/").pop()}-${i}`,
+        heading: h ? headingText(h) : null, at: h ? slug(h) : null,
+      });
+    }
+  }
+  const diagramsOf = (doc) => DIAGRAMS.filter((d) => d.doc === doc);
+
+  // ── Mermaid: one render at a time (mermaid.render isn't safe to run concurrently) ──
+  const isDark = () => document.documentElement.getAttribute("data-theme") === "dark";
+  function setupMermaid() {
+    mermaid.initialize({
+      startOnLoad: false, securityLevel: "strict", theme: isDark() ? "dark" : "default",
+      fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
+      flowchart: { htmlLabels: true }, maxTextSize: 200000,
+      themeVariables: isDark()
+        ? { clusterBkg: "#162033", clusterBorder: "#334155", edgeLabelBackground: "#1e293b", lineColor: "#94a3b8" }
+        : {},
+    });
+  }
+  setupMermaid();
+
+  /*
+   * The docs colour their boxes with six light classDefs. On a dark page those
+   * pastel boxes would carry Mermaid's light text, so in dark mode each is
+   * swapped for a dark fill with light text, same hue.
+   */
+  const DARK_FILLS = {
+    "#dbeafe": "fill:#172554,stroke:#60a5fa,color:#dbeafe",
+    "#ede9fe": "fill:#2e1065,stroke:#a78bfa,color:#ede9fe",
+    "#dcfce7": "fill:#052e16,stroke:#4ade80,color:#dcfce7",
+    "#ffedd5": "fill:#431407,stroke:#fb923c,color:#ffedd5",
+    "#fee2e2": "fill:#450a0a,stroke:#f87171,color:#fee2e2",
+    "#f3f4f6": "fill:#1f2937,stroke:#9ca3af,color:#e5e7eb",
+  };
+  function forTheme(code) {
+    if (!isDark()) return code;
+    return code.replace(/^(\s*classDef\s+\S+\s+)fill:(#[0-9a-fA-F]{6})[^\n;]*/gm, (line, head, fill) =>
+      DARK_FILLS[fill.toLowerCase()] ? head + DARK_FILLS[fill.toLowerCase()] : line.replace(/color:#[0-9a-fA-F]{3,6}/, "color:#111827"));
+  }
+  let queue = Promise.resolve();
+  let seq = 0;
+  function draw(el, code) {
+    if (el.dataset.queued) return;
+    el.dataset.queued = "1";
+    queue = queue.then(async () => {
+      if (!el.isConnected) { delete el.dataset.queued; return; }
+      const id = "mmd" + ++seq;
+      try {
+        const { svg, bindFunctions } = await mermaid.render(id, forTheme(code));
+        el.innerHTML = svg;
+        bindFunctions?.(el);
+        el.classList.add("done");
+        keepAnchor();
+      } catch (error) {
+        document.getElementById("d" + id)?.remove();
+        document.getElementById(id)?.remove();
+        el.innerHTML = `<pre class="mmd-error">This diagram has a syntax error:\n${esc(error?.message || error)}</pre>`;
+        el.classList.add("failed");
+        keepAnchor();
+      }
+    });
+  }
+  // A diagram drawn above the heading a link landed on pushes it down: follow it for a few seconds.
+  let anchor = null;
+  function keepAnchor() {
+    if (anchor && performance.now() < anchor.until && anchor.el.isConnected) anchor.el.scrollIntoView();
+  }
+  window.addEventListener("wheel", () => (anchor = null), { passive: true });
+  window.addEventListener("touchstart", () => (anchor = null), { passive: true });
+  window.addEventListener("keydown", () => (anchor = null));
+  const seen = new IntersectionObserver((entries) => {
+    for (const e of entries) if (e.isIntersecting) { seen.unobserve(e.target); draw(e.target, e.target._code); }
+  }, { rootMargin: "600px 0px" });
+  function lazyDraw(el, code) { el._code = code; seen.observe(el); }
+
+  // ── Theme: light or dark, saved once chosen; until then it follows the system ──
+  const themeButton = $("theme");
+  function showThemeButton() {
+    themeButton.textContent = isDark() ? "☀" : "☾";
+    const label = isDark() ? "Switch to light mode" : "Switch to dark mode";
+    themeButton.title = label;
+    themeButton.setAttribute("aria-label", label);
+  }
+  function applyTheme(theme) {
+    if ((isDark() ? "dark" : "light") === theme) return;
+    document.documentElement.setAttribute("data-theme", theme);
+    showThemeButton();
+    setupMermaid();
+    // Diagrams are drawn in the theme's colours, so draw them again.
+    if (!$("lightbox").hidden) closeLightbox();
+    document.querySelectorAll(".mmd").forEach((el) => {
+      if (!el._code) return;
+      el.classList.remove("done", "failed");
+      el.innerHTML = "";
+      delete el.dataset.queued;
+      seen.unobserve(el);
+      seen.observe(el);
+    });
+  }
+  themeButton.addEventListener("click", () => {
+    const theme = isDark() ? "light" : "dark";
+    try { localStorage.setItem("jobak-docs-theme", theme); } catch {}
+    applyTheme(theme);
+  });
+  window.matchMedia?.("(prefers-color-scheme: dark)").addEventListener?.("change", (e) => {
+    let saved = null;
+    try { saved = localStorage.getItem("jobak-docs-theme"); } catch {}
+    if (!saved) applyTheme(e.matches ? "dark" : "light");
+  });
+  showThemeButton();
+
+  function figure(d, { caption = true } = {}) {
+    const fig = document.createElement("figure");
+    fig.className = "diagram";
+    fig.innerHTML = `<div class="mmd"></div>` + (caption
+      ? `<figcaption><span class="name">${esc(d.name)}</span><button type="button">Enlarge</button></figcaption>` : "");
+    const box = fig.querySelector(".mmd");
+    lazyDraw(box, d.code);
+    const open = () => box.classList.contains("done") && lightbox(d, box);
+    fig.querySelector("button")?.addEventListener("click", open);
+    return { fig, box, open };
+  }
+
+  // ── Markdown ──
+  let current = null; // { doc, headings, diagramIndex }
+  marked.use({
+    gfm: true,
+    renderer: {
+      heading(token) {
+        const inner = this.parser.parseInline(token.tokens);
+        const base = slug(token.text);
+        const n = current.counts.get(base) ?? 0;
+        current.counts.set(base, n + 1);
+        const id = n ? `${base}-${n}` : base;
+        if (token.depth > 1 && token.depth < 4) current.headings.push({ depth: token.depth, id, text: headingText(token.text) });
+        const anchor = token.depth > 1 ? `<a class="anchor" href="${docHash(current.doc.path, id)}" aria-hidden="true">#</a>` : "";
+        return `<h${token.depth} id="${esc(id)}">${anchor}${inner}</h${token.depth}>\n`;
+      },
+      code(token) {
+        if (token.lang !== "mermaid") return false;
+        return `<div class="diagram-slot" data-i="${current.diagramIndex++}"></div>\n`;
+      },
+    },
+  });
+
+  function renderDoc(doc) {
+    current = { doc, headings: [], counts: new Map(), diagramIndex: 0 };
+    const article = $("article");
+    article.innerHTML = marked.parse(doc.text);
+    const mine = diagramsOf(doc);
+    article.querySelectorAll(".diagram-slot").forEach((slot) => {
+      const d = mine[Number(slot.dataset.i)];
+      if (d) slot.replaceWith(figure(d).fig);
+    });
+    article.querySelectorAll("a[href]").forEach((a) => {
+      if (a.classList.contains("anchor")) return;
+      const to = resolveLink(doc.path, a.getAttribute("href"));
+      a.setAttribute("href", to.href);
+      if (to.external) { a.target = "_blank"; a.rel = "noopener"; }
+    });
+    // Crumbs, contents, previous / next.
+    const area = doc.area === "home" ? "Docs" : doc.area[0].toUpperCase() + doc.area.slice(1);
+    $("crumbs").innerHTML = `<span>${esc(area)}${doc.group ? " › " + esc(doc.group) : ""}</span>` +
+      `<a href="${esc(doc.path)}" target="_blank" rel="noopener" title="The Markdown source"><code>docs/${esc(doc.path)}</code></a>` +
+      (doc.diagrams ? `<span>${doc.diagrams} diagram${doc.diagrams > 1 ? "s" : ""}</span>` : "");
+    $("toc").innerHTML = current.headings.length
+      ? current.headings.map((h) =>
+          `<a class="l${h.depth}" href="${docHash(doc.path, h.id)}" data-id="${esc(h.id)}">${esc(h.text)}</a>`).join("")
+      : `<p class="empty">This page has no sections.</p>`;
+    const order = treeOrder();
+    const at = order.indexOf(doc.path);
+    const prev = order[at - 1], next = order[at + 1];
+    $("pager").innerHTML =
+      (prev ? `<a class="prev" href="${docHash(prev)}"><small>← Previous</small>${esc(shortTitle(BY_PATH.get(prev)))}</a>` : "") +
+      (next ? `<a class="next" href="${docHash(next)}"><small>Next →</small>${esc(shortTitle(BY_PATH.get(next)))}</a>` : "");
+    document.title = `${doc.title} · Jobak docs`;
+    showNotes(doc);
+  }
+
+  // ── The sidebar tree ──
+  const TECH_GROUPS = [
+    ["system", "System"], ["backend", "Backend"], ["frontend", "Frontend"], ["features", "Features"],
+    ["operations", "Operations"], ["design-records/specs", "Design records · specs"],
+    ["design-records/plans", "Design records · plans"], ["archive", "Archive"],
+  ];
+  const flowNumber = (doc) => (doc.path.match(/business\/(\d+)-/) || [])[1];
+  const shortTitle = (doc) => doc.title.replace(/^\d+\.\s*/, "");
+  function treeOrder() {
+    const business = DOCS.filter((d) => d.area === "business");
+    const technical = [
+      ...DOCS.filter((d) => d.area === "technical" && !d.group),
+      ...TECH_GROUPS.flatMap(([g]) => DOCS.filter((d) => d.area === "technical" && d.group === g)),
+    ];
+    const other = DOCS.filter((d) => d.area === "technical" && d.group && !TECH_GROUPS.some(([g]) => g === d.group));
+    return [...DOCS.filter((d) => d.area === "home"), ...business, ...technical, ...other].map((d) => d.path);
+  }
+  function link(doc, label) {
+    const n = flowNumber(doc);
+    return `<a href="${docHash(doc.path)}" data-path="${esc(doc.path)}">${n ? `<span class="num">${n}</span>` : ""}<span>${esc(label ?? shortTitle(doc))}</span></a>`;
+  }
+  function buildTree() {
+    const home = DOCS.filter((d) => d.area === "home");
+    const biz = DOCS.filter((d) => d.area === "business");
+    const tech = DOCS.filter((d) => d.area === "technical");
+    let html = home.map((d) => link(d, "Documentation map")).join("");
+    html += `<details open><summary>Business flows</summary>` +
+      biz.map((d) => link(d, d.path.endsWith("README.md") ? "All flows" : undefined)).join("") + `</details>`;
+    html += `<details open><summary>Technical</summary>` +
+      tech.filter((d) => !d.group).map((d) => link(d, "Overview")).join("");
+    for (const [g, label] of TECH_GROUPS) {
+      const docs = tech.filter((d) => d.group === g);
+      if (docs.length) html += `<div class="sub">${esc(label)}</div>` + docs.map((d) => link(d)).join("");
+    }
+    const rest = tech.filter((d) => d.group && !TECH_GROUPS.some(([g]) => g === d.group));
+    if (rest.length) html += `<div class="sub">Other</div>` + rest.map((d) => link(d)).join("");
+    html += `</details>`;
+    $("tree").innerHTML = html;
+  }
+
+  // ── Home ──
+  function buildHome() {
+    const biz = DOCS.filter((d) => d.area === "business" && flowNumber(d));
+    const tech = DOCS.filter((d) => d.area === "technical");
+    const techSection = (g, label) => {
+      const docs = tech.filter((d) => d.group === g);
+      return docs.length ? `<h3>${label}</h3>` + docs.map((d) => `<a href="${docHash(d.path)}">${esc(shortTitle(d))}</a>`).join("") : "";
+    };
+    $("view-home").innerHTML = `
+      <section class="hero">
+        <h1>Jobak, documented.</h1>
+        <p>What Jobak does for job seekers, flow by flow, and how it is built, layer by layer. Every diagram is drawn here from the Markdown. Open this page to read; run <code>pnpm docs</code> to add highlights and comments.</p>
+      </section>
+      <div class="stats">
+        <div class="stat"><b>${biz.length}</b><span>business flows</span></div>
+        <div class="stat"><b>${tech.length}</b><span>technical documents</span></div>
+        <div class="stat"><b>${DIAGRAMS.length}</b><span>diagrams</span></div>
+      </div>
+      <div class="halves">
+        <section class="card">
+          <h2>Business</h2>
+          <p>What happens for the person using Jobak: steps, rules, costs, and where the product differs from the marketing.</p>
+          <div class="flows">${biz.map((d) => `<a href="${docHash(d.path)}"><span class="num">${flowNumber(d)}</span><span>${esc(shortTitle(d))}</span></a>`).join("")}</div>
+        </section>
+        <section class="card">
+          <h2>Technical</h2>
+          <p>How it is built. Start with the <a href="${docHash("technical/README.md")}">overview</a>.</p>
+          <div class="techlist">
+            ${techSection("system", "System, across both sides")}
+            ${techSection("backend", "Backend")}
+            ${techSection("frontend", "Frontend")}
+            ${techSection("features", "Features")}
+            ${techSection("operations", "Operations")}
+          </div>
+        </section>
+      </div>
+      <section class="card wide" id="home-journey"><h2>The journey</h2><p>Every business flow, in the order a job seeker meets them.</p></section>
+      <section class="card wide" id="home-context"><h2>The system</h2><p>Jobak, the people who use it, and every outside service it talks to.</p></section>
+`;
+    const place = (name, sectionId) => {
+      const d = DIAGRAMS.find((x) => x.name === name);
+      if (!d) return $(sectionId).remove();
+      $(sectionId).append(figure(d).fig);
+    };
+    place("business-journey", "home-journey");
+    place("readme-system-context", "home-context");
+  }
+
+  // ── Diagram gallery ──
+  let galleryBuilt = false;
+  let galleryArea = "all";
+  function buildGallery() {
+    if (galleryBuilt) return;
+    galleryBuilt = true;
+    const grid = $("gallery");
+    for (const d of DIAGRAMS) {
+      const { fig, box, open } = figure(d, { caption: true });
+      const title = document.createElement("div");
+      title.className = "gtitle";
+      title.innerHTML = `${esc(d.heading || shortTitle(d.doc))}<small>${esc(d.doc.title)} · <a href="${docHash(d.doc.path, d.at)}">open in document</a></small>`;
+      fig.prepend(title);
+      fig.dataset.area = d.doc.area;
+      fig.dataset.search = `${d.name} ${d.heading || ""} ${d.doc.title} ${d.doc.path}`.toLowerCase();
+      box.addEventListener("click", open);
+      grid.append(fig);
+    }
+    filterGallery();
+  }
+  function filterGallery() {
+    const q = $("gq").value.trim().toLowerCase();
+    let n = 0;
+    for (const fig of $("gallery").children) {
+      const show = (galleryArea === "all" || fig.dataset.area === galleryArea) && (!q || fig.dataset.search.includes(q));
+      fig.hidden = !show;
+      if (show) n++;
+    }
+    $("gcount").textContent = `${n} of ${DIAGRAMS.length} diagrams`;
+  }
+  document.querySelectorAll(".gbar button").forEach((b) => b.addEventListener("click", () => {
+    galleryArea = b.dataset.area;
+    document.querySelectorAll(".gbar button").forEach((x) => x.classList.toggle("on", x === b));
+    filterGallery();
+  }));
+  $("gq").addEventListener("input", filterGallery);
+
+  // ── Lightbox ──
+  let lbScale = 0, lbDiagram = null; // 0 = fit
+  function lightbox(d, box) {
+    lbDiagram = d;
+    $("lb-title").textContent = `${d.name} · ${d.doc.title}`;
+    $("lb-stage").innerHTML = box.innerHTML;
+    lbScale = 0;
+    sizeLightbox();
+    $("lightbox").hidden = false;
+  }
+  function sizeLightbox() {
+    const svg = $("lb-stage").querySelector("svg");
+    if (!svg) return;
+    const vb = svg.viewBox?.baseVal;
+    const natural = vb && vb.width ? vb.width : svg.getBoundingClientRect().width;
+    svg.style.maxWidth = "none";
+    if (lbScale === 0) { svg.style.width = "100%"; svg.style.maxHeight = "calc(100vh - 140px)"; }
+    else { svg.style.width = natural * lbScale + "px"; svg.style.maxHeight = "none"; }
+  }
+  const closeLightbox = () => { $("lightbox").hidden = true; $("lb-stage").innerHTML = ""; };
+  $("lb-fit").onclick = () => { lbScale = 0; sizeLightbox(); };
+  $("lb-in").onclick = () => { lbScale = (lbScale || 1) * 1.25; sizeLightbox(); };
+  $("lb-out").onclick = () => { lbScale = (lbScale || 1) / 1.25; sizeLightbox(); };
+  $("lb-close").onclick = closeLightbox;
+  $("lb-open").onclick = () => { closeLightbox(); location.hash = docHash(lbDiagram.doc.path, lbDiagram.at); };
+  $("lightbox").addEventListener("click", (e) => { if (e.target.id === "lightbox") closeLightbox(); });
+
+  // ── Search: by section, so a hit lands on its heading ──
+  const SECTIONS = [];
+  for (const doc of DOCS) {
+    const counts = new Map();
+    let headingTitle = null, at = null, buf = [];
+    const flush = () => {
+      const text = buf.join(" ").replace(/```[\s\S]*?```/g, " ").replace(/<!--[\s\S]*?-->/g, " ")
+        .replace(/[#>*`|_\[\]()-]+/g, " ").replace(/\s+/g, " ").trim();
+      if (text || headingTitle) SECTIONS.push({ doc, heading: headingTitle, at, text, lower: text.toLowerCase() });
+      buf = [];
+    };
+    let inFence = false;
+    for (const line of doc.text.split("\n")) {
+      if (/^\s*```/.test(line)) inFence = !inFence;
+      const m = !inFence && line.match(/^(#{1,6})\s+(.+?)\s*$/);
+      if (m) {
+        flush();
+        const base = slug(m[2]);
+        const n = counts.get(base) ?? 0;
+        counts.set(base, n + 1);
+        headingTitle = m[1].length > 1 ? headingText(m[2]) : null;
+        at = m[1].length > 1 ? (n ? `${base}-${n}` : base) : null;
+      } else if (!inFence) buf.push(line);
+    }
+    flush();
+  }
+  function search(query) {
+    const words = query.toLowerCase().split(/\s+/).filter((w) => w.length > 1);
+    if (!words.length) return [];
+    const hits = [];
+    for (const s of SECTIONS) {
+      const title = s.doc.title.toLowerCase(), heading = (s.heading || "").toLowerCase();
+      let score = 0;
+      for (const w of words) {
+        const inTitle = title.includes(w), inHeading = heading.includes(w), inText = s.lower.includes(w);
+        if (!inTitle && !inHeading && !inText) { score = 0; break; }
+        score += (inTitle ? 6 : 0) + (inHeading ? 10 : 0) + (inText ? 1 + Math.min(4, s.lower.split(w).length - 2) : 0);
+      }
+      // Records of how something was planned, and superseded pages, rank below the docs that describe it now.
+      const dated = /^technical\/(design-records|archive)\//.test(s.doc.path);
+      if (score) hits.push({ s, score: (score + (s.heading ? 0 : 2)) * (dated ? 0.4 : 1) });
+    }
+    hits.sort((a, b) => b.score - a.score);
+    const out = [], perDoc = new Map();
+    for (const h of hits) {
+      const k = h.s.doc.path, n = perDoc.get(k) ?? 0;
+      if (n >= 3) continue;
+      perDoc.set(k, n + 1);
+      out.push(h.s);
+      if (out.length >= 14) break;
+    }
+    return out.map((s) => ({ ...s, snippet: snippet(s, words) }));
+  }
+  function snippet(s, words) {
+    const i = Math.max(0, Math.min(...words.map((w) => { const p = s.lower.indexOf(w); return p < 0 ? Infinity : p; })));
+    const start = Number.isFinite(i) ? Math.max(0, i - 60) : 0;
+    let text = esc((start ? "…" : "") + s.text.slice(start, start + 200));
+    for (const w of words) text = text.replace(new RegExp(`(${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})`, "gi"), "<mark>$1</mark>");
+    return text;
+  }
+  let hits = [], sel = 0;
+  function showResults() {
+    const q = $("q").value.trim();
+    hits = q ? search(q) : [];
+    sel = 0;
+    const box = $("results");
+    if (!q) { box.classList.remove("open"); return; }
+    box.innerHTML = hits.length
+      ? hits.map((h, i) => `<div class="r${i === 0 ? " sel" : ""}" data-i="${i}"><div class="t">${esc(h.doc.title)}${h.heading ? ` <span class="h">› ${esc(h.heading)}</span>` : ""}</div><div class="s">${h.snippet}</div></div>`).join("")
+      : `<div class="none">Nothing matches “${esc(q)}”.</div>`;
+    box.classList.add("open");
+  }
+  function pick(i) {
+    const h = hits[i];
+    if (!h) return;
+    $("results").classList.remove("open");
+    $("q").blur();
+    location.hash = docHash(h.doc.path, h.at);
+  }
+  $("q").addEventListener("input", showResults);
+  $("q").addEventListener("focus", () => $("q").value.trim() && showResults());
+  $("q").addEventListener("keydown", (e) => {
+    const rows = [...$("results").querySelectorAll(".r")];
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      if (!rows.length) return;
+      sel = (sel + (e.key === "ArrowDown" ? 1 : -1) + rows.length) % rows.length;
+      rows.forEach((r, i) => r.classList.toggle("sel", i === sel));
+      rows[sel].scrollIntoView({ block: "nearest" });
+    } else if (e.key === "Enter") { pick(sel); }
+    else if (e.key === "Escape") { $("results").classList.remove("open"); $("q").blur(); }
+  });
+  $("results").addEventListener("mousedown", (e) => { const r = e.target.closest(".r"); if (r) { e.preventDefault(); pick(Number(r.dataset.i)); } });
+  document.addEventListener("click", (e) => { if (!e.target.closest(".search")) $("results").classList.remove("open"); });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !$("lightbox").hidden) closeLightbox();
+    if (e.key === "/" && document.activeElement?.tagName !== "INPUT") { e.preventDefault(); $("q").focus(); }
+  });
+
+  // ── Notes: highlights and comments. Kept by the docs server (pnpm docs) as a
+  //    history of actions in .visualizer-history/; without it they are read-only. ──
+  const NOTES = window.JobakNotes;
+  const HISTORY = Object.assign({}, DATA.history || {}); // doc path → actions
+  let editable = false;
+  const notesOf = (path) => NOTES.replay(HISTORY[path] || []);
+  const when = (iso) => {
+    const d = new Date(iso);
+    return isNaN(d) ? "" : d.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+  };
+  const READ_ONLY = `<p class="ro">Read-only. Run <code>pnpm docs</code> to add notes.</p>`;
+
+  /** The article's text as notes see it: every text node but the diagrams' and the heading anchors'. */
+  function textIndex(root) {
+    const nodes = [];
+    let text = "";
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+      acceptNode: (n) => (n.parentElement?.closest("figure.diagram, .anchor") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
+    });
+    for (let n; (n = walker.nextNode()); ) { nodes.push({ node: n, start: text.length }); text += n.data; }
+    return { nodes, text };
+  }
+
+  /** How many characters of the index come before a DOM boundary point. */
+  function pointOffset(index, container, offset) {
+    const point = document.createRange();
+    point.setStart(container, offset);
+    for (const t of index.nodes) {
+      if (point.comparePoint(t.node, t.node.data.length) <= 0) continue; // ends before the point
+      if (point.comparePoint(t.node, 0) >= 0) return t.start; // starts at or after it
+      return t.node === container ? t.start + offset : t.start;
+    }
+    return index.text.length;
+  }
+
+  /** Wraps characters start..end of root's text in marks, one per text node it crosses. */
+  function wrapRange(root, start, end, make) {
+    const marks = [];
+    for (const { node, start: s } of textIndex(root).nodes) {
+      const e = s + node.data.length;
+      if (e <= start || s >= end) continue;
+      let piece = node;
+      const a = Math.max(start, s) - s, b = Math.min(end, e) - s;
+      if (b < piece.data.length) piece.splitText(b);
+      if (a > 0) piece = piece.splitText(a);
+      if (!piece.data.trim()) continue; // the newline between two blocks
+      const mark = make();
+      piece.replaceWith(mark);
+      mark.append(piece);
+      marks.push(mark);
+    }
+    return marks;
+  }
+
+  function clearMarks(root) {
+    root.querySelectorAll("mark.note").forEach((m) => m.replaceWith(...m.childNodes));
+    root.normalize();
+  }
+
+  /** Draws this doc's notes into the article; returns them with `placed` set. */
+  function paintNotes(doc) {
+    const article = $("article");
+    clearMarks(article);
+    const { notes, log } = notesOf(doc.path);
+    const text = textIndex(article).text;
+    for (const note of notes) {
+      const at = NOTES.locate(text, note);
+      note.placed = false;
+      if (!at) continue;
+      const marks = wrapRange(article, at.start, at.end, () => {
+        const m = document.createElement("mark");
+        m.className = `note c-${note.color}` + (note.comment ? " has-comment" : "");
+        m.dataset.note = note.id;
+        return m;
+      });
+      if (!marks.length) continue;
+      marks[0].id = "note-" + note.id;
+      marks[marks.length - 1].classList.add("note-end");
+      note.placed = true;
+    }
+    return { notes, log };
+  }
+
+  function noteItem(note, { href } = {}) {
+    const tag = href ? "a" : "div";
+    return `<${tag} class="nitem c-${esc(note.color)}${note.placed === false ? " detached" : ""}" data-note="${esc(note.id)}"${href ? ` href="${href}"` : ""}>` +
+      `<div class="nq">“${esc(note.quote)}”</div>` +
+      (note.comment ? `<div class="nc">${esc(note.comment)}</div>` : "") +
+      `<div class="nm">${note.heading ? esc(note.heading) + " · " : ""}${esc(when(note.updatedAt))}</div>` +
+      (note.placed === false ? `<div class="warn">${note.gone ? "Its document no longer exists." : "Not found in the page any more: the text it marked has changed."}</div>` : "") +
+      `</${tag}>`;
+  }
+
+  let currentNotes = { notes: [], log: [] };
+  function showNotes(doc) {
+    currentNotes = paintNotes(doc);
+    const { notes, log } = currentNotes;
+    const count = $("tab-notes-count");
+    count.textContent = notes.length;
+    count.hidden = !notes.length;
+    $("tab-notes").innerHTML = (editable ? "" : READ_ONLY) + (notes.length
+      ? notes.map((n) => noteItem(n)).join("")
+      : `<p class="empty">${editable ? "No notes on this page yet. Select any text to highlight it or comment on it." : "No notes on this page."}</p>`);
+    $("tab-history").innerHTML = (editable ? "" : READ_ONLY) + (log.length
+      ? log.map((e) => `<div class="hitem${e.undone ? " undone" : ""}"><div class="hs"><span>${esc(e.summary)}</span>` +
+          `<small>${esc(when(e.action.at))}${e.undone ? " · undone" : ""}</small></div>` +
+          (editable && !e.undone && e.action.type !== "undo" ? `<button type="button" data-undo="${esc(e.action.id)}">Undo</button>` : "") +
+          `</div>`).join("")
+      : `<p class="empty">Nothing has been done on this page yet.</p>`);
+    updateNavCount();
+  }
+
+  function updateNavCount() {
+    let n = 0;
+    for (const path of Object.keys(HISTORY)) n += notesOf(path).notes.length; // gone docs' notes count too
+    $("nav-notes").textContent = n;
+    $("nav-notes").hidden = !n;
+  }
+
+  // The side panel's tabs.
+  function showTab(name) {
+    document.querySelectorAll("#side .tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === name));
+    $("tab-notes").hidden = name !== "notes";
+    $("tab-history").hidden = name !== "history";
+    $("toc").hidden = name !== "toc";
+    try { localStorage.setItem("jobak-docs-tab", name); } catch {}
+    spy();
+  }
+  document.querySelectorAll("#side .tabs button").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.tab)));
+  let savedTab = null;
+  try { savedTab = localStorage.getItem("jobak-docs-tab"); } catch {}
+  showTab(["notes", "history", "toc"].includes(savedTab) ? savedTab : "toc");
+
+  function flashNote(id) {
+    const mark = document.getElementById("note-" + id);
+    if (!mark) return;
+    mark.scrollIntoView({ block: "center" });
+    document.querySelectorAll(`mark.note[data-note="${CSS.escape(id)}"]`).forEach((m) => {
+      m.classList.remove("flash"); void m.offsetWidth; m.classList.add("flash");
+    });
+  }
+  $("tab-notes").addEventListener("click", (e) => {
+    const item = e.target.closest(".nitem");
+    if (item && !item.classList.contains("detached")) flashNote(item.dataset.note);
+  });
+  $("tab-history").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-undo]");
+    if (b) { b.disabled = true; save(NOTES.makeAction("undo", { target: b.dataset.undo })); }
+  });
+
+  // ── Talking to the docs server ──
+  let toastTimer = 0;
+  function toast(message) {
+    $("toast").textContent = message;
+    $("toast").hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => ($("toast").hidden = true), 5000);
+  }
+  async function refresh(path) {
+    const res = await fetch("api/history?doc=" + encodeURIComponent(path), { cache: "no-store" });
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || `The docs server answered ${res.status}.`);
+    HISTORY[path] = await res.json();
+    if (shownDoc?.path === path) showNotes(shownDoc);
+    else updateNavCount();
+  }
+  async function save(action) {
+    const path = shownDoc?.path;
+    if (!path) return;
+    try {
+      const res = await fetch("api/history", {
+        method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ doc: path, action }),
+      });
+      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || `The docs server answered ${res.status}.`);
+      await refresh(path);
+    } catch (error) {
+      toast(error instanceof TypeError ? "The docs server isn't answering. Start it again with pnpm docs." : error.message);
+      if (shownDoc) showNotes(shownDoc);
+    }
+  }
+
+  // ── Selecting text: the bar to highlight or comment ──
+  let pending = null; // what the selection was, kept while the comment box has the focus
+  let pickedColor = "yellow";
+  let commenting = false;
+
+  function headingBefore(node) {
+    let found = null;
+    for (const h of $("article").querySelectorAll("h1, h2, h3, h4")) {
+      if (h.contains(node) || h.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING) found = h;
+      else break;
+    }
+    return found ? found.textContent.replace(/^#/, "").trim().slice(0, 300) : null;
+  }
+
+  function readSelection() {
+    const sel = window.getSelection();
+    if (!sel || !sel.rangeCount || sel.isCollapsed) return null;
+    const range = sel.getRangeAt(0);
+    const article = $("article");
+    if (!article.contains(range.startContainer) || !article.contains(range.endContainer)) return null;
+    const index = textIndex(article);
+    let start = pointOffset(index, range.startContainer, range.startOffset);
+    let end = pointOffset(index, range.endContainer, range.endOffset);
+    while (start < end && /\s/.test(index.text[start])) start++;
+    while (end > start && /\s/.test(index.text[end - 1])) end--;
+    if (end <= start) return null;
+    return { anchor: NOTES.capture(index.text, start, end, headingBefore(range.startContainer)), rect: range.getBoundingClientRect() };
+  }
+
+  function place(el, rect, below) {
+    el.hidden = false;
+    const w = el.offsetWidth, h = el.offsetHeight;
+    const left = Math.min(Math.max(8, rect.left + rect.width / 2 - w / 2), document.documentElement.clientWidth - w - 8);
+    let top = below || rect.top - h - 8 < 64 ? rect.bottom + 8 : rect.top - h - 8;
+    el.style.left = left + scrollX + "px";
+    el.style.top = top + scrollY + "px";
+  }
+
+  function hideNoteUi() {
+    $("selbar").hidden = true;
+    $("notepop").hidden = true;
+    pending = null;
+    commenting = false;
+  }
+
+  // The dots highlight straight away, or, with the comment box open, pick the comment's colour.
+  function labelDots(forComment) {
+    document.querySelectorAll("#selbar .dot").forEach((d) => {
+      const name = d.dataset.color[0].toUpperCase() + d.dataset.color.slice(1);
+      const label = forComment ? `Comment colour: ${name.toLowerCase()}` : `Highlight ${name.toLowerCase()}`;
+      d.title = label;
+      d.setAttribute("aria-label", label);
+      d.classList.toggle("picked", forComment && d.dataset.color === pickedColor);
+      d.setAttribute("aria-pressed", String(forComment && d.dataset.color === pickedColor));
+    });
+  }
+  function showBar(selection) {
+    pending = selection.anchor;
+    commenting = false;
+    $("sb-box").hidden = true;
+    $("sb-text").value = "";
+    $("sb-save").disabled = true;
+    labelDots(false);
+    $("notepop").hidden = true;
+    place($("selbar"), selection.rect);
+  }
+
+  function onSelectionDone(e) {
+    if (!editable || $("view-doc").hidden) return;
+    if (e.target.closest?.("#selbar, #notepop")) return;
+    setTimeout(() => {
+      const selection = readSelection();
+      if (!selection) { if (!commenting) $("selbar").hidden = true; return; }
+      if (selection.anchor.quote.length > 2000) { $("selbar").hidden = true; toast("That's a lot of text: a note can mark up to 2,000 characters."); return; }
+      showBar(selection);
+    });
+  }
+  document.addEventListener("mouseup", onSelectionDone);
+  document.addEventListener("keyup", (e) => { if (e.shiftKey || e.key === "Shift") onSelectionDone(e); });
+  document.addEventListener("mousedown", (e) => {
+    if (!e.target.closest("#selbar, #notepop") && !commenting) $("notepop").hidden = true;
+    if (!e.target.closest("#selbar, #notepop") && commenting && !e.target.closest("#article")) hideNoteUi();
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && (!$("selbar").hidden || !$("notepop").hidden)) hideNoteUi();
+  });
+
+  function addNote(kind, color, comment) {
+    if (!pending) return;
+    const note = { kind, color, quote: pending.quote, prefix: pending.prefix, suffix: pending.suffix, heading: pending.heading };
+    if (comment) note.comment = comment;
+    window.getSelection()?.removeAllRanges();
+    hideNoteUi();
+    save(NOTES.makeAction("add", { note }));
+  }
+  document.querySelectorAll("#selbar .dot").forEach((dot) => dot.addEventListener("click", () => {
+    if (!commenting) return addNote("highlight", dot.dataset.color);
+    pickedColor = dot.dataset.color;
+    labelDots(true);
+  }));
+  $("sb-comment").addEventListener("click", () => {
+    commenting = true;
+    $("sb-box").hidden = false;
+    labelDots(true);
+    $("sb-text").focus();
+  });
+  $("sb-text").addEventListener("input", () => ($("sb-save").disabled = !$("sb-text").value.trim()));
+  $("sb-text").addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && $("sb-text").value.trim()) $("sb-save").click();
+  });
+  $("sb-cancel").addEventListener("click", hideNoteUi);
+  $("sb-save").addEventListener("click", () => addNote("comment", pickedColor, $("sb-text").value.trim()));
+
+  // ── Clicking a note: read it, edit its comment, remove it ──
+  // Notes can overlap, so a click can land on several: the popover lists each, innermost first.
+  const SWATCH = { yellow: "#facc15", green: "#4ade80", pink: "#f472b6", blue: "#60a5fa" };
+  let popAt = null; // { ids, rect } the popover was opened with
+  function openNotes(ids, rect, editingId = null) {
+    const notes = ids.map((id) => currentNotes.notes.find((n) => n.id === id)).filter(Boolean);
+    if (!notes.length) return;
+    popAt = { ids, rect };
+    const pop = $("notepop");
+    pop.innerHTML = notes.map((note, i) => {
+      const editing = note.id === editingId;
+      return `<div class="np-note" data-id="${esc(note.id)}" style="--swatch:${SWATCH[note.color]}">` +
+        `<div class="np-quote">“${esc(note.quote)}”</div>` + (editing
+        ? `<textarea class="notes-text np-text" maxlength="5000" placeholder="Your comment" style="margin-top:10px">${esc(note.comment)}</textarea>
+           <div class="notes-actions" style="margin-top:8px"><button type="button" data-act="cancel">Cancel</button><button type="button" class="primary" data-act="save">Save</button></div>`
+        : (note.comment ? `<div class="np-comment">${esc(note.comment)}</div>` : "") +
+          `<div class="np-meta">${note.kind === "comment" ? "Comment" : "Highlight"} · ${esc(when(note.updatedAt))}</div>` +
+          (editable
+            ? `<div class="notes-actions"><button type="button" data-act="edit">${note.comment ? "Edit comment" : "Add a comment"}</button><button type="button" data-act="remove">Remove</button></div>`
+            : i === notes.length - 1 ? `<div class="np-meta">Read-only. Run <code>pnpm docs</code> to change notes.</div>` : "")) +
+        `</div>`;
+    }).join("");
+    $("selbar").hidden = true;
+    place(pop, rect, true);
+    const t = pop.querySelector(".np-text");
+    if (t) { t.focus(); t.setSelectionRange(t.value.length, t.value.length); }
+  }
+  $("article").addEventListener("click", (e) => {
+    const mark = e.target.closest("mark.note");
+    if (!mark || e.target.closest("a") || !window.getSelection().isCollapsed) return;
+    const ids = [];
+    for (let m = mark; m; m = m.parentElement?.closest("mark.note")) if (!ids.includes(m.dataset.note)) ids.push(m.dataset.note);
+    openNotes(ids, mark.getBoundingClientRect());
+  });
+  $("notepop").addEventListener("click", (e) => {
+    const button = e.target.closest("[data-act]");
+    if (!button || !popAt) return;
+    const act = button.dataset.act;
+    const box = button.closest(".np-note");
+    const id = box.dataset.id;
+    if (act === "edit") { commenting = true; openNotes(popAt.ids, popAt.rect, id); }
+    if (act === "cancel") { commenting = false; openNotes(popAt.ids, popAt.rect); }
+    if (act === "save") { const comment = box.querySelector(".np-text").value.trim(); hideNoteUi(); save(NOTES.makeAction("edit", { target: id, comment })); }
+    if (act === "remove") { hideNoteUi(); save(NOTES.makeAction("remove", { target: id })); }
+  });
+
+  // ── The Notes view: every note, by document ──
+  function buildNotesPage() {
+    const groups = treeOrder()
+      .map((path) => {
+        if (!HISTORY[path]) return null;
+        const doc = BY_PATH.get(path);
+        const notes = notesOf(path).notes;
+        return notes.length ? { doc, notes } : null;
+      })
+      .filter(Boolean);
+    // Notes on a doc that was renamed or deleted are kept, and shown here rather than lost.
+    const gone = Object.keys(HISTORY).filter((path) => !BY_PATH.has(path)).sort()
+      .map((path) => ({ path, notes: notesOf(path).notes.map((n) => ({ ...n, placed: false, gone: true })) }))
+      .filter((g) => g.notes.length);
+    const goneHtml = gone.length
+      ? `<section class="ngroup"><h2>Documents that no longer exist<small>renamed, moved or deleted</small></h2>` +
+        `<p class="ro">If a document was renamed, move its file in <code>.visualizer-history/</code> to the new name and these notes go back to it.</p>` +
+        gone.map(({ path, notes }) => `<h3 class="gone-path"><code>docs/${esc(path)}</code></h3>` + notes.map((n) => noteItem(n)).join("")).join("") +
+        `</section>`
+      : "";
+    $("notes-all").innerHTML = (editable ? "" : READ_ONLY) + (groups.length || gone.length
+      ? groups.map(({ doc, notes }) => `<section class="ngroup"><h2><a href="${docHash(doc.path)}">${esc(doc.title)}</a>` +
+          `<small>${notes.length} note${notes.length > 1 ? "s" : ""}</small></h2>` +
+          notes.map((n) => noteItem(n, { href: docHash(doc.path, "note-" + n.id) })).join("") + `</section>`).join("") + goneHtml
+      : `<p class="empty">No notes yet. Open any document, select some text, and pick a colour or write a comment.</p>`);
+  }
+
+  // Is the docs server there? Then notes can be changed, else they are shown as built.
+  async function startNotes() {
+    try {
+      const res = await fetch("api/status", { cache: "no-store" });
+      editable = res.ok && (await res.json()).editable === true;
+    } catch { editable = false; }
+    if (!editable) return;
+    if (shownDoc) await refresh(shownDoc.path).catch(() => showNotes(shownDoc));
+    if (!$("view-notes").hidden) buildNotesPage();
+  }
+
+  // ── Routing: #home · #doc=path&at=id · #diagrams · #notes ──
+  let shownDoc = null;
+  function route() {
+    const hash = location.hash.slice(1) || "home";
+    const params = new URLSearchParams(hash.startsWith("doc=") ? hash : "");
+    const path = params.get("doc");
+    const view = path ? "doc" : ["diagrams", "notes"].includes(hash) ? hash : "home";
+    for (const v of ["home", "doc", "diagrams", "notes"]) $("view-" + v).hidden = v !== view;
+    hideNoteUi();
+    let navKey = view;
+    if (view === "doc") {
+      const doc = BY_PATH.get(path) || BY_PATH.get("README.md");
+      navKey = doc.area === "home" ? "home" : doc.area;
+      if (shownDoc !== doc) { renderDoc(doc); shownDoc = doc; }
+      document.querySelectorAll("#tree a").forEach((a) => a.classList.toggle("on", a.dataset.path === doc.path));
+      document.querySelector("#tree a.on")?.scrollIntoView({ block: "nearest" });
+      const at = params.get("at");
+      const target = at && document.getElementById(at);
+      if (target) {
+        target.scrollIntoView();
+        anchor = { el: target, until: performance.now() + 4000 };
+        target.classList.remove("flash"); void target.offsetWidth; target.classList.add("flash");
+      } else { anchor = null; window.scrollTo(0, 0); }
+    } else {
+      anchor = null;
+      window.scrollTo(0, 0);
+      document.title = "Jobak docs";
+    }
+    if (view === "diagrams") buildGallery();
+    if (view === "notes") buildNotesPage();
+    document.querySelectorAll("nav.views a").forEach((a) => a.classList.toggle("on", a.dataset.nav === navKey));
+    spy();
+  }
+
+  // The contents list follows the reading position.
+  function spy() {
+    const links = [...document.querySelectorAll("#toc a")];
+    if (!links.length || $("view-doc").hidden) return;
+    let on = links[0];
+    for (const a of links) {
+      const h = document.getElementById(a.dataset.id);
+      if (h && h.getBoundingClientRect().top < 120) on = a;
+    }
+    links.forEach((a) => a.classList.toggle("on", a === on));
+  }
+  window.addEventListener("scroll", () => requestAnimationFrame(spy), { passive: true });
+
+  buildTree();
+  buildHome();
+  window.addEventListener("hashchange", route);
+  route();
+  updateNavCount();
+  startNotes();
+
+  /** For checking: parses every diagram and returns those that fail. */
+  window.jobakCheckDiagrams = async () => {
+    const failed = [];
+    for (const d of DIAGRAMS) {
+      try { await mermaid.parse(d.code); } catch (e) { failed.push({ name: d.name, doc: d.doc.path, error: String(e?.message || e).slice(0, 300) }); }
+    }
+    return { total: DIAGRAMS.length, failed };
+  };
+})();
+</script>
+</body>
+</html>
