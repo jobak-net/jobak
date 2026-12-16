@@ -3,12 +3,12 @@ import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 
 /*
- * Architecture boundaries — docs/frontend/ARCHITECTURE.md and
- * docs/frontend/DATA_FETCHING.md.
+ * Architecture boundaries — docs/technical/frontend/architecture.md and
+ * docs/technical/frontend/data-fetching.md.
  */
 const NO_BACKEND = {
   group: ["@/backend", "@/backend/*"],
-  message: "Frontend code reaches the backend over HTTP only (serverFetch / clientFetch). See docs/frontend/DATA_FETCHING.md.",
+  message: "Frontend code reaches the backend over HTTP only (serverFetch / clientFetch). See docs/technical/frontend/data-fetching.md.",
 };
 const NO_FRONTEND = {
   group: ["@/frontend", "@/frontend/*"],

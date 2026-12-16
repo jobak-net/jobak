@@ -7,7 +7,7 @@ import type { RateLimitPolicyName } from "./policies";
 import { RateLimiter } from "./rate-limiter";
 
 /**
- * The shared rate limiter. Guide: `docs/backend/RATE_LIMIT.md`.
+ * The shared rate limiter. Guide: `docs/technical/backend/rate-limit.md`.
  *
  *   policies.ts             every integration's default limit, by name
  *   config.ts               RATE_LIMIT_<NAME> overrides from the environment

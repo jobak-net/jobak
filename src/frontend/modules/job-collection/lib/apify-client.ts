@@ -5,7 +5,7 @@
  * URL.
  *
  * This file is the one exception to "call `clientFetch`, never `fetch`"
- * (AGENTS.md, docs/frontend/DATA_FETCHING.md): `clientFetch` is built for
+ * (AGENTS.md, docs/technical/frontend/data-fetching.md): `clientFetch` is built for
  * Jobak's own API. It calls `https://api.apify.com/v2/` and nothing else, and
  * its calls still run through TanStack Query.
  */

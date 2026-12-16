@@ -15,7 +15,7 @@ import type { AccountSources } from "../domain/ports";
  *
  * Returns only what pages show or decide on. The id is included because
  * browser-only features key what they keep on the device by account (the
- * Apify token, docs/features/JOB_COLLECTION.md); it is the viewer's own id,
+ * Apify token, docs/technical/features/job-collection.md); it is the viewer's own id,
  * never someone else's.
  */
 export class GetAccountStatusUseCase {

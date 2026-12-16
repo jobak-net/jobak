@@ -20,7 +20,7 @@ pnpm db:migrate
 Asks which database to migrate, then applies whatever `.sql` files in that
 folder have not run yet (tracked in `_migrations` and, for seed files,
 `_seed_migrations`). See
-[`docs/general/scripts/db/MIGRATION.md`](../docs/general/scripts/db/MIGRATION.md)
+[`docs/technical/operations/database-migrations.md`](../docs/technical/operations/database-migrations.md)
 for the full runner docs, required env vars, and how to add a new database.
 
 ## Adding a migration

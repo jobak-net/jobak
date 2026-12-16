@@ -4,9 +4,9 @@
  * the tool layout). Each page is locked behind `AiToolGate` until the user
  * saves an AI key (`loadAiAccess` and each tool's page loader in `./server`).
  *
- * Live: cover letter (docs/ai-tools/COVER_LETTER.md), CV review
- * (docs/ai-tools/CV_REVIEW.md), CV tailoring (docs/ai-tools/CV_TAILOR.md),
- * email to HR (docs/ai-tools/HR_EMAIL.md).
+ * Live: cover letter (docs/technical/features/cover-letter.md), CV review
+ * (docs/technical/features/cv-review.md), CV tailoring (docs/technical/features/cv-tailor.md),
+ * email to HR (docs/technical/features/hr-email.md).
  * Still a preview on sample data: interview prep.
  */
 export { AiToolGate } from "./shared/components/ai-tool-gate";

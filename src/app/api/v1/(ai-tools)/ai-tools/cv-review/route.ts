@@ -5,7 +5,7 @@ import type { CvReviewResponse } from "@/shared/contracts/cv-review";
 
 /**
  * /api/v1/ai-tools/cv-review — a scored review of the user's CV by their own
- * AI. Contract: `@/shared/contracts/cv-review`. Guide: docs/ai-tools/CV_REVIEW.md.
+ * AI. Contract: `@/shared/contracts/cv-review`. Guide: docs/technical/features/cv-review.md.
  */
 export const dynamic = "force-dynamic";
 /** A reasoning model on a two-page CV can take a while; the AI client's own timeout is 90s. */

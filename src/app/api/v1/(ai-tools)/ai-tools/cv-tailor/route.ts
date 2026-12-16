@@ -5,7 +5,7 @@ import type { CvTailorResponse } from "@/shared/contracts/cv-tailor";
 
 /**
  * /api/v1/ai-tools/cv-tailor — the CV tailored to one job, after the
- * analysis. Contract: `@/shared/contracts/cv-tailor`. Guide: docs/ai-tools/CV_TAILOR.md.
+ * analysis. Contract: `@/shared/contracts/cv-tailor`. Guide: docs/technical/features/cv-tailor.md.
  * Shares the analysis's rate limit: one budget for the tool.
  */
 export const dynamic = "force-dynamic";

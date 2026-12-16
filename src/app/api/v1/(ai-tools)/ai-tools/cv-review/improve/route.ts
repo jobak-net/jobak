@@ -5,7 +5,7 @@ import type { CvImproveResponse } from "@/shared/contracts/cv-review";
 
 /**
  * /api/v1/ai-tools/cv-review/improve — the improved CV, after the review.
- * Contract: `@/shared/contracts/cv-review`. Guide: docs/ai-tools/CV_REVIEW.md.
+ * Contract: `@/shared/contracts/cv-review`. Guide: docs/technical/features/cv-review.md.
  * Shares the review's rate limit: one budget for the tool.
  */
 export const dynamic = "force-dynamic";

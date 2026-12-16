@@ -10,7 +10,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Data fetching (project rule)
 
-The frontend (`src/app` pages and layouts, `src/frontend`) never imports `src/backend`. It reaches the backend over HTTP only, and every response shape is a contract in `src/shared/contracts/`. Full guide with examples: `docs/frontend/DATA_FETCHING.md`.
+The frontend (`src/app` pages and layouts, `src/frontend`) never imports `src/backend`. It reaches the backend over HTTP only, and every response shape is a contract in `src/shared/contracts/`. Full guide with examples: `docs/technical/frontend/data-fetching.md`.
 
 | The fetch runs… | Use |
 |---|---|
@@ -36,7 +36,7 @@ Types are the shared contracts (`src/shared/contracts/`), never redefined on the
 
 ## Frontend modules (project rule)
 
-The frontend is a modular monolith of **vertical slices**, like the backend. Full guide: `docs/frontend/ARCHITECTURE.md`; reference module: `src/frontend/modules/feedback/`.
+The frontend is a modular monolith of **vertical slices**, like the backend. Full guide: `docs/technical/frontend/architecture.md`; reference module: `src/frontend/modules/feedback/`.
 
 - `src/frontend/modules/<name>/` — one feature, everything it needs together: `api/`, `components/`, `hooks/`, `lib/`, `types/`, `config/`, `views/` (only the folders it uses).
 - `src/frontend/shared/` — what is genuinely reused and belongs to no feature: `api/`, `ui/`, `components/`, `hooks/`, `lib/`, `config/`, `providers/`, `styles/`. Something used by one feature stays in that feature, even if it might be reused one day.
@@ -53,7 +53,7 @@ Imports:
 
 ## API routes (project rule)
 
-Every route handler in `src/app/api/` is wrapped in `withMiddlewares` (`src/backend/shared/http/middlewares/with-middlewares.ts`). Full guide: `docs/backend/API.md`.
+Every route handler in `src/app/api/` is wrapped in `withMiddlewares` (`src/backend/shared/http/middlewares/with-middlewares.ts`). Full guide: `docs/technical/backend/api.md`.
 
 ```ts
 export const PUT = withMiddlewares(
@@ -64,13 +64,13 @@ export const PUT = withMiddlewares(
 
 - Inputs (`body`, `query`, `params`) are validated with **Zod** schemas, one per file in the module's `validation/` folder, named after the schema (`modules/preferences/validation/job-preference-schema.ts`), tied to the shared contract with `satisfies z.ZodType<…>`.
 - To fail on purpose, **throw** an exception from `src/backend/shared/exceptions/` (`ValidationError`, `UnauthorizedError`, `ForbiddenError`, `NotFoundError`, …) — from a route, a use case or a repository. The error handler answers `{ error, code, detail? }` with its status; anything unexpected becomes a logged 503.
-- Rate limits are named policies, one per integration, in `src/backend/shared/rate-limit/policies.ts`: a route opts in with `rateLimit: "<name>"`; code calling an outside service runs `enforceRateLimit("<name>", key)` first. Never a hand-rolled counter. Guide: `docs/backend/RATE_LIMIT.md`.
+- Rate limits are named policies, one per integration, in `src/backend/shared/rate-limit/policies.ts`: a route opts in with `rateLimit: "<name>"`; code calling an outside service runs `enforceRateLimit("<name>", key)` first. Never a hand-rolled counter. Guide: `docs/technical/backend/rate-limit.md`.
 - Never in a route: a hand-written `try/catch`, auth check, `request.json()` or content-type check.
 - Route handlers stay thin: the work is a module's use case — including integrations (the Clerk webhook's logic lives in the auth module). In a module, split the repository (database calls) from the use case, unless it's trivial.
 
 ## AI providers (project rule)
 
-Every call to an AI provider goes through the factory in the integrations module (`src/backend/modules/integrations/ai/`), imported from `@/backend/modules/integrations`. An AI feature asks for the user's client, `await getIntegrationsModule().ai.clientForUser.execute(user.id)` (their preferred provider, its key decrypted, their model; `ai-not-connected` without one), and calls `complete()`, the same for every provider. Only code that has a key in hand (verifying one) calls `createAiClient` directly. Full guide: `docs/backend/AI_PROVIDERS.md`.
+Every call to an AI provider goes through the factory in the integrations module (`src/backend/modules/integrations/ai/`), imported from `@/backend/modules/integrations`. An AI feature asks for the user's client, `await getIntegrationsModule().ai.clientForUser.execute(user.id)` (their preferred provider, its key decrypted, their model; `ai-not-connected` without one), and calls `complete()`, the same for every provider. Only code that has a key in hand (verifying one) calls `createAiClient` directly. Full guide: `docs/technical/backend/ai-providers.md`.
 
 - The frontend never names a provider: an AI endpoint takes the tool's input, and the backend reads the user's provider and key.
 - Keys go in through `PUT /api/v1/ai-settings/key` only (checked with the provider, stored with `encryptSecret` from `@/backend/shared/crypto`) and never come back out in a response or a log. `decryptSecret` is called in one place: `CreateAiClientForUserUseCase`.
@@ -85,3 +85,11 @@ Error codes and the messages users read live in one place, `src/shared/errors/er
 ## Components (project rule)
 
 A component with real logic is split into a folder: a `use-<name>.ts` hook for state and actions, a file for pure helpers, and one component per screen region (see `src/frontend/modules/feedback/` or `src/frontend/modules/preferences/`: `components/`, `hooks/use-<name>.ts`, `lib/`).
+
+## Documentation (project rule)
+
+`docs/` has two halves: `docs/business/` (numbered flows, `01-…` to `18-…`; a new flow takes the next number and a row in `docs/business/README.md`) and `docs/technical/` (`system/`, `backend/`, `frontend/`, `features/`, `operations/`, `design-records/`, `archive/`). `docs/index.html` is the portal over all of it (`pnpm docs` serves it with notes: highlights and comments, stored as an action log in `.visualizer-history/`, never in the `.md` files). Map: `docs/README.md`.
+
+- Design specs and plans go in `docs/technical/design-records/specs/` and `docs/technical/design-records/plans/` (`YYYY-MM-DD-topic.md`), not `docs/superpowers/`.
+- A diagram is a Mermaid block preceded by `<!-- diagram: name -->`.
+- After changing docs or code they describe, run `node docs/site/tools/build.mjs`: it rebuilds the portal's data and fails on a broken relative link or `#anchor`.

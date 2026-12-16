@@ -177,23 +177,23 @@ Then `pnpm install` and `pnpm dev` as usual.
 > owner's data and saved API keys. Only run it on localhost or behind your own
 > access control (VPN, reverse-proxy auth).
 
-What every part of the app does in each mode: [`docs/backend/AUTH.md`](docs/backend/AUTH.md#5-running-without-auth). The request pipeline: [`docs/backend/PROXY.md`](docs/backend/PROXY.md).
+What every part of the app does in each mode: [`docs/technical/backend/auth.md`](docs/technical/backend/auth.md#5-running-without-auth). The request pipeline: [`docs/technical/backend/proxy.md`](docs/technical/backend/proxy.md).
 
 ---
 
 ## 📚 Documentation
 
-- [`docs/general/PROJECT_OVERVIEW.md`](docs/general/PROJECT_OVERVIEW.md) — architecture, tech stack, and feature-by-feature implementation notes.
-- [`docs/general/PRE_PRODUCTION.md`](docs/general/PRE_PRODUCTION.md) — the pre-launch checklist: what's done, what needs config, and what's still a product decision.
-- [`docs/frontend/DESIGN_SYSTEM.md`](docs/frontend/DESIGN_SYSTEM.md) — the visual language and design tokens.
-- [`docs/frontend/ONBOARDING.md`](docs/frontend/ONBOARDING.md) — how the onboarding steps work (Strategy + Factory), with diagrams, and how to add a step.
-- [`docs/frontend/DATA_FETCHING.md`](docs/frontend/DATA_FETCHING.md) — how the frontend gets data: `serverFetch` on the server, `use()` for server data in client components, TanStack Query in the browser.
-- [`docs/backend/AUTH.md`](docs/backend/AUTH.md) — the full auth cycle (Clerk, the `users` row, the gates), referrals on top of it, and running without auth. Start here if you're new.
-- [`docs/backend/API.md`](docs/backend/API.md) — how API routes are written: `withMiddlewares`, Zod schemas, thrown errors.
-- [`docs/backend/RATE_LIMIT.md`](docs/backend/RATE_LIMIT.md) — rate limits: one policy per integration (our routes and the services we call), counted in Postgres, overridable per environment.
-- [`docs/backend/PROXY.md`](docs/backend/PROXY.md) — the request pipeline (`src/proxy.ts`): auth session, steps, and how to add one.
+- [`docs/technical/archive/project-overview-legacy.md`](docs/technical/archive/project-overview-legacy.md) — architecture, tech stack, and feature-by-feature implementation notes.
+- [`docs/technical/operations/pre-production.md`](docs/technical/operations/pre-production.md) — the pre-launch checklist: what's done, what needs config, and what's still a product decision.
+- [`docs/technical/frontend/design-system.md`](docs/technical/frontend/design-system.md) — the visual language and design tokens.
+- [`docs/technical/frontend/onboarding.md`](docs/technical/frontend/onboarding.md) — how the onboarding steps work (Strategy + Factory), with diagrams, and how to add a step.
+- [`docs/technical/frontend/data-fetching.md`](docs/technical/frontend/data-fetching.md) — how the frontend gets data: `serverFetch` on the server, `use()` for server data in client components, TanStack Query in the browser.
+- [`docs/technical/backend/auth.md`](docs/technical/backend/auth.md) — the full auth cycle (Clerk, the `users` row, the gates), referrals on top of it, and running without auth. Start here if you're new.
+- [`docs/technical/backend/api.md`](docs/technical/backend/api.md) — how API routes are written: `withMiddlewares`, Zod schemas, thrown errors.
+- [`docs/technical/backend/rate-limit.md`](docs/technical/backend/rate-limit.md) — rate limits: one policy per integration (our routes and the services we call), counted in Postgres, overridable per environment.
+- [`docs/technical/backend/proxy.md`](docs/technical/backend/proxy.md) — the request pipeline (`src/proxy.ts`): auth session, steps, and how to add one.
 - [`db/README.md`](db/README.md) — database migrations, one subfolder per database.
-- [`docs/general/scripts/README.md`](docs/general/scripts/README.md) — the project scripts CLI (`pnpm scripts`).
+- [`docs/technical/operations/scripts.md`](docs/technical/operations/scripts.md) — the project scripts CLI (`pnpm scripts`).
 
 ---
 

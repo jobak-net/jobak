@@ -5,7 +5,7 @@ import type { CoverLetterResponse } from "@/shared/contracts/cover-letter";
 
 /**
  * /api/v1/ai-tools/cover-letter — writes a cover letter with the user's own
- * AI. Contract: `@/shared/contracts/cover-letter`. Guide: docs/ai-tools/COVER_LETTER.md.
+ * AI. Contract: `@/shared/contracts/cover-letter`. Guide: docs/technical/features/cover-letter.md.
  */
 export const dynamic = "force-dynamic";
 /** A slow model on a long posting can take a while; the AI client's own timeout is 90s. */

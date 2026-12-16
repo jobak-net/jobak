@@ -2,6 +2,7 @@
 .claude
 .agents
 .superdesign
+.visualizer-history
 
 # dependencies
 /node_modules

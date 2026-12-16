@@ -50,6 +50,9 @@
     "build:emails": "tsx scripts/render-email-logo.mts && node email-templates/build.mjs",
     "build:email-logo": "tsx scripts/render-email-logo.mts",
     "test": "node --import tsx --test \"src/**/*.test.ts\"",
+    "docs": "node docs/site/tools/serve.mjs",
+    "docs:build": "node docs/site/tools/build.mjs",
+    "test:docs": "node --test \"docs/site/**/*.test.mjs\"",
     "check:apify": "tsx --env-file=.env scripts/apify-check.ts",
     "check:livekit": "tsx --env-file=.env scripts/livekit-check.ts"
   },
