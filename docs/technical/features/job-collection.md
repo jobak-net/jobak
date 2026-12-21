@@ -154,12 +154,14 @@ was left out and why.
 1. **Read its input:** `pnpm check:apify schema user/name` (free; `FULL=1`
    for whole enums), or the Apify MCP `fetch-actor-details`.
 2. **Write the entry** in its category file and add it to
-   `config/actors/index.ts`. Raise `EXPECTED_COUNT` in `catalogue.test.ts`.
+   `config/actors/index.ts`. Raise `EXPECTED_COUNT` in
+   `tests/unit/frontend/job-collection/config/actors/catalogue.test.ts`.
 3. **Check the input for free:** `pnpm check:apify validate <id>`, which
    uses Apify's own input check and runs nothing.
 4. **Run it once:** `pnpm check:apify live <id>`. That's 3 jobs, capped,
    and it costs a cent or a few. It saves
-   `config/actors/__fixtures__/<id>.json` with contact fields removed and
+   `tests/unit/frontend/job-collection/config/actors/__fixtures__/<id>.json`,
+   next to the catalogue test, with contact fields removed and
    prints what `readJob` makes of each item. Fix `paths` until it reads
    well.
 5. **Run `pnpm test`.** The catalogue test checks, for every entry: the
@@ -173,7 +175,7 @@ it. It runs at most 4 actors at once.
 ## Testing
 
 ```bash
-pnpm test                         # all unit tests (node --test via tsx), offline
+pnpm test                         # unit + architecture tests, offline (tests/unit/frontend/job-collection/)
 pnpm check:apify validate all     # every entry's input, checked by Apify, free
 pnpm check:apify live <id>        # one real run, costs credit
 ```

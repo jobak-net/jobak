@@ -183,7 +183,7 @@ export function ConnectionPanel({ provider, status }: { provider: AiProvider | n
                 </ul>
                 <p className="mt-4 flex items-start gap-2.5 border-t border-white/6 pt-4 text-[12px] leading-snug text-fg-tertiary">
                     <Lock className="mt-0.5 size-3.5 shrink-0" />
-                    Your key is encrypted before it's stored and only ever used for your own requests.
+                    Your key is encrypted before it&apos;s stored and only ever used for your own requests.
                 </p>
             </div>
         </div>

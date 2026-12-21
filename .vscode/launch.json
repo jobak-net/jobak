@@ -63,15 +63,36 @@
       "name": "Tests: debug the current test file",
       "type": "node",
       "request": "launch",
-      "runtimeArgs": ["--import", "tsx", "--test"],
+      "runtimeArgs": ["--import", "tsx", "--import", "./tests/support/hooks.mjs", "--test"],
       "program": "${file}",
       "cwd": "${workspaceFolder}",
+      // As run.mjs sets them. An integration file reads TEST_DATABASE_URL
+      // (default: the db:test:up Postgres) and reuses its template database.
+      "env": {
+        "NODE_ENV": "test",
+        "AUTH_ENABLED": "false",
+        "ENCRYPTION_SECRET": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
       "console": "integratedTerminal",
       "skipFiles": [
         "<node_internals>/**",
         "**/node_modules/**"
       ],
       "smartStep": true
+    },
+    {
+      // Opens the Playwright Inspector on the smoke test. Through test:e2e,
+      // so the database is reset first (the test expects a new owner); the
+      // app is built and started on port 3100 unless one is already running.
+      "name": "Playwright: debug the smoke test",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "pnpm test:e2e --debug tests/e2e/smoke.spec.ts",
+      "cwd": "${workspaceFolder}",
+      "skipFiles": [
+        "<node_internals>/**",
+        "**/node_modules/**"
+      ]
     }
   ]
 }

@@ -92,7 +92,7 @@ sequenceDiagram
 | `POST /api/v1/applicant/cvs` | required | `applicant` | body `saveCvSchema` | `applicant.saveCv` | `saveCv` → `useSaveCv` |
 | `DELETE /api/v1/applicant/cvs/[id]` | required | `applicant` | params `cvIdParamsSchema` | `applicant.deleteCv` | `deleteCv` → `useDeleteCv` |
 | `GET /api/v1/referrals` | required | — | — | `referrals.invite` | `loadReferralInvite` (server) |
-| `POST /api/v1/referrals/claim` | optional | `referrals.claim` 10/min | cookie `jobak_ref` | `referrals.claim` | `ReferralClaim` (raw `fetch`, see [observations](../README.md#6-critical-observations)) |
+| `POST /api/v1/referrals/claim` | optional | `referrals.claim` 10/min | cookie `jobak_ref` | `referrals.claim` | `ReferralClaim` (`useClaimReferral` → `clientFetch`) |
 | `POST /api/v1/ai-tools/cover-letter` | required | `ai-tools.cover-letter` 6/min | body `coverLetterSchema` | `aiTools.coverLetter` | `writeCoverLetter` → `useWriteCoverLetter` |
 | `POST /api/v1/ai-tools/cv-review` | required | `ai-tools.cv-review` 6/min | body `cvReviewSchema` | `aiTools.cvReview.review` | `reviewCv` → `useReviewCv` |
 | `POST /api/v1/ai-tools/cv-review/improve` | required | `ai-tools.cv-review` (shared) | body `cvImproveSchema` | `aiTools.cvReview.improve` | `improveCv` → `useImproveCv` |

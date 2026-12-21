@@ -142,7 +142,7 @@ The technical docs are split by side. `system/` covers what spans both sides.
 | **[backend/](backend/)** | [architecture](backend/architecture.md) (module anatomy, composition roots, middleware) · [API routes](backend/api.md) · [auth](backend/auth.md) · [proxy](backend/proxy.md) · [rate limiting](backend/rate-limit.md) · [AI providers](backend/ai-providers.md) · [call chains](backend/call-chains.md) · [database](backend/database.md) |
 | **[frontend/](frontend/)** | [architecture](frontend/architecture.md) (vertical slices, entries, guards) · [data fetching](frontend/data-fetching.md) · [design system](frontend/design-system.md) · [onboarding steps](frontend/onboarding.md) |
 | **[features/](features/)** | one engineering guide per product feature, both sides together: [cover letter](features/cover-letter.md) · [CV review](features/cv-review.md) · [CV tailor](features/cv-tailor.md) · [HR email](features/hr-email.md) · [company research](features/company-research.md) · [interview practice](features/interview-practice.md) · [job collection](features/job-collection.md) |
-| **[operations/](operations/)** | [quickstart](operations/quickstart.md) · [scripts](operations/scripts.md) · [database migrations](operations/database-migrations.md) · [pre-production checklist](operations/pre-production.md) |
+| **[operations/](operations/)** | [quickstart](operations/quickstart.md) · [scripts](operations/scripts.md) · [testing](operations/testing.md) · [database migrations](operations/database-migrations.md) · [pre-production checklist](operations/pre-production.md) |
 | **[design-records/](design-records/)** | dated design specs and implementation plans, kept as written: `specs/`, `plans/` |
 | **[archive/](archive/)** | [the original project overview](archive/project-overview-legacy.md), **out of date**: it describes Supabase Auth, server actions and Grok, which the code no longer uses. Kept for the history of the n8n pipeline it describes |
 
@@ -156,7 +156,7 @@ The product side, in plain language, is in [../business/](../business/README.md)
 |---|---|
 | TypeScript files under `src/` (snapshot, 2026-12-15) | **756**, tests included: frontend 475 (with `src/app`), backend 231 (with `src/app/api`), shared 49, proxy 1 |
 | Import edges between them | **2,445** (static, type-only, re-export and dynamic) |
-| Tests | **36** `*.test.ts` files, beside the code they test |
+| Tests | **36** `*.test.ts` files, beside the code they test (since 2026-12-21 in `tests/`, with integration, architecture and e2e levels: [testing](operations/testing.md)) |
 | External packages imported | **23** |
 | Pages | **29** (`page.tsx`) |
 | API handlers | **33** in 31 route files under `/api/v1`, plus a catch-all 404 |
@@ -225,7 +225,7 @@ These are evidence-based findings, each with the file that shows it. None is a c
 
 ### Rule violations
 
-1. **`referral-claim.tsx` calls `fetch` inside `useEffect`.** `src/frontend/modules/referrals/components/referral-claim.tsx` posts to the hard-coded path `"/api/v1/referrals/claim"` with raw `fetch`. It doesn't use `clientFetch`, TanStack Query or a contract constant. AGENTS.md forbids each of these. ESLint has no rule against `fetch`, so `pnpm lint` doesn't catch it.
+1. ~~**`referral-claim.tsx` calls `fetch` inside `useEffect`.**~~ Fixed 2026-12-21: the claim goes through `useClaimReferral` (`referrals/api/`, `clientFetch` + TanStack Query) and the `REFERRAL_CLAIM_API_PATH` contract, and the `data-fetching` architecture test ([testing](operations/testing.md)) now fails on any raw `fetch` in frontend code.
 2. **The frontend names the AI provider.** The AI tool requests carry `provider`, which the user picks in a dialog (`ai-tools` request contracts). AGENTS.md says "the frontend never names a provider". The server still checks the user holds a key for it (`CreateAiClientForUserUseCase`, 409 otherwise), so this isn't a security gap. Either the code or the rule is out of date.
 
 ### Structural

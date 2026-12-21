@@ -49,3 +49,12 @@ Put `seed` in the filename (e.g. `024_seed_something.sql`) if it's seed data
 rather than a schema/feature change — the runner records it in
 `_seed_migrations` instead of `_migrations` so seed history can be checked on
 its own.
+
+**It must also apply on a plain Postgres.** Self-hosted Jobak runs these same
+files after [`db/postgres/000_supabase_compat.sql`](../postgres/README.md), so a
+migration may use only what that file provides beyond plain Postgres 17 (the
+`anon` / `authenticated` / `service_role` roles, `auth.users`, `auth.uid()`, the
+`extensions` schema). Guard anything else the way `022_job_title_catalogue.sql`
+guards `extensions`. `pnpm test:integration` builds a fresh database from every
+file, so a migration that only works on Supabase fails it (needs
+`pnpm db:test:up` first; see [Testing](../../docs/technical/operations/testing.md)).

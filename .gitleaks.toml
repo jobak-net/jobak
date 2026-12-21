@@ -1,0 +1,10 @@
+# Secret scanning (gitleaks, run by .github/workflows/security.yml).
+# The default rules, plus the few known false positives below. Keep each
+# exception as narrow as the finding: a key name, never a whole folder.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Xing's search_tracking_token in a recorded actor response (test fixture): an analytics id, not a credential"
+regexTarget = "line"
+regexes = ['''"search_tracking_token"\s*:''']

@@ -194,7 +194,7 @@ that project. The setup copy says so, and Settings shows only the ID's last
 ## Testing
 
 ```bash
-pnpm test             # settings store, metadata, instructions keys, transcript, call state, copy
+pnpm test             # tests/unit/frontend/ai-tools/interview-prep/: settings store, metadata, instructions keys, transcript, call state, copy
 pnpm check:livekit    # checks LIVEKIT_TOKEN_SERVER_ID (+ agent dispatch token) from .env; no call, no cost
 ```
 

@@ -2,6 +2,7 @@ import "server-only";
 
 import { Pool } from "pg";
 
+import { resolveDatabaseUrl } from "./database-url";
 import { resolveSslConfig } from "./ssl";
 
 /**
@@ -34,30 +35,7 @@ import { resolveSslConfig } from "./ssl";
 const globalForPool = globalThis as unknown as { pool?: Pool; poolUrl?: string };
 
 function connectionString(): string {
-  const url = process.env.SUPABASE_DB_URL;
-
-  if (!url) {
-    throw new Error(
-      "SUPABASE_DB_URL is not set. It is the Postgres connection string from " +
-        "the Supabase dashboard (Project Settings → Database → Connection string → URI), " +
-        "not the API URL or anon key.",
-    );
-  }
-
-  /*
-   * The placeholder this repo shipped with parses as a valid-but-meaningless
-   * connection string: `pg` falls back to libpq defaults and tries to resolve a
-   * host literally named "base", producing `getaddrinfo ENOTFOUND base`, which
-   * says nothing about the real problem. Fail with something actionable.
-   */
-  if (!/^postgres(ql)?:\/\//.test(url)) {
-    throw new Error(
-      `SUPABASE_DB_URL does not look like a connection string (got "${url.slice(0, 12)}…"). ` +
-        "It must start with postgresql:// or postgres://.",
-    );
-  }
-
-  return url;
+  return resolveDatabaseUrl(process.env);
 }
 
 export function getPool(): Pool {

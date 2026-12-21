@@ -166,7 +166,7 @@ Several paths catch an error on purpose and carry on. They're all intentional an
 | `completeWithRetry` | provider 429 with a short wait | one retry after the wait | `[<tool>] … throttled the call` |
 | `loadJobs` (frontend) | `/api/v1/jobs` failed **or empty** | `SAMPLE_JOBS`, `sample: true` (the UI shows a preview notice) | `[server-fetch]` (failures only) |
 | `loadAiSettings` → tool loaders | `/api/v1/ai-settings` failed | tools treated as **unlocked** (`ai === null \|\| …`); the API still refuses with `ai-not-connected` | `[server-fetch]` |
-| `ReferralClaim` (frontend) | the claim request | swallowed: `.catch(() => {})`; the cookie stays, so the next visit retries | — |
+| `ReferralClaim` (frontend) | the claim request | ignored: `useClaimReferral().mutate()` just settles with the error; the cookie stays, so the next visit retries | — |
 | `pool.on("error")` | an idle pg client dies | logged; the pool discards the client | `[db] idle client error` |
 | `resolveSslConfig` (development) | no CA certificate | unverified TLS, with a warning (in production it throws) | `[db] No SUPABASE_DB_CA_CERT …` |
 
