@@ -330,7 +330,8 @@ Measured on GPT-OSS 120B, 2026-11-23:
 
 ## Testing
 
-No test runner yet. Checked with `tsx` scripts and a browser harness:
+No automated tests for CV review yet (the runner and where a test goes:
+[Testing](../operations/testing.md)). Checked with `tsx` scripts and a browser harness:
 - **Reading files**, in Chrome, through the real `readCvFile`:
   - a 1-page PDF reads (1,250 characters, 0.3 s);
   - a 3-page PDF gets the page-limit message;

@@ -10,13 +10,13 @@ import type { AccountStatus } from "@/shared/contracts/account";
  * `@/shared/contracts/account` — 200 signed in, 401 signed out, 503 couldn't
  * tell. With auth disabled this is always the local owner.
  *
- * No `auth` option: the account module does the lookup itself, keeping
+ * `auth: "none"`: the account module does the lookup itself, keeping
  * "nobody is signed in" (null → 401) apart from "couldn't find out" (thrown →
  * 503 by the error handler).
  */
 export const dynamic = "force-dynamic";
 
-export const GET = withMiddlewares({ label: "me" }, async (): Promise<AccountStatus> => {
+export const GET = withMiddlewares({ label: "me", auth: "none" }, async (): Promise<AccountStatus> => {
   const status = await getAccountModule().status.execute();
   if (!status) throw new UnauthorizedError();
   return status;

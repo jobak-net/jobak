@@ -15,6 +15,6 @@ import type { JobField } from "@/shared/contracts/job-catalogue";
 export const dynamic = "force-dynamic";
 
 export const GET = withMiddlewares(
-  { label: "job-fields.list" },
+  { label: "job-fields.list", auth: "none" },
   async (): Promise<JobField[]> => getJobCatalogueModule().listFields.execute(),
 );

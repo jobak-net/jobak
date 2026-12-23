@@ -4,6 +4,8 @@ import { useEffect } from "react";
 
 import { REFERRAL_COOKIE } from "@/shared/referral";
 
+import { useClaimReferral } from "../api/referrals.mutations";
+
 /**
  * Claims a pending referral, once, on the dashboard.
  *
@@ -16,13 +18,16 @@ import { REFERRAL_COOKIE } from "@/shared/referral";
  * someone who arrived through a friend's link.
  */
 export function ReferralClaim() {
+    const { mutate: claim } = useClaimReferral();
+
     useEffect(() => {
         const pending = document.cookie.split("; ").some((pair) => pair.startsWith(`${REFERRAL_COOKIE}=`));
         if (!pending) return;
 
-        // Fire and forget: a failure leaves the cookie, and the next visit tries again.
-        fetch("/api/v1/referrals/claim", { method: "POST", credentials: "same-origin" }).catch(() => {});
-    }, []);
+        // Fire and forget: a failure leaves the cookie, and the next visit tries
+        // again. `mutate` never throws; an error just settles the mutation.
+        claim();
+    }, [claim]);
 
     return null;
 }

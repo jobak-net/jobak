@@ -4,6 +4,7 @@ import { isAuthEnabled } from "@/backend/modules/auth/infrastructure/config";
 import { getReferralsModule, REFERRAL_COOKIE } from "@/backend/modules/referrals";
 import { NotFoundError, UnauthorizedError } from "@/backend/shared/exceptions";
 import { withMiddlewares } from "@/backend/shared/http/middlewares/with-middlewares";
+import type { ReferralClaimResult } from "@/shared/contracts/referrals";
 
 /**
  * POST /api/v1/referrals/claim
@@ -26,7 +27,7 @@ export const dynamic = "force-dynamic";
 
 export const POST = withMiddlewares(
   { label: "referrals.claim", auth: "optional", rateLimit: "referrals.claim" },
-  async ({ user }): Promise<{ claimed: boolean }> => {
+  async ({ user }): Promise<ReferralClaimResult> => {
     // No accounts, no referrals.
     if (!isAuthEnabled()) throw new NotFoundError();
 

@@ -1,5 +1,7 @@
 # Single CI workflow for both staging and main.
 # Same checks on both branches so staging stays green before you merge to main.
+# Security scanning (CodeQL, secrets, dependencies) is its own workflow:
+# security.yml. Testing guide: docs/technical/operations/testing.md.
 
 name: CI
 
@@ -13,6 +15,9 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 env:
   CI: true
 
@@ -20,41 +25,72 @@ jobs:
   build-test:
     name: Build & test
     runs-on: ubuntu-latest
+
+    # The database the integration and e2e tests run against: the same
+    # Postgres as compose.yaml's postgres-test, on the same port.
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: jobak
+          POSTGRES_PASSWORD: jobak
+          POSTGRES_DB: jobak_test
+        ports:
+          - 54329:5432
+        options: >-
+          --health-cmd "pg_isready -U jobak -d jobak_test"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+
+    env:
+      TEST_DATABASE_URL: postgres://jobak:jobak@localhost:54329/jobak_test?sslmode=disable
+
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
-          node-version: "20"
+          node-version: "24"
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@v6
         with:
           run_install: false
 
       - name: Install dependencies
         run: pnpm install --no-frozen-lockfile
 
+      - name: Lint
+        run: pnpm run lint
+
+      - name: Unit and architecture tests
+        run: pnpm run test
+
+      - name: Integration tests
+        run: pnpm run test:integration
+
+      # The production build, in Clerk mode, as it is deployed.
       - name: Build
         run: pnpm run build
         env:
           BACKEND_BASE_URL: https://placeholder.example.com
           NEXT_PUBLIC_BASE_URL: https://placeholder.example.com
-      # - name: Test (unit)
-      #   run: pnpm run test:unit
 
-      # - name: Install Playwright browsers
-      #   run: pnpm exec playwright install --with-deps
+      - name: Install Playwright browser
+        run: pnpm exec playwright install --with-deps chromium
 
-      # - name: E2E Smoke Journey
-      #   run: pnpm run test:e2e -- tests/e2e/smoke.spec.ts
-      #   env:
-      #     # Backend / frontend URLs for tests
-      #     BACKEND_BASE_URL: http://localhost:3000
-      #     NEXT_PUBLIC_BASE_URL: http://localhost:3000
+      # Builds again with sign-in off (playwright.config.ts) and runs the
+      # smoke journey against a fresh jobak_e2e_test database.
+      - name: E2E smoke journey
+        run: pnpm run test:e2e tests/e2e/smoke.spec.ts
 
-      #     # Test user credentials – configure these as GitHub Actions secrets
-      #     TEST_USER_EMAIL: ${{ secrets.TEST_USER_EMAIL }}
-      #     TEST_USER_PASSWORD: ${{ secrets.TEST_USER_PASSWORD }}
+      - name: Upload Playwright results
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-results
+          path: test-results/
+          retention-days: 7

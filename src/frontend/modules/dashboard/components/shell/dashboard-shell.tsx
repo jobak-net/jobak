@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 
 import { initialsFor, cn } from "@/frontend/shared/lib";
@@ -10,6 +10,29 @@ import { Sidebar } from "./sidebar";
 import { Topbar } from "./topbar";
 
 const COLLAPSED_KEY = "jobak:sidebar-collapsed";
+
+/*
+ * The collapsed flag, read from localStorage through useSyncExternalStore: the
+ * server and the first client render see "expanded" (no storage there), then
+ * the stored value — the same as reading it in an effect, without setting
+ * state inside one.
+ */
+const collapsedListeners = new Set<() => void>();
+
+function subscribeCollapsed(listener: () => void): () => void {
+    collapsedListeners.add(listener);
+    return () => collapsedListeners.delete(listener);
+}
+
+function readCollapsed(): boolean {
+    try {
+        return window.localStorage.getItem(COLLAPSED_KEY) === "1";
+    } catch {
+        return false; // storage unavailable — stay expanded
+    }
+}
+
+const expandedOnServer = () => false;
 
 /**
  * Who is signed in, as far as the shell shows it. Its own shape, not the
@@ -37,27 +60,28 @@ export function DashboardShell({
 }) {
     const userInitials = initialsFor(user.fullName, user.email);
     const pathname = usePathname();
-    const [collapsed, setCollapsed] = useState(false);
+    const storedCollapsed = useSyncExternalStore(subscribeCollapsed, readCollapsed, expandedOnServer);
+    // Set when storage can't keep the choice, so the click still takes effect.
+    const [unsavedCollapsed, setUnsavedCollapsed] = useState<boolean | null>(null);
+    const collapsed = unsavedCollapsed ?? storedCollapsed;
     const [mobileOpen, setMobileOpen] = useState(false);
 
-    useEffect(() => {
-        try {
-            setCollapsed(window.localStorage.getItem(COLLAPSED_KEY) === "1");
-        } catch {
-            /* storage unavailable — stay expanded */
-        }
-    }, []);
-
-    // A navigation from the drawer should close it.
-    useEffect(() => setMobileOpen(false), [pathname]);
+    // A navigation from the drawer should close it: adjusted during render
+    // when the path changes, rather than in an effect.
+    const [drawerPath, setDrawerPath] = useState(pathname);
+    if (drawerPath !== pathname) {
+        setDrawerPath(pathname);
+        setMobileOpen(false);
+    }
 
     function updateCollapsed(next: boolean) {
-        setCollapsed(next);
         try {
             window.localStorage.setItem(COLLAPSED_KEY, next ? "1" : "0");
+            setUnsavedCollapsed(null);
         } catch {
-            /* not persisted — fine */
+            setUnsavedCollapsed(next); // not persisted — fine, but still apply it
         }
+        collapsedListeners.forEach((listener) => listener());
     }
 
     return (

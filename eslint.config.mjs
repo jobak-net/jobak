@@ -34,6 +34,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Vendored, minified libraries the docs portal loads (Mermaid, marked).
+    "docs/site/vendor/**",
   ]),
   {
     // Pages, layouts and frontend modules.

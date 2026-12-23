@@ -39,7 +39,7 @@ docs/
 │   ├── backend/            architecture, API, auth, proxy, rate limits, AI providers, call chains, database
 │   ├── frontend/           architecture, data fetching, design system, onboarding
 │   ├── features/           one guide per feature (AI tools, job collection)
-│   ├── operations/         quick start, scripts, migrations, pre-production checklist
+│   ├── operations/         quick start, scripts, testing, migrations, pre-production checklist
 │   ├── design-records/     specs and plans written before a feature was built
 │   └── archive/            superseded documents, kept for history
 └── site/                   what the portal runs on: data, vendored libraries, build tools

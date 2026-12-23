@@ -240,7 +240,7 @@ graph LR
 | `clsx`, `tailwind-merge`, `class-variance-authority`, `@radix-ui/react-slot` | 1 each | `frontend/shared/lib/cn.ts`, `ui/button.tsx` | browser |
 | `node:crypto` | 2 | `applicant/domain/saved-cv.ts` (CV content hash), `onboarding/api/onboarding.loader.ts` (server loader) | server |
 | `node:fs`, `node:tls` | 1 each (+ tests) | `backend/shared/database/ssl.ts` (CA certificate) | server |
-| `node:test`, `node:assert` | 36 | the 36 `*.test.ts` files | test only |
+| `node:test`, `node:assert` | 36 | the 36 `*.test.ts` files (moved to `tests/unit/` on 2026-12-21) | test only |
 
 `country-flag-icons`, listed in `package.json` dependencies, has no import in `src/` (only a mention in a comment in `src/shared/countries/countries.ts`). It is used by `scripts/countries/generate-countries.ts` to generate `public/flags/`, so it could be a dev dependency.
 
@@ -268,7 +268,7 @@ Reachability is computed from the real entry points (`src/proxy.ts` and every fi
 
 About 140 other exports are used only inside their own file or only as types (`*Module` interfaces, prop types). That's harmless, and they're left out here.
 
-**Test-only modules:** `test-storage.ts` in `job-collection/lib` and `ai-tools/interview-prep/lib` are imported only by tests. The 36 test files sit beside the code they test (`node --import tsx --test "src/**/*.test.ts"`): 11 in `frontend/modules/job-collection/`, 9 in `frontend/modules/ai-tools/interview-prep/`, 6 in `frontend/modules/ai-tools/shared/` (company research), 8 in `backend/modules/ai-tools/`, 1 in `shared/ai-tools/` and 1 in the backend account module.
+**Test-only modules:** at this snapshot, `test-storage.ts` in `job-collection/lib` and `ai-tools/interview-prep/lib` were imported only by tests; since 2026-12-21 they live with the tests in `tests/unit/` ([Testing](../operations/testing.md)). The 36 test files then sat beside the code they test: 11 in `frontend/modules/job-collection/`, 9 in `frontend/modules/ai-tools/interview-prep/`, 6 in `frontend/modules/ai-tools/shared/` (company research), 8 in `backend/modules/ai-tools/`, 1 in `shared/ai-tools/` and 1 in the backend account module.
 
 ---
 

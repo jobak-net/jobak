@@ -86,6 +86,22 @@ Error codes and the messages users read live in one place, `src/shared/errors/er
 
 A component with real logic is split into a folder: a `use-<name>.ts` hook for state and actions, a file for pure helpers, and one component per screen region (see `src/frontend/modules/feedback/` or `src/frontend/modules/preferences/`: `components/`, `hooks/use-<name>.ts`, `lib/`).
 
+## Tests (project rule)
+
+Tests live in the root `tests/` folder, never beside the code. Full guide: `docs/technical/operations/testing.md`.
+
+| The test checks… | It goes in | Runs with |
+|---|---|---|
+| pure logic, no database or network | `tests/unit/<backend\|frontend\|shared>/<module>/…`, mirroring the source path | `pnpm test` |
+| a backend module through its route handlers, against real Postgres | `tests/integration/<module>/` | `pnpm test:integration` (`pnpm db:test:up` first) |
+| a rule in this file, by reading the source | `tests/architecture/` | `pnpm test` |
+| the running app in a browser | `tests/e2e/*.spec.ts` | `pnpm test:e2e` |
+
+- `pnpm test` passes before every pull request; `pnpm test:integration` too when the change touches `db/` or a backend module.
+- A new migration goes in `db/supabase/` and must also apply on plain Postgres after `db/postgres/000_supabase_compat.sql`; `pnpm test:integration` builds its database from both and fails on a file that doesn't.
+- The architecture tests check the rules above (API routes, auth on routes, validation, rate limits, AI providers, data fetching, module shape) and that every test sits where the runner finds it. An exception is a line in that rule's test with its reason, never a change to the rule; an exception the code no longer needs fails the test.
+- Tests only ever touch a database whose name ends in `_test`, on `TEST_DATABASE_URL`; never point them at a real one.
+
 ## Documentation (project rule)
 
 `docs/` has two halves: `docs/business/` (numbered flows, `01-…` to `18-…`; a new flow takes the next number and a row in `docs/business/README.md`) and `docs/technical/` (`system/`, `backend/`, `frontend/`, `features/`, `operations/`, `design-records/`, `archive/`). `docs/index.html` is the portal over all of it (`pnpm docs` serves it with notes: highlights and comments, stored as an action log in `.visualizer-history/`, never in the `.md` files). Map: `docs/README.md`.

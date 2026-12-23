@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { Check, Copy, Mail, MessageCircle, Share2 } from "lucide-react";
 
 import { LinkedInIcon, Button } from "@/frontend/shared/ui";
@@ -20,6 +20,11 @@ const STEPS = [
  * All real: the link carries the user's code, the share buttons send it, and
  * the list comes from the `referrals` table (019).
  */
+/** Whether the browser can share never changes while the page is open. */
+const subscribeNever = () => () => {};
+const browserCanShare = () => typeof navigator !== "undefined" && "share" in navigator;
+const cannotShareOnServer = () => false;
+
 export function ReferralPanel({
     link,
     referrals,
@@ -29,10 +34,9 @@ export function ReferralPanel({
     referrals: { displayName: string | null; joined: string }[] | null;
 }) {
     const [copied, setCopied] = useState(false);
-    const [canShare, setCanShare] = useState(false);
-
     // The Web Share API exists on most phones and few desktops; offer it only where it works.
-    useEffect(() => setCanShare(typeof navigator !== "undefined" && "share" in navigator), []);
+    // Read after hydration (the server snapshot is "no"), as the effect it replaces did.
+    const canShare = useSyncExternalStore(subscribeNever, browserCanShare, cannotShareOnServer);
 
     async function copy() {
         try {

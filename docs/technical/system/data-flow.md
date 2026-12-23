@@ -246,7 +246,7 @@ sequenceDiagram
     V->>CK: signs up (may leave for GitHub / LinkedIn OAuth and come back)
     V->>SH: first dashboard visit
     SH->>SH: document.cookie has jobak_ref?
-    SH->>RT: fetch POST (raw fetch, errors ignored)
+    SH->>RT: POST via useClaimReferral → clientFetch (errors ignored)
     RT->>RT: auth optional, rate limit referrals.claim, isAuthEnabled
     RT->>DB: INSERT INTO referrals SELECT referrer by users.referral_code (generated column)<br/>WHERE the new account is under 7 days old (REFERRAL_ATTRIBUTION_WINDOW_DAYS) AND not self, ON CONFLICT (referred_id) DO NOTHING
     RT-->>SH: { claimed } and delete the cookie

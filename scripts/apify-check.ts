@@ -6,7 +6,8 @@
  *   pnpm check:apify validate <id|all>...    Apify's own input check for each entry, no run (free)
  *   pnpm check:apify live <id|all>...        one run per entry, 3 jobs, capped; saves the fixture (costs credit)
  *
- * `live` writes src/frontend/modules/job-collection/config/actors/__fixtures__/<id>.json
+ * `live` writes tests/unit/frontend/job-collection/config/actors/__fixtures__/<id>.json,
+ * where the catalogue test reads it,
  * with contact fields removed and long text cut short, and prints what readJob makes of each item.
  */
 
@@ -17,7 +18,7 @@ import { ACTORS } from "../src/frontend/modules/job-collection/config/actors";
 import type { ActorEntry, SearchInput } from "../src/frontend/modules/job-collection/types/catalogue";
 
 const API = "https://api.apify.com/v2";
-const FIXTURES = join(__dirname, "../src/frontend/modules/job-collection/config/actors/__fixtures__");
+const FIXTURES = join(__dirname, "../tests/unit/frontend/job-collection/config/actors/__fixtures__");
 const CONTACT = /email|phone|contact|recruiter|whatsapp|telegram|mobile/i;
 
 function token(): string {

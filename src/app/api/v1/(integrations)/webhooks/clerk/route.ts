@@ -17,7 +17,7 @@ import { withMiddlewares } from "@/backend/shared/http/middlewares/with-middlewa
  */
 export const dynamic = "force-dynamic";
 
-export const POST = withMiddlewares({ label: "webhooks.clerk" }, async ({ request }) => {
+export const POST = withMiddlewares({ label: "webhooks.clerk", auth: "none" }, async ({ request }) => {
   // No Clerk on this instance, so nothing legitimate can be calling.
   if (!isAuthEnabled()) throw new NotFoundError("Auth is disabled on this instance");
 

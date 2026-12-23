@@ -55,3 +55,7 @@ cert
 social
 # Superdesign scratch files (temporary component HTML)
 .superdesign/tmp/
+
+# Playwright
+/test-results/
+/playwright-report/

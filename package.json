@@ -33,7 +33,7 @@
   "private": false,
   "packageManager": "pnpm@9.12.0",
   "engines": {
-    "node": ">=20.9.0",
+    "node": ">=22.12.0",
     "pnpm": ">=9.0.0"
   },
   "scripts": {
@@ -45,11 +45,17 @@
     "lint": "eslint",
     "scripts": "tsx scripts/cli.ts",
     "db:migrate": "tsx scripts/db/migration.ts",
-    "check:workflows": "node scripts/check-workflows.mjs",
     "check:jsonld": "tsx scripts/json-ld-probe.ts",
     "build:emails": "tsx scripts/render-email-logo.mts && node email-templates/build.mjs",
     "build:email-logo": "tsx scripts/render-email-logo.mts",
-    "test": "node --import tsx --test \"src/**/*.test.ts\"",
+    "test": "node tests/support/run.mjs unit architecture",
+    "test:unit": "node tests/support/run.mjs unit",
+    "test:architecture": "node tests/support/run.mjs architecture",
+    "test:integration": "node tests/support/run.mjs integration",
+    "test:e2e": "node --import tsx --import ./tests/support/hooks.mjs tests/support/prepare.ts e2e && playwright test",
+    "test:all": "pnpm test && pnpm test:integration && pnpm test:e2e",
+    "db:test:up": "docker compose up -d --wait postgres-test",
+    "db:test:down": "docker compose down",
     "docs": "node docs/site/tools/serve.mjs",
     "docs:build": "node docs/site/tools/build.mjs",
     "test:docs": "node --test \"docs/site/**/*.test.mjs\"",
@@ -78,6 +84,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/pg": "^8.23.1",

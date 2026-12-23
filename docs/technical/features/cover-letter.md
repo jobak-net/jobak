@@ -411,8 +411,10 @@ means a new pattern in `posting-scan.ts` and a new case in its test (see
 
 ## Testing
 
-None of this has automated tests yet (the repo has no test runner). These
-cases were checked by hand with `tsx` scripts:
+The prompt functions have unit tests
+(`tests/unit/backend/ai-tools/cover-letter/`; see
+[Testing](../operations/testing.md)). The scanner and the use case don't yet.
+These cases were checked by hand with `tsx` scripts:
 - **The scanner:** a clean AI-job posting (no findings); an AI instruction with a
   quoted word; "ignore previous instructions"; a note to the AI; a human word
   request; "start your letter with…"; zero-width characters; a sentence hidden
@@ -427,8 +429,8 @@ cases were checked by hand with `tsx` scripts:
   - a refusal, a fragment or a truncated reply → 503;
   - a short posting → 400.
 
-When a test runner is added, these are the first cases to port. The scanner and
-the prompt functions are pure, so they need no mocks.
+These are the next cases to port to `tests/unit/`. The scanner is pure, so it
+needs no mocks.
 
 ## Next tools
 

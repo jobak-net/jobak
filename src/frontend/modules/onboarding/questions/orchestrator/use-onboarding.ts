@@ -81,6 +81,13 @@ export function useOnboarding(initial: JobPreferences | undefined, storageKey: s
      * (rules changed since, say), it opens on that one instead.
      */
     const [ready, setReady] = useState(false);
+    /*
+     * Setting state here is the point: the saved progress exists only in this
+     * browser, so it can be read only after hydration, and the flow stays hidden
+     * until then. Reading it during render would make the server and client
+     * HTML differ.
+     */
+    /* eslint-disable react-hooks/set-state-in-effect */
     useLayoutEffect(() => {
         const saved = readProgress(storageKey);
         if (saved) {
@@ -94,6 +101,7 @@ export function useOnboarding(initial: JobPreferences | undefined, storageKey: s
         }
         setReady(true);
     }, [storageKey]);
+    /* eslint-enable react-hooks/set-state-in-effect */
 
     // Keep every answer and the current step — but only once restored, so the
     // first render's empty draft never overwrites what was saved.

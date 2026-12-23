@@ -12,6 +12,20 @@ pnpm scripts
 
 This will show you all available functionalities and their commands.
 
+## Tests
+
+Not part of the menu either. Full guide: [Testing](testing.md).
+
+| Command | Does |
+|---|---|
+| `pnpm test` | unit and architecture tests: fast, no database (what you run while coding) |
+| `pnpm test:unit` | unit tests only (`tests/unit/`) |
+| `pnpm test:architecture` | architecture tests only (`tests/architecture/`) |
+| `pnpm test:integration` | integration tests (`tests/integration/`) against the test Postgres |
+| `pnpm test:e2e` | the Playwright smoke journey (`tests/e2e/`): builds the app with sign-in off and runs it against a fresh test database |
+| `pnpm test:all` | all four |
+| `pnpm db:test:up` / `pnpm db:test:down` | starts or stops the test Postgres (`docker compose`, needs Docker Desktop) |
+
 ## Docs portal
 
 Not part of the menu: three scripts for the documentation in `docs/` (see [the docs README](../../README.md)).

@@ -79,6 +79,7 @@ export default function GlobalError({ error, retry }: { error: unknown; retry: (
             Try again
           </button>
           {/* A plain link, not next/link: with the root layout broken, a full page load is the safer way back. */}
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- see above */}
           <a
             href="/"
             style={{
