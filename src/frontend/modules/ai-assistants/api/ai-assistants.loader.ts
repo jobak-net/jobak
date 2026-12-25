@@ -9,7 +9,7 @@ import { AI_ASSISTANTS_API_PATH, type AiAssistantsInfo } from "@/shared/contract
 import { SIGN_IN_HREF } from "@/shared/routes";
 
 /**
- * What /dashboard/ai-assistants renders with (`GET /api/v1/ai-assistants`):
+ * What /dashboard/mcp renders with (`GET /api/v1/ai-assistants`):
  * the MCP server's address (auth on) and its tools. A failed request goes to
  * the dashboard's error boundary.
  */

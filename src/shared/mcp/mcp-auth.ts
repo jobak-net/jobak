@@ -14,7 +14,7 @@ import type { McpAuthOptions } from "@clerk/mcp-tools/next";
 /** What a client must be granted: the user's identity, nothing else. */
 export const MCP_REQUIRED_SCOPES = ["profile"] as const;
 
-/** `MCP_RESOURCE_URL`, trimmed, or `null` when it's unset or blank (the AI assistants page shows "not set up"). */
+/** `MCP_RESOURCE_URL`, trimmed, or `null` when it's unset or blank (the MCP page shows "not set up"). */
 export function findMcpResourceUrl(): string | null {
   return process.env.MCP_RESOURCE_URL?.trim() || null;
 }
