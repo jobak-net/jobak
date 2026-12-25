@@ -13,16 +13,23 @@ export interface McpResponse {
     error?: { code: number; message: string };
 }
 
+/** Where the request goes (default `http://localhost/api/mcp`) and the bearer token it carries, if any. */
+export interface McpRequestOptions {
+    url?: string;
+    token?: string;
+}
+
 let nextId = 1;
 
-export async function mcpRequest(handler: Handler, method: string, params: object = {}): Promise<McpResponse> {
+export async function mcpRequest(handler: Handler, method: string, params: object = {}, options: McpRequestOptions = {}): Promise<McpResponse> {
     const response = await handler(
-        new Request("http://localhost/api/mcp", {
+        new Request(options.url ?? "http://localhost/api/mcp", {
             method: "POST",
             headers: {
                 "content-type": "application/json",
                 accept: "application/json, text/event-stream",
                 "mcp-protocol-version": LATEST_PROTOCOL_VERSION,
+                ...(options.token ? { authorization: `Bearer ${options.token}` } : {}),
             },
             body: JSON.stringify({ jsonrpc: "2.0", id: nextId++, method, params }),
         }),
@@ -43,8 +50,9 @@ export interface ToolCall {
     data?: any; // eslint-disable-line @typescript-eslint/no-explicit-any -- each tool returns its own shape
 }
 
-export async function callTool(handler: Handler, name: string, args: object = {}): Promise<ToolCall> {
-    const response = await mcpRequest(handler, "tools/call", { name, arguments: args });
+export async function callTool(handler: Handler, name: string, args: object = {}, options: McpRequestOptions = {}): Promise<ToolCall> {
+    const response = await mcpRequest(handler, "tools/call", { name, arguments: args }, options);
+    if (response.status !== 200) return { refused: true, text: `HTTP ${response.status}` };
     if (response.error) return { refused: true, text: response.error.message };
     const text: string = response.result?.content?.[0]?.text ?? "";
     if (response.result?.isError) return { refused: true, text };

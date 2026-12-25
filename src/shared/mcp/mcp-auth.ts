@@ -26,11 +26,15 @@ export function getMcpResourceUrl(): string {
   return url;
 }
 
+/**
+ * Clerk's `reporting` is left at its default, on: `clerkInstrumentHandler`
+ * reports each tool call and each refused request (with the Clerk user id) to
+ * the Clerk instance of `CLERK_SECRET_KEY`, for its MCP dashboard. Add
+ * `reporting: false` here to stop that.
+ */
 export function getMcpAuthOptions() {
   return {
     resourceUrl: getMcpResourceUrl(),
     requiredScopes: [...MCP_REQUIRED_SCOPES],
-    // Clerk's MCP analytics: off, so tool calls and user ids stay with us.
-    reporting: false,
   } satisfies McpAuthOptions;
 }

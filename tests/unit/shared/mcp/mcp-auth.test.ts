@@ -22,12 +22,12 @@ test("reads the resource URL, trimmed", () => {
     assert.equal(getMcpResourceUrl(), "https://jobak.net/api/mcp");
 });
 
-test("asks for the profile scope and turns reporting off", () => {
+test("asks for the profile scope and leaves Clerk reporting on (its default)", () => {
     process.env.MCP_RESOURCE_URL = "https://jobak.net/api/mcp";
     const options = getMcpAuthOptions();
 
     assert.deepEqual([...MCP_REQUIRED_SCOPES], ["profile"]);
     assert.deepEqual(options.requiredScopes, ["profile"]);
     assert.equal(options.resourceUrl, "https://jobak.net/api/mcp");
-    assert.equal(options.reporting, false);
+    assert.ok(!("reporting" in options), "reporting is not turned off");
 });
