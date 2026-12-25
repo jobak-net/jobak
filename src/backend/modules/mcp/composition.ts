@@ -25,8 +25,14 @@ let clerk: ReturnType<typeof createClerkClient> | undefined;
  * `CLERK_PUBLISHABLE_KEY` or `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, and
  * `CLERK_SECRET_KEY`. Passed to `clerkInstrumentHandler` as `clerkClient`.
  * Built on first use, so local mode never needs the keys.
+ *
+ * `CLERK_API_URL`, when set, is read here too, at the same moment: Clerk's
+ * own default fixes it when the package first loads, while
+ * `clerkInstrumentHandler` reads it on every request for its reports, and
+ * both must reach the same Clerk API. Unset, Clerk's API is used, as before.
  */
 export function mcpClerkClient(): ReturnType<typeof createClerkClient> {
-  clerk ??= createClerkClient(getClerkKeys());
+  const apiUrl = process.env.CLERK_API_URL?.trim();
+  clerk ??= createClerkClient({ ...getClerkKeys(), ...(apiUrl ? { apiUrl } : {}) });
   return clerk;
 }

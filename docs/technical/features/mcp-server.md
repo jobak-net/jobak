@@ -70,10 +70,15 @@ flowchart LR
 4. **In local mode** (`AUTH_ENABLED=false`) there is no OAuth. Every call is the
    local owner, as in the web app, and the metadata route answers 404.
 
-Clerk's MCP usage reporting is turned off (`reporting: false` in
-`src/shared/mcp/mcp-auth.ts`), so tool calls and user ids aren't sent to
-Clerk's analytics. Set it to `true` there if you want them in the Clerk
-dashboard.
+Clerk's MCP reporting is on, as Clerk sets it up by default:
+- **What is sent:** `clerkInstrumentHandler` reports each tool call and each
+  refused request, with the Clerk user id, to the Clerk instance of
+  `CLERK_SECRET_KEY`. They show up in that instance's dashboard.
+- **To stop it:** add `reporting: false` to `getMcpAuthOptions()` in
+  `src/shared/mcp/mcp-auth.ts`.
+- **An extra tool:** `clerkInstrumentServer(server)` adds `submit_feedback`,
+  which lets an assistant tell Clerk where it got stuck. It appears only in
+  Clerk mode.
 
 ## The tools
 
@@ -118,6 +123,12 @@ is no new project or service, and no Redis.
    - **Previews:** a token for production is refused on a preview URL. To try
      MCP sign-in on a preview, give it a stable URL (a branch domain) and set
      `MCP_RESOURCE_URL` to that URL for the Preview environment.
+   - **Deployment Protection:** Vercel Authentication covers preview URLs by
+     default. An assistant then gets Vercel's own 401 or redirect, and never
+     reaches the endpoint or its metadata. Turn it off for that URL, under
+     Settings → Deployment Protection (on Pro, an exception for the one
+     domain is enough). The bypass header doesn't help, because clients don't
+     send it while they discover how to sign in.
 2. **Set up Clerk** (next section).
 3. **Redeploy**, so the new variable is read.
 4. **Check it:**
@@ -127,13 +138,17 @@ is no new project or service, and no Redis.
    curl https://jobak.net/.well-known/oauth-protected-resource/api/mcp
 
    # 401 with a WWW-Authenticate header pointing at the URL above
-   curl -i -X POST https://jobak.net/api/mcp
+   curl -i -X POST https://jobak.net/api/mcp \
+     -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' \
+     -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"list_saved_cvs","arguments":{}}}'
    ```
 
 It needs no other new variable: the endpoint verifies tokens with the Clerk keys
 the app already uses (`CLERK_SECRET_KEY`, and `CLERK_PUBLISHABLE_KEY` or
 `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, read through `getClerkKeys()`), so the
-runtime name works as it does for the rest of the app.
+runtime name works as it does for the rest of the app. `CLERK_API_URL` is
+optional, as everywhere else in the app. When set, both the token checks and
+the reports use it.
 
 ## Set up Clerk
 
@@ -143,13 +158,23 @@ if you test sign-in locally over a tunnel):
 1. **Register the server.** In the Clerk Dashboard, go to **Agents → MCP
    servers → Add MCP server**. Enter `https://jobak.net/api/mcp`. Or use the
    Clerk CLI: `clerk agents mcp configure https://jobak.net/api/mcp`.
-2. **Turn on OAuth settings.** Under **OAuth applications → Settings**:
-   - **Include Audience:** on. It is turned on for the first MCP server, but
-     check it.
-   - **Allow public clients to connect:** on. This lets Claude, Cursor and
-     the others register themselves through Client ID Metadata Documents.
-     Older guides say "enable Dynamic Client Registration"; this setting
-     replaces that step.
+2. **Check the OAuth settings.** Under **OAuth applications → Settings**:
+   - **Publish CIMD support:** on. Claude and other current clients register
+     themselves with a Client ID Metadata Document.
+   - **Client admission:** *Any compatible CIMD client*. Claude.ai and Claude
+     Code aren't pre-registered.
+   - **Publish DCR support:** off, unless a client fails with "registration
+     not supported". Clerk marks it deprecated; it is only for older
+     clients.
+   - **Allowed scopes** and **Default scopes for dynamic clients:** both
+     include `profile`. The endpoint requires it, and a token without it gets
+     a 403 `insufficient_scope`.
+   - **Include Audience:** on. The endpoint accepts only tokens whose `aud`
+     is exactly `MCP_RESOURCE_URL`; with this off, every token is refused.
+     **Refresh token backfills audience:** on, so older sign-ins gain it.
+   - **Access token format:** either. JWTs are checked against the
+     instance's keys; opaque tokens are checked with Clerk, for the same
+     audience.
 3. **Check it** with `clerk agents mcp check https://jobak.net/api/mcp`.
 
 Nothing changes in the proxy. `clerkMiddleware()` runs on `/api/mcp` like on
@@ -214,9 +239,11 @@ The `mcp-tools` architecture rule fails on:
 |---|---|
 | `src/app/api/mcp/route.ts` | the endpoint: local or Clerk handler, chosen per request |
 | `src/app/.well-known/oauth-protected-resource/api/mcp/route.ts` | OAuth metadata (RFC 9728); 404 in local mode |
-| `src/shared/mcp/mcp-auth.ts` | `MCP_RESOURCE_URL`, the `profile` scope, reporting off |
+| `src/shared/mcp/mcp-auth.ts` | `MCP_RESOURCE_URL`, the `profile` scope; Clerk reporting left on |
 | `src/backend/modules/mcp/server.ts` | `registerJobakTools(server)` |
 | `src/backend/modules/mcp/lib/caller.ts` | `resolveCaller`: who the call runs as |
 | `src/backend/modules/mcp/lib/run-tool.ts` | `runTool`: caller → rate limit → tool → result or error |
 | `src/backend/modules/mcp/tools/` | one file per tool, and `index.ts`, the list |
 | `src/backend/modules/auth/application/use-cases/resolve-user.use-case.ts` | a Jobak user for a provider id (sessions and tokens) |
+| `tests/integration/mcp/clerk-mode.test.ts` | auth on: discovery, a signed-in call, repeated and concurrent calls, reporting, and every refused token (missing, expired, wrong or missing audience, another instance's key, a session token, no `profile`) |
+| `tests/support/clerk.ts` | a fake Clerk Backend API on 127.0.0.1 (signing keys, recorded reports) and a token signer; Clerk's own code checks the tokens |

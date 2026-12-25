@@ -182,7 +182,8 @@ Helpers in `tests/support/`:
 | `users.ts` | `createUser(externalId)` → the user's id |
 | `jobs.ts` | `seedJob(…)` → a job row to search, save or list |
 | `fixtures.ts` | `VALID_PREFERENCES`, `CV_TEXT` |
-| `mcp.ts` | `mcpRequest(handler, method, params)` → `{ status, result, error }`; `callTool(handler, name, args)` → `{ refused, text, data }` |
+| `mcp.ts` | `mcpRequest(handler, method, params, { url?, token? })` → `{ status, result, error }`; `callTool(handler, name, args, { url?, token? })` → `{ refused, text, data }` |
+| `clerk.ts` | `startFakeClerkApi()`: a Clerk Backend API on 127.0.0.1 for `CLERK_API_URL` (serves `/v1/jwks`, records the rest); `signToken()`, `oauthClaims()`, `sessionClaims()` for Clerk-shaped tokens |
 | `stubs/next-cache.ts` | `revalidations()`, `resetRevalidations()`: what the route revalidated |
 | `stubs/next-headers.ts` | `setCookie(name, value)`, `clearCookies()`: the cookies `cookies()` returns |
 

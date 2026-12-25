@@ -76,7 +76,7 @@ This repo already has `@clerk/nextjs` 7.9.25 (≥ 7.9.5 is needed for the audien
   - The `.well-known` routes answer 404, because there is no OAuth to describe.
   - A self-hoster who exposes a local-mode instance has an open `/api/mcp`, exactly as their dashboard is already open. The guide says so.
 - **Where the user id comes from:** the token, always. No tool's input schema has a user id.
-- **Clerk telemetry:** reporting to Clerk is turned off (`reporting: false`). This is my call, following the privacy default; turn it on if you want Clerk's dashboard stats.
+- **Clerk telemetry:** first shipped with reporting to Clerk off (`reporting: false`). On 2026-12-25 the developer chose to follow Clerk's setup fully, so reporting is on, Clerk's default: tool calls and refused requests, with the Clerk user id, go to the Clerk instance.
 
 ### The tools (v1)
 
