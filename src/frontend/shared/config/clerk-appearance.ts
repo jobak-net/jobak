@@ -205,8 +205,12 @@ export const authFormAppearance = {
         },
         headerSubtitle: { fontSize: "14px", color: t.textTertiary, textAlign: "left" },
 
-        // Side by side while there are two providers; more wrap onto new rows.
-        socialButtons: { display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "12px" },
+        /*
+         * No layout for `socialButtons`: Clerk renders one `socialButtons` grid
+         * per row and sizes each row's columns itself. A fixed two-column grid
+         * here squeezed every one-button row (the "Last used" provider gets a
+         * row of its own) into half the width, truncating its label.
+         */
         socialButtonsBlockButton: {
             height: "44px",
             borderRadius: t.radius,
