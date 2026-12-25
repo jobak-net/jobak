@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { claudeCodeCommand, cursorConfig, groupTools, mcpAddress } from "@/frontend/modules/ai-assistants/lib/connect";
+import { claudeCodeCommand, connectSnippets, cursorConfig, groupTools, mcpAddress } from "@/frontend/modules/ai-assistants/lib/connect";
 import type { McpToolGroup } from "@/shared/contracts/ai-assistants";
 
 test("auth on: the server's address, whatever the browser's origin", () => {
@@ -35,4 +35,15 @@ test("groupTools: fixed group order, labels, empty groups dropped", () => {
             ["jobs", "Jobs", ["list_job_matches"]],
         ],
     );
+});
+
+test("no address: no commands to copy, never a placeholder in a shell line", () => {
+    assert.equal(connectSnippets(null), null);
+});
+
+test("with an address: the Claude Code command and the Cursor config, ready to copy", () => {
+    assert.deepEqual(connectSnippets("https://x/api/mcp"), {
+        claudeCode: "claude mcp add --transport http jobak https://x/api/mcp",
+        cursor: cursorConfig("https://x/api/mcp"),
+    });
 });

@@ -219,7 +219,8 @@ own 401 reaches the client.
 `/dashboard/ai-assistants` ("AI assistants" in the sidebar, under AI tools) is
 the member's guide. It shows:
 
-- **How it works**, in two steps: add Jobak, then ask.
+- **How it works**, in three steps: add Jobak, sign in, ask (two in local
+  mode, which has no sign-in).
 - **The address**, with a Copy button.
   - With auth on, it is `MCP_RESOURCE_URL`: the one address tokens are issued
     for. When that variable is missing, the page says so instead of showing a
@@ -228,7 +229,8 @@ the member's guide. It shows:
     self-hosted copy shows its real address.
 - **Steps for each assistant**: Claude (web and desktop), Claude Code and
   Cursor, each with a ready-to-copy command or configuration, and a line for
-  other assistants. In local mode, the Claude web and desktop step says why it
+  other assistants. With no address yet, the commands aren't offered, so
+  nothing broken can be copied. In local mode, the Claude web and desktop step says why it
   can't work: their connectors run on Anthropic's servers and can't reach the
   member's machine.
 - **The tools**, grouped (writing, CVs and preferences, jobs), with
