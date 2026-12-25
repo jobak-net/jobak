@@ -26,6 +26,7 @@ For how it is built, see the [technical documentation](../technical/README.md). 
 | 16 | [Referrals](16-referrals.md) | inviting others with a personal link | Live |
 | 17 | [Feedback and support](17-feedback-and-support.md) | reporting problems, helping the project | Live |
 | 18 | [Settings and account](18-settings-and-account.md) | keys, notifications, leaving | Live, notifications preview |
+| 19 | [AI assistants](19-ai-assistants.md) | using Jobak from Claude, Cursor and other assistants | New |
 
 ## The journey at a glance
 

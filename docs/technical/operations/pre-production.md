@@ -75,6 +75,12 @@ owner. See `src/shared/auth/auth-mode.ts`.
       `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` (or `CLERK_PUBLISHABLE_KEY`). With
       auth enabled and either missing, the app refuses to start rather than
       falling back to open access.
+- [ ] **MCP server** (AI assistants, `/api/mcp`): set `MCP_RESOURCE_URL` to
+      `https://<domain>/api/mcp` per environment, register that URL in the Clerk
+      Dashboard (Agents → MCP servers) and turn on *Include Audience* and
+      *Allow public clients to connect*. Without the variable every MCP request
+      fails (500); the web app is unaffected. Steps:
+      [MCP server guide](../features/mcp-server.md#deploy-on-vercel).
 - [ ] **Webhook:** Clerk Dashboard → Webhooks → `https://<domain>/api/v1/webhooks/clerk`,
       events `user.created`, `user.updated`, `user.deleted`; set
       `CLERK_WEBHOOK_SIGNING_SECRET`. Without `user.deleted`, a deleted

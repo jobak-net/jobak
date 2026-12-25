@@ -52,6 +52,9 @@ export const RATE_LIMIT_POLICIES = {
     /** Saving the name or a CV, deleting a CV: a few per tool run. Bounds a loop, not a person. */
     applicant: { limit: 30, windowSeconds: 60, by: "user" },
 
+    /** An AI assistant's calls to the MCP tools (`/api/mcp`), all tools together. Bounds a runaway agent loop, not a person. */
+    mcp: { limit: 120, windowSeconds: 60, by: "user" },
+
     /* ── Services we call ────────────────────────────────────── */
 
     // The AI providers, per user: each user brings their own key, so each

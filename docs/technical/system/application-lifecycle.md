@@ -209,6 +209,7 @@ All configuration is environment variables, read **when first needed**. Nothing 
 | `SUPABASE_DB_URL` | `src/backend/shared/database/connection.ts` | throws; not a `postgres://` URL also throws |
 | `SUPABASE_DB_CA_CERT` / `SUPABASE_DB_CA_CERT_PEM` | `src/backend/shared/database/ssl.ts` | production: throws; dev: unverified TLS + warning |
 | `ENCRYPTION_SECRET` | `src/backend/shared/crypto/secret-box.ts` | throws (must be 64 hex characters) |
+| `MCP_RESOURCE_URL` | `src/shared/mcp/mcp-auth.ts` (the MCP endpoint and its OAuth metadata) | auth on: every `/api/mcp` request throws, naming it; local mode: not needed |
 | `API_BASE_URL` | `src/frontend/shared/api/server-fetch.ts` | defaults to the request's own origin |
 | `NEXT_PUBLIC_API_BASE_URL` | `src/frontend/shared/api/client-fetch.ts` | defaults to same origin |
 | `RATE_LIMIT_<NAME>` | `src/backend/shared/rate-limit/config.ts` | default policy; `off` disables; an unparseable value is ignored with a warning |

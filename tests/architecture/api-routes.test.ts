@@ -10,6 +10,10 @@ const EXCEPTIONS: Exception[] = [
         file: "src/app/api/[[...slug]]/route.ts",
         reason: "the catch-all JSON 404 for unknown /api paths: no auth, input or module to run",
     },
+    {
+        file: "src/app/api/mcp/route.ts",
+        reason: "the MCP endpoint: mcp-handler parses and validates JSON-RPC, Clerk's clerkInstrumentHandler checks the OAuth token, and each tool runs through runTool (caller, rate limit, errors)",
+    },
 ];
 
 test("catches a broken fixture", () => {

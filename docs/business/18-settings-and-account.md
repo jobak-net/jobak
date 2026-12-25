@@ -2,7 +2,7 @@
 
 Where a member manages what Jobak connects to on their behalf, and their account itself. Settings has six tabs. Two keep things on Jobak's server, three keep them only in this browser, and one is a preview.
 
-**Previous:** [17. Feedback and support](17-feedback-and-support.md) · [All flows](README.md)
+**Previous:** [17. Feedback and support](17-feedback-and-support.md) · **Next:** [19. AI assistants](19-ai-assistants.md) · [All flows](README.md)
 
 ---
 

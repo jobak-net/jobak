@@ -1,6 +1,6 @@
 import "server-only";
 
-import { GetCurrentUserUseCase, SyncUserUseCase } from "./application/use-cases";
+import { GetCurrentUserUseCase, ResolveUserUseCase, SyncUserUseCase } from "./application/use-cases";
 import type { IdentityProvider } from "./domain/ports/identity-provider.port";
 import {
   getClerkKeys,
@@ -44,7 +44,7 @@ import { PgUserRepository } from "./infrastructure/repositories/user.repository"
  * cache outlives hot reloads, so a dev server running since before a use case
  * changed would otherwise keep handing out the old object.
  */
-const VERSION = 2;
+const VERSION = 3;
 
 const globalForAuth = globalThis as unknown as {
   authModule?: { authEnabled: boolean; version: number; module: AuthModule };
@@ -52,6 +52,8 @@ const globalForAuth = globalThis as unknown as {
 
 export interface AuthModule {
   getCurrentUser: GetCurrentUserUseCase;
+  /** Our user for a provider id someone already verified (the MCP endpoint's OAuth token). */
+  resolveUser: ResolveUserUseCase;
   /** Applies the identity provider's webhook deliveries to `users`. */
   syncUser: SyncUserUseCase;
   /** Exposed so the DAL can pick how to send a signed-out visitor to sign in. */
@@ -73,13 +75,22 @@ function createIdentityProvider(authEnabled: boolean): IdentityProvider {
 function build(authEnabled: boolean): AuthModule {
   const users = new PgUserRepository();
   const identity = createIdentityProvider(authEnabled);
+  const resolveUser = new ResolveUserUseCase(identity, users);
 
   return {
-    getCurrentUser: new GetCurrentUserUseCase(identity, users),
+    getCurrentUser: new GetCurrentUserUseCase(identity, resolveUser),
+    resolveUser,
     syncUser: new SyncUserUseCase(new ClerkIdentityWebhook(), users),
     identity,
   };
 }
+
+/**
+ * Clerk's keys, read the way the rest of the app reads them (either name of the
+ * publishable key). The MCP endpoint builds its token-verifying Clerk client
+ * from them: Clerk's default would read only `NEXT_PUBLIC_…`, frozen at build.
+ */
+export { getClerkKeys };
 
 export function getAuthModule(): AuthModule {
   // Read on every call: it is a string comparison, and it is what keeps this
