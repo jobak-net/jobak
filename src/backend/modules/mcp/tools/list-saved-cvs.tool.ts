@@ -12,6 +12,7 @@ export const listSavedCvs = defineTool({
     "Use get_saved_cv with an id to read one.",
   input: z.object({}),
   readOnly: true,
+  group: "profile",
   async run(user) {
     const { name, cvs } = await getApplicantModule().get.execute(user.id);
     // Everything but the text, which can be long: get_saved_cv reads one.

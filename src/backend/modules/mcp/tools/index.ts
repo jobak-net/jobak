@@ -6,9 +6,23 @@
  * rule fails on a tool file missing from this list.
  */
 import { bookmarkJob } from "./bookmark-job.tool";
+import { coverLetterSkill } from "./cover-letter-skill.tool";
+import { cvReviewSkill } from "./cv-review-skill.tool";
+import { cvTailorSkill } from "./cv-tailor-skill.tool";
 import { getJobPreferences } from "./get-job-preferences.tool";
 import { getSavedCv } from "./get-saved-cv.tool";
+import { hrEmailSkill } from "./hr-email-skill.tool";
 import { listJobMatches } from "./list-job-matches.tool";
 import { listSavedCvs } from "./list-saved-cvs.tool";
 
-export const JOBAK_TOOLS = [listJobMatches, bookmarkJob, getJobPreferences, listSavedCvs, getSavedCv] as const;
+export const JOBAK_TOOLS = [
+  listJobMatches,
+  bookmarkJob,
+  getJobPreferences,
+  listSavedCvs,
+  getSavedCv,
+  coverLetterSkill,
+  cvReviewSkill,
+  cvTailorSkill,
+  hrEmailSkill,
+] as const;

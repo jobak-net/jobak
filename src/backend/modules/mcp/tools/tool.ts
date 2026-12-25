@@ -1,6 +1,7 @@
 import type { z } from "zod";
 
 import type { PublicUser } from "@/backend/modules/auth/domain/entities/user.entity";
+import type { McpToolGroup } from "@/shared/contracts/ai-assistants";
 
 /**
  * One MCP tool: what the assistant sees (name, title, description, input) and
@@ -21,6 +22,8 @@ export interface JobakTool<S extends z.ZodObject = z.ZodObject> {
   readOnly: boolean;
   /** For a tool that changes data: calling it twice with the same input does no more than once. */
   idempotent?: boolean;
+  /** Where the AI assistants page lists it (`/dashboard/ai-assistants`). */
+  group: McpToolGroup;
   run(user: PublicUser, args: z.output<S>): Promise<unknown>;
 }
 

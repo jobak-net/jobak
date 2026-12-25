@@ -171,7 +171,9 @@ describe("preferences", () => {
   module's own rule**: that's the minimum for a new module.
 - **Outside services** (an AI provider, Clerk, Apify) stay out: no `fetch`
   stubbing. Test the part that doesn't call out, or save state through the
-  repository as `ai-settings.test.ts` does.
+  repository as `ai-settings.test.ts` does. Two stand-ins are the exception,
+  for services Jobak's own code reads: `clerk.ts` (a local server on
+  `CLERK_API_URL`) and `github-skills.ts` (the skills repository's raw files).
 
 Helpers in `tests/support/`:
 
@@ -184,6 +186,7 @@ Helpers in `tests/support/`:
 | `fixtures.ts` | `VALID_PREFERENCES`, `CV_TEXT` |
 | `mcp.ts` | `mcpRequest(handler, method, params, { url?, token? })` → `{ status, result, error }`; `callTool(handler, name, args, { url?, token? })` → `{ refused, text, data }` |
 | `clerk.ts` | `startFakeClerkApi()`: a Clerk Backend API on 127.0.0.1 for `CLERK_API_URL` (serves `/v1/jwks`, records the rest); `signToken()`, `oauthClaims()`, `sessionClaims()` for Clerk-shaped tokens |
+| `github-skills.ts` | `startGitHubSkillsStub({ "cover-letter": { title, latest, content } \| "missing" \| "down" })` → `{ stop() }`: answers the skills repository's raw GitHub URLs in place of `fetch`, every other URL goes through |
 | `stubs/next-cache.ts` | `revalidations()`, `resetRevalidations()`: what the route revalidated |
 | `stubs/next-headers.ts` | `setCookie(name, value)`, `clearCookies()`: the cookies `cookies()` returns |
 

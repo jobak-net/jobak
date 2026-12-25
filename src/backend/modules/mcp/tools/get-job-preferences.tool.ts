@@ -13,6 +13,7 @@ export const getJobPreferences = defineTool({
     "Use it to understand what the user is looking for.",
   input: z.object({}),
   readOnly: true,
+  group: "profile",
   async run(user) {
     const preferences = await getPreferencesModule().get.execute(user.id);
     return preferences ? { preferences } : { preferences: null, note: NO_PREFERENCES_NOTE };

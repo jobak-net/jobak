@@ -1,5 +1,6 @@
 import {
     Bookmark,
+    Bot,
     BriefcaseBusiness,
     FileCheck2,
     Gift,
@@ -56,6 +57,7 @@ export const DASHBOARD_NAV: DashboardNavGroup[] = [
             { href: "/dashboard/cover-letter", label: "Cover letter", icon: PenLine, preview: true },
             { href: "/dashboard/hr-email", label: "Email to HR", icon: Mail, preview: true },
             { href: "/dashboard/interview-prep", label: "Interview practice", icon: MessagesSquare },
+            { href: "/dashboard/ai-assistants", label: "AI assistants", icon: Bot },
         ],
     },
     {

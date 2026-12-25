@@ -40,6 +40,7 @@ export const listJobMatches = defineTool({
     limit: z.number().int().min(1).max(50).default(20).describe("How many jobs to return, 1 to 50."),
   }),
   readOnly: true,
+  group: "jobs",
   async run(user, { limit }) {
     const jobs = await getJobSearchModule().listUserJobs.execute(user.id);
     if (jobs.length === 0 && !(await getPreferencesModule().get.execute(user.id))) {
