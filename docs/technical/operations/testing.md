@@ -182,6 +182,7 @@ Helpers in `tests/support/`:
 | `users.ts` | `createUser(externalId)` → the user's id |
 | `jobs.ts` | `seedJob(…)` → a job row to search, save or list |
 | `fixtures.ts` | `VALID_PREFERENCES`, `CV_TEXT` |
+| `mcp.ts` | `mcpRequest(handler, method, params)` → `{ status, result, error }`; `callTool(handler, name, args)` → `{ refused, text, data }` |
 | `stubs/next-cache.ts` | `revalidations()`, `resetRevalidations()`: what the route revalidated |
 | `stubs/next-headers.ts` | `setCookie(name, value)`, `clearCookies()`: the cookies `cookies()` returns |
 
@@ -208,6 +209,7 @@ fail with the rule, the file and line, and the guide that explains it:
 | `ai-providers` | a provider URL, SDK or `fetch` outside `integrations/ai/infrastructure/providers/`; `decryptSecret` outside its one place | [ai-providers.md](../backend/ai-providers.md) |
 | `data-fetching` | frontend code calls `fetch` outside `clientFetch` / `serverFetch` and the allowed client files | [data-fetching.md](../frontend/data-fetching.md) |
 | `module-shape` | a frontend module has no `index.ts`; a `server.ts` doesn't start with `import "server-only"`; a backend `domain/` imports `infrastructure/` | [architecture.md](../frontend/architecture.md) |
+| `mcp-tools` | an MCP tool file isn't listed in `modules/mcp/tools/index.ts`; a tool's `input` takes a user id; the MCP module imports a file inside another module (type-only imports and `composition` are allowed) | [mcp-server.md](../features/mcp-server.md) |
 | `test-location` | a test file sits outside `tests/`, or is named so the runner never finds it (only `tests/<level>/**/*.test.ts` and `tests/e2e/*.spec.ts` run) | this page |
 
 Import boundaries (the frontend never imports `src/backend`, modules only

@@ -1,0 +1,222 @@
+# MCP server
+
+Jobak can be used from inside an AI assistant: Claude, ChatGPT, Cursor or any
+other app that speaks the [Model Context Protocol](https://modelcontextprotocol.io).
+The member adds Jobak to their assistant once and signs in with their Jobak
+account. After that the assistant can read their job matches, bookmark jobs,
+and read their preferences and saved CVs. For example: "find my best remote
+matches, bookmark the top three, and tailor my main CV to the first one".
+
+It is a second way in to the same features, next to the web app. The endpoint
+lives inside the app at **`/api/mcp`** and deploys with it.
+
+- Spec: [2026-12-24-mcp-server.md](../design-records/specs/2026-12-24-mcp-server.md)
+- Business flow: [19. AI assistants](../../business/19-ai-assistants.md)
+
+## How it works
+
+<!-- diagram: mcp-request -->
+```mermaid
+flowchart LR
+    client["AI assistant<br/>(Claude, Cursor…)"]:::ext
+    route["/api/mcp<br/>src/app/api/mcp/route.ts"]:::be
+    clerk{"Clerk checks the<br/>OAuth token"}:::logic
+    meta["/.well-known/oauth-protected-resource/api/mcp"]:::be
+    run["runTool<br/>caller → rate limit → tool"]:::logic
+    uc["A module's use case<br/>(job-search, preferences, applicant)"]:::be
+    db[("Postgres")]:::db
+
+    client -->|"JSON-RPC over HTTP"| route --> clerk
+    clerk -->|"no token: 401"| client
+    client -.->|"reads, then signs in with Clerk"| meta
+    clerk -->|"valid"| run --> uc --> db
+
+    classDef be fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+    classDef logic fill:#ede9fe,stroke:#7c3aed,color:#4c1d95
+    classDef db fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef ext fill:#ffedd5,stroke:#ea580c,color:#7c2d12
+```
+
+1. **The endpoint** (`src/app/api/mcp/route.ts`) is built with Vercel's
+   [`mcp-handler`](https://github.com/vercel/mcp-handler) on MCP SDK 2.x. It
+   is stateless, needs no Redis, and answers `GET`, `POST` and `DELETE`.
+2. **With auth on**, Clerk's `clerkInstrumentHandler` (`@clerk/mcp-tools/next`)
+   checks the bearer token on every request: its signature, its audience
+   (`MCP_RESOURCE_URL`) and the `profile` scope.
+   - With no valid token, it answers **401** with a pointer to the metadata
+     route. The client reads that route, sends the member to Clerk to sign in,
+     and comes back with a token.
+   - Clerk's default lets the protocol's discovery calls (`initialize`,
+     `tools/list`, `ping`) through without a token, so a client can see which
+     tools exist before signing in. They return only names, descriptions and
+     input schemas, never anyone's data. Every `tools/call` needs a token.
+3. **Every tool call runs through `runTool`** (`src/backend/modules/mcp/lib/run-tool.ts`),
+   the MCP version of `withMiddlewares`:
+   1. **Who is calling.** `resolveCaller` takes the Clerk user id from the
+      verified token, never from the tool's input, and maps it to the Jobak
+      user with the auth module's `resolveUser`.
+      - That is the same lookup a browser session uses, including creating
+        the user's row on first sight.
+      - A token for a user deleted since is refused.
+   2. **The rate limit.** The `mcp` policy allows 120 calls a minute per user,
+      for all tools together.
+   3. **The tool**, which calls a module's use case.
+   4. **Errors.**
+      - A Jobak exception becomes a tool error with the shared message from
+        `src/shared/errors/error-codes.ts`, plus its developer detail.
+      - Anything else is logged as `[mcp] <tool> failed` and answered with the
+        generic "Couldn't do that right now". No message, path or stack
+        reaches the client.
+4. **In local mode** (`AUTH_ENABLED=false`) there is no OAuth. Every call is the
+   local owner, as in the web app, and the metadata route answers 404.
+
+Clerk's MCP usage reporting is turned off (`reporting: false` in
+`src/shared/mcp/mcp-auth.ts`), so tool calls and user ids aren't sent to
+Clerk's analytics. Set it to `true` there if you want them in the Clerk
+dashboard.
+
+## The tools
+
+| Tool | Input | Returns | Changes data |
+|---|---|---|---|
+| `list_job_matches` | `limit` 1–50, default 20 | the best matches first: id, title, company, location, workplace, type, salary, score, link, posted date, bookmark state, match reasons. With no preferences yet: `jobs: []` and a note | no |
+| `bookmark_job` | `jobId`, `bookmarked` | `{ bookmarked }` | yes |
+| `get_job_preferences` | — | the saved preferences, or `null` and a note | no |
+| `list_saved_cvs` | — | the applicant's name and each CV's id, label, source, pages and dates, without the text | no |
+| `get_saved_cv` | `id` | one of the caller's CVs, with its text. Another user's id is "not found" | no |
+
+Each tool is one file in `src/backend/modules/mcp/tools/`, listed in
+`tools/index.ts`.
+
+### Not in this version, and why
+
+- **Cover letter, CV review, CV tailoring and HR email.**
+  - When an assistant calls Jobak, the assistant is already the AI. Calling a
+    second AI on the member's key from inside it is the wrong shape.
+  - The planned form: Jobak returns its writing rules and the member's data,
+    the assistant writes, and Jobak checks the draft.
+  - Until then, the assistant can already read the CV and the job and write
+    itself.
+- **Company research (Steel), job search on other sites (Apify) and interview
+  practice.** Their credentials stay in the member's browser by design.
+- **Changing preferences or saving and deleting CVs.** v1 reads these; the
+  app is where they change.
+
+## Deploy on Vercel
+
+The endpoint is part of the app, so it ships with every normal deploy. There
+is no new project or service, and no Redis.
+
+1. **Set the env var** (Vercel → Project → Settings → Environment Variables):
+
+   | Variable | Environment | Value |
+   |---|---|---|
+   | `MCP_RESOURCE_URL` | Production | `https://jobak.net/api/mcp` |
+
+   It must be exactly the URL clients connect to, because it is the audience
+   every token is checked against.
+   - **Previews:** a token for production is refused on a preview URL. To try
+     MCP sign-in on a preview, give it a stable URL (a branch domain) and set
+     `MCP_RESOURCE_URL` to that URL for the Preview environment.
+2. **Set up Clerk** (next section).
+3. **Redeploy**, so the new variable is read.
+4. **Check it:**
+
+   ```bash
+   # JSON naming the resource and Clerk as its authorization server
+   curl https://jobak.net/.well-known/oauth-protected-resource/api/mcp
+
+   # 401 with a WWW-Authenticate header pointing at the URL above
+   curl -i -X POST https://jobak.net/api/mcp
+   ```
+
+It needs no other new variable: the endpoint verifies tokens with the Clerk keys
+the app already uses (`CLERK_SECRET_KEY`, and `CLERK_PUBLISHABLE_KEY` or
+`NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, read through `getClerkKeys()`), so the
+runtime name works as it does for the rest of the app.
+
+## Set up Clerk
+
+Do this once, on the **production** instance (and the development instance
+if you test sign-in locally over a tunnel):
+
+1. **Register the server.** In the Clerk Dashboard, go to **Agents → MCP
+   servers → Add MCP server**. Enter `https://jobak.net/api/mcp`. Or use the
+   Clerk CLI: `clerk agents mcp configure https://jobak.net/api/mcp`.
+2. **Turn on OAuth settings.** Under **OAuth applications → Settings**:
+   - **Include Audience:** on. It is turned on for the first MCP server, but
+     check it.
+   - **Allow public clients to connect:** on. This lets Claude, Cursor and
+     the others register themselves through Client ID Metadata Documents.
+     Older guides say "enable Dynamic Client Registration"; this setting
+     replaces that step.
+3. **Check it** with `clerk agents mcp check https://jobak.net/api/mcp`.
+
+Nothing changes in the proxy. `clerkMiddleware()` runs on `/api/mcp` like on
+every API route, but nothing there calls `auth.protect()`, so the endpoint's
+own 401 reaches the client.
+
+## Connect a client
+
+The member needs only the URL; each client opens a Clerk sign-in the first
+time.
+
+| Client | How |
+|---|---|
+| **Claude.ai / Claude Desktop** | Settings → Connectors → **Add custom connector** → URL `https://jobak.net/api/mcp` → **Connect**, then sign in to Jobak |
+| **Claude Code** | `claude mcp add --transport http jobak https://jobak.net/api/mcp`, then run `/mcp` in a session to sign in |
+| **Cursor** | `.cursor/mcp.json`: `{ "mcpServers": { "jobak": { "url": "https://jobak.net/api/mcp" } } }`, then sign in when Cursor asks |
+| **A client that only runs local (stdio) servers** | `npx -y mcp-remote https://jobak.net/api/mcp` as its command |
+
+A connected member can then ask things like:
+
+- "What are my top 10 Jobak matches?"
+- "Bookmark the remote ones."
+- "Read my main CV and tell me how well I fit the first job."
+
+## Local mode
+
+```bash
+AUTH_ENABLED=false pnpm dev
+# endpoint: http://localhost:3000/api/mcp, no sign-in
+claude mcp add --transport http jobak-local http://localhost:3000/api/mcp
+```
+
+Every call is the local owner. **Don't expose a local-mode instance to the
+internet:** like its dashboard, its MCP endpoint would be open to anyone.
+
+To try Clerk mode locally:
+- set `AUTH_ENABLED=true` and `MCP_RESOURCE_URL=http://localhost:3000/api/mcp`
+  with your development Clerk keys;
+- register that URL on the development instance.
+
+Hosted clients such as Claude.ai can't reach `localhost`, so use Claude Code or
+MCP Inspector, or a tunnel with its URL as `MCP_RESOURCE_URL`.
+
+## Adding a tool
+
+1. Write `src/backend/modules/mcp/tools/<name>.tool.ts` with `defineTool({ name, title, description, input, readOnly, run })`.
+   - `input` is a `z.object(…)` and never includes a user id.
+   - `run(user, args)` calls a module's use case through its entry
+     (`@/backend/modules/<name>`).
+2. Add it to `JOBAK_TOOLS` in `tools/index.ts`.
+3. Add integration tests in `tests/integration/mcp/`, using
+   `callTool(handler, name, args)` from `tests/support/mcp.ts`.
+
+The `mcp-tools` architecture rule fails on:
+- a tool file missing from the list;
+- a user id in a tool's input;
+- an import of a file inside another module.
+
+## Files
+
+| File | What it is |
+|---|---|
+| `src/app/api/mcp/route.ts` | the endpoint: local or Clerk handler, chosen per request |
+| `src/app/.well-known/oauth-protected-resource/api/mcp/route.ts` | OAuth metadata (RFC 9728); 404 in local mode |
+| `src/shared/mcp/mcp-auth.ts` | `MCP_RESOURCE_URL`, the `profile` scope, reporting off |
+| `src/backend/modules/mcp/server.ts` | `registerJobakTools(server)` |
+| `src/backend/modules/mcp/lib/caller.ts` | `resolveCaller`: who the call runs as |
+| `src/backend/modules/mcp/lib/run-tool.ts` | `runTool`: caller → rate limit → tool → result or error |
+| `src/backend/modules/mcp/tools/` | one file per tool, and `index.ts`, the list |
+| `src/backend/modules/auth/application/use-cases/resolve-user.use-case.ts` | a Jobak user for a provider id (sessions and tokens) |

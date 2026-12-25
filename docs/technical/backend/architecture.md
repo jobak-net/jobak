@@ -68,7 +68,7 @@ flowchart LR
 | Module | What it owns | Main tables / services |
 |---|---|---|
 | `account` | who the signed-in viewer is and how far they got (`GET /me`) | reads `auth` and `preferences` through ports |
-| `auth` | the identity provider switch (`AUTH_ENABLED`), just-in-time user provisioning, the Clerk webhook | `users`, Clerk |
+| `auth` | the identity provider switch (`AUTH_ENABLED`), just-in-time user provisioning (`resolveUser`, shared with MCP tokens), the Clerk webhook | `users`, Clerk |
 | `preferences` | job preferences, onboarding completion, the shared step rules on the server | `user_preferences` |
 | `job-catalogue` | job fields and the job-title catalogue (search and canonical titles) | `job_fields`, `job_titles` |
 | `job-search` | the user's matched jobs, bookmarks, the onboarding setup steps | `jobs`, `user_job_matches`, `sources`, `regions` |
@@ -78,6 +78,7 @@ flowchart LR
 | `integrations` | the user's AI providers, keys and models; the AI client factory | `user_preferences` (encrypted keys), AI providers |
 | `ai-tools` | cover letter, CV review, CV tailor, HR email; skills; company pages | GitHub (skills), AI providers through `integrations` |
 | `referrals` | referral links and attribution | `referrals`, `users` |
+| `mcp` | the MCP tools AI assistants call at `/api/mcp` ([guide](../features/mcp-server.md)); no data of its own | `job-search`, `preferences`, `applicant` through their entries; `auth.resolveUser` |
 | `feedback` | the public feedback form | `feedback` |
 
 Interview practice, job collection and the Steel reads behind company research have **no backend module**: they run in the user's browser on the user's own accounts ([data flow E5](../system/data-flow.md#e5-browser-only-data-apify-livekit-and-steel)).

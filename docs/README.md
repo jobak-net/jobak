@@ -32,13 +32,13 @@ Open the address it prints, select text in any doc, and pick a colour or **Comme
 docs/
 ├── index.html              the portal: open it in a browser (or run `pnpm docs` to add notes)
 ├── README.md               this file
-├── business/               numbered business flows, 01–18
+├── business/               numbered business flows, 01–19
 ├── technical/
 │   ├── README.md           system context, numbers, feature index, observations
 │   ├── system/             cross-cutting: lifecycle, requests, data, auth, errors, dependencies
 │   ├── backend/            architecture, API, auth, proxy, rate limits, AI providers, call chains, database
 │   ├── frontend/           architecture, data fetching, design system, onboarding
-│   ├── features/           one guide per feature (AI tools, job collection)
+│   ├── features/           one guide per feature (AI tools, job collection, MCP server)
 │   ├── operations/         quick start, scripts, testing, migrations, pre-production checklist
 │   ├── design-records/     specs and plans written before a feature was built
 │   └── archive/            superseded documents, kept for history

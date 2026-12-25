@@ -86,6 +86,15 @@ Error codes and the messages users read live in one place, `src/shared/errors/er
 
 A component with real logic is split into a folder: a `use-<name>.ts` hook for state and actions, a file for pure helpers, and one component per screen region (see `src/frontend/modules/feedback/` or `src/frontend/modules/preferences/`: `components/`, `hooks/use-<name>.ts`, `lib/`).
 
+## MCP server (project rule)
+
+AI assistants (Claude, Cursor…) call Jobak's tools at `/api/mcp` (`src/app/api/mcp/route.ts`, signed in through Clerk's MCP OAuth). Full guide: `docs/technical/features/mcp-server.md`.
+
+- A tool is one file, `src/backend/modules/mcp/tools/<name>.tool.ts` (`defineTool`), listed in `tools/index.ts`, with integration tests in `tests/integration/mcp/`.
+- It calls a module's use case through the module's entry, like a route handler.
+- The user comes from the token, through `runTool`: never a user id in a tool's `input`.
+- The `mcp-tools` architecture test checks all three.
+
 ## Tests (project rule)
 
 Tests live in the root `tests/` folder, never beside the code. Full guide: `docs/technical/operations/testing.md`.
@@ -104,7 +113,7 @@ Tests live in the root `tests/` folder, never beside the code. Full guide: `docs
 
 ## Documentation (project rule)
 
-`docs/` has two halves: `docs/business/` (numbered flows, `01-…` to `18-…`; a new flow takes the next number and a row in `docs/business/README.md`) and `docs/technical/` (`system/`, `backend/`, `frontend/`, `features/`, `operations/`, `design-records/`, `archive/`). `docs/index.html` is the portal over all of it (`pnpm docs` serves it with notes: highlights and comments, stored as an action log in `.visualizer-history/`, never in the `.md` files). Map: `docs/README.md`.
+`docs/` has two halves: `docs/business/` (numbered flows, `01-…` to `19-…`; a new flow takes the next number and a row in `docs/business/README.md`) and `docs/technical/` (`system/`, `backend/`, `frontend/`, `features/`, `operations/`, `design-records/`, `archive/`). `docs/index.html` is the portal over all of it (`pnpm docs` serves it with notes: highlights and comments, stored as an action log in `.visualizer-history/`, never in the `.md` files). Map: `docs/README.md`.
 
 - Design specs and plans go in `docs/technical/design-records/specs/` and `docs/technical/design-records/plans/` (`YYYY-MM-DD-topic.md`), not `docs/superpowers/`.
 - A diagram is a Mermaid block preceded by `<!-- diagram: name -->`.
