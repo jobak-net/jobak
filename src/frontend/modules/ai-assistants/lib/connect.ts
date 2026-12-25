@@ -24,6 +24,16 @@ export function cursorConfig(url: string): string {
   return JSON.stringify({ mcpServers: { jobak: { url } } }, null, 2);
 }
 
+/**
+ * What the connect steps offer to copy. With no address (auth on without
+ * `MCP_RESOURCE_URL`, or local mode before the page knows its origin) there is
+ * nothing to copy: a placeholder in a shell line would break when pasted.
+ */
+export function connectSnippets(address: string | null): { claudeCode: string; cursor: string } | null {
+  if (!address) return null;
+  return { claudeCode: claudeCodeCommand(address), cursor: cursorConfig(address) };
+}
+
 const GROUP_LABELS: Record<McpToolGroup, string> = {
   writing: "Writing with Jobak's methods",
   profile: "Your CVs and preferences",

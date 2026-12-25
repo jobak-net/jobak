@@ -216,4 +216,22 @@ describe("mcp with Clerk", () => {
             assert.match(challenge, /scope="[^"]*\bprofile\b[^"]*"/);
         });
     });
+
+    test("the AI assistants page's data: this server's address and sign-in, or no address when MCP_RESOURCE_URL is missing", async () => {
+        const { aiAssistantsInfo } = await import("@/backend/modules/mcp");
+
+        const configured = aiAssistantsInfo();
+        assert.equal(configured.serverUrl, RESOURCE);
+        assert.equal(configured.signIn, true);
+
+        delete process.env.MCP_RESOURCE_URL;
+        try {
+            const missing = aiAssistantsInfo();
+            assert.equal(missing.serverUrl, null);
+            assert.equal(missing.signIn, true);
+            assert.ok(missing.tools.length > 0);
+        } finally {
+            process.env.MCP_RESOURCE_URL = RESOURCE;
+        }
+    });
 });

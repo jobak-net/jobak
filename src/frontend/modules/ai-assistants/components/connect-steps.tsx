@@ -1,6 +1,6 @@
 import { Card, Section } from "@/frontend/shared/ui";
 
-import { claudeCodeCommand, cursorConfig } from "../lib/connect";
+import { connectSnippets } from "../lib/connect";
 import { CopyBlock } from "./copy-button";
 
 function Client({ name, children }: { name: string; children: React.ReactNode }) {
@@ -12,9 +12,13 @@ function Client({ name, children }: { name: string; children: React.ReactNode })
   );
 }
 
+function NoAddressYet() {
+  return <p className="text-fg-tertiary">Shown here once the address is available.</p>;
+}
+
 /** Steps for each assistant, with the real address in every command. */
 export function ConnectSteps({ address, signIn }: { address: string | null; signIn: boolean }) {
-  const url = address ?? "<the address above>";
+  const snippets = connectSnippets(address);
   return (
     <Section title="Connect your assistant">
       <div className="grid gap-3">
@@ -33,7 +37,7 @@ export function ConnectSteps({ address, signIn }: { address: string | null; sign
         </Client>
         <Client name="Claude Code">
           <p>Run this in a terminal:</p>
-          <CopyBlock text={claudeCodeCommand(url)} label="the Claude Code command" />
+          {snippets ? <CopyBlock text={snippets.claudeCode} label="the Claude Code command" /> : <NoAddressYet />}
           <p>
             {signIn ? (
               <>
@@ -51,7 +55,11 @@ export function ConnectSteps({ address, signIn }: { address: string | null; sign
           <p>
             Add this to <code className="font-mono">~/.cursor/mcp.json</code>:
           </p>
-          <CopyBlock text={cursorConfig(url)} label="the Cursor configuration" multiline />
+          {snippets ? (
+            <CopyBlock text={snippets.cursor} label="the Cursor configuration" multiline />
+          ) : (
+            <NoAddressYet />
+          )}
           <p>
             Then turn it on in Cursor&apos;s MCP settings{signIn ? " and sign in with your Jobak account" : ""}.
           </p>
