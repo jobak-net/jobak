@@ -14,9 +14,14 @@ import type { McpAuthOptions } from "@clerk/mcp-tools/next";
 /** What a client must be granted: the user's identity, nothing else. */
 export const MCP_REQUIRED_SCOPES = ["profile"] as const;
 
+/** `MCP_RESOURCE_URL`, trimmed, or `null` when it's unset or blank (the AI assistants page shows "not set up"). */
+export function findMcpResourceUrl(): string | null {
+  return process.env.MCP_RESOURCE_URL?.trim() || null;
+}
+
 /** The endpoint's public URL, e.g. `https://jobak.net/api/mcp`: the audience every token must name. */
 export function getMcpResourceUrl(): string {
-  const url = process.env.MCP_RESOURCE_URL?.trim();
+  const url = findMcpResourceUrl();
   if (!url) {
     throw new Error(
       "MCP_RESOURCE_URL is not set. Set it to the MCP endpoint's public URL " +

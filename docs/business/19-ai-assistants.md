@@ -1,6 +1,6 @@
 # 19. AI assistants
 
-A member can use Jobak from inside the AI assistant they already work in, such as Claude, ChatGPT or Cursor. They add Jobak once and sign in with their Jobak account. After that the assistant can read their job matches, bookmark jobs, and read their preferences and saved CVs, then do the rest of the work in the conversation.
+A member can use Jobak from inside the AI assistant they already work in, such as Claude, ChatGPT or Cursor. The **AI assistants** page in the dashboard shows them how: the address, the steps for each assistant, and what the assistant will be able to do. They add Jobak once and sign in with their Jobak account. After that they ask for a cover letter, a CV review, a tailored CV or an email to HR, and the assistant writes it in the conversation, following Jobak's own method with their saved CV and preferences. It can also read and bookmark their job matches.
 
 **Previous:** [18. Settings and account](18-settings-and-account.md) · [All flows](README.md)
 
@@ -11,16 +11,18 @@ A member can use Jobak from inside the AI assistant they already work in, such a
 <!-- diagram: business-ai-assistants -->
 ```mermaid
 flowchart TD
-    add["Member adds Jobak to their assistant<br/>with the address jobak.net/api/mcp"]:::fe
+    page["Member opens AI assistants<br/>in the dashboard"]:::fe
+    add["Member adds Jobak to their assistant<br/>with the address from the page"]:::fe
     signin["Jobak sign-in opens once<br/>(the member's own account)"]:::ext
-    ask["Member asks: 'my best remote matches,<br/>bookmark the top three'"]:::fe
-    tools["The assistant calls Jobak's tools,<br/>as that member only"]:::logic
-    data[("Their matches, bookmarks,<br/>preferences, saved CVs")]:::db
-    answer["The assistant answers, compares,<br/>writes in the conversation"]:::fe
-    none["No preferences yet: the assistant<br/>is told to finish onboarding in the app"]:::err
+    ask["Member asks: 'write a cover letter<br/>for this job'"]:::fe
+    method["The assistant takes Jobak's method<br/>for that piece of writing"]:::logic
+    tools["…and the member's saved CV<br/>and preferences, as that member only"]:::logic
+    data[("Their saved CVs, preferences,<br/>matches, bookmarks")]:::db
+    answer["The assistant writes it<br/>in the conversation"]:::fe
+    nocv["No CV saved: the assistant<br/>asks the member for one"]:::err
 
-    add --> signin --> ask --> tools --> data --> answer
-    tools -->|"no preferences"| none
+    page --> add --> signin --> ask --> method --> tools --> data --> answer
+    tools -->|"no CV saved"| nocv
 
     classDef fe fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
     classDef logic fill:#ede9fe,stroke:#7c3aed,color:#4c1d95
@@ -33,14 +35,17 @@ flowchart TD
 
 | The member asks for | What Jobak gives the assistant |
 |---|---|
+| a cover letter, a CV review, a tailored CV or an email to HR | Jobak's method for that piece of writing, the same one the web app's AI tools follow, and a reminder to use the saved CV instead of asking for an upload |
 | their job matches | the best matches first, up to 50 at a time, with title, company, place, salary, score and link |
 | a bookmark, or to remove one | the bookmark, saved straight away. It shows in **Saved** in the app |
 | what they're looking for | their saved job preferences |
 | their CV | the list of saved CVs, then the text of the one they pick |
 
-With the CV and a job in hand, the assistant can write a cover letter or tailor the CV itself, in the conversation.
+The assistant writes with its own AI, so the member's AI key in Jobak isn't used, and nothing it writes is saved in Jobak.
 
 ## Setting it up
+
+The **AI assistants** page (dashboard sidebar, under AI tools) has the address with a Copy button and ready-to-copy steps for Claude, Claude Code and Cursor. In short:
 
 1. Add Jobak in the assistant:
    - **Claude:** Settings → Connectors → Add custom connector, then paste `https://jobak.net/api/mcp`.
@@ -54,7 +59,7 @@ Engineers will find the exact steps for each assistant in the [MCP server guide]
 
 - **Onboarding and preferences:** set them in the app first. The assistant can read them but not change them.
 - **Uploading, saving and deleting CVs.**
-- **Jobak's own writing tools** (cover letter, CV review, CV tailoring, email to HR), which run on the member's AI key.
+- **Running Jobak's writing tools on the member's AI key.** From an assistant, the assistant writes with Jobak's method instead.
 - **Company research, finding jobs elsewhere and interview practice.** Their keys stay in the member's browser.
 
 ## Rules
@@ -62,8 +67,8 @@ Engineers will find the exact steps for each assistant in the [MCP server guide]
 - **Only the member's own data.** Every request runs as the signed-in member, and nothing in a request can name someone else.
 - **A limit of 120 requests a minute.** It stops a runaway assistant, not a person.
 - **When something fails**, the assistant gets the same short messages the app shows, never technical details.
-- **Self-hosted copies** (`AUTH_ENABLED=false`) need no sign-in: every request is the owner. Keep such a copy off the open internet.
+- **Self-hosted copies** (`AUTH_ENABLED=false`) need no sign-in: every request is the owner. Keep such a copy off the open internet. Claude's web and desktop connectors can't reach a copy on the owner's own machine; the page says so and points to Claude Code or Cursor.
 
 ---
 
-**For engineers:** [MCP server guide](../technical/features/mcp-server.md) · [design spec](../technical/design-records/specs/2026-12-24-mcp-server.md)
+**For engineers:** [MCP server guide](../technical/features/mcp-server.md) · [design spec](../technical/design-records/specs/2026-12-24-mcp-server.md) · [skill tools and guide page](../technical/design-records/specs/2026-12-25-mcp-skills-and-guide.md)

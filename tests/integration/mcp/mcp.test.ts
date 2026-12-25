@@ -25,16 +25,30 @@ const preferences = () => call(savePreferences, { method: "PUT", path: "/api/v1/
 describe("mcp", () => {
     useTestDatabase();
 
-    test("tools/list names the five tools, and none takes a user id", async () => {
+    test("tools/list names the nine tools, and none takes a user id", async () => {
         const { status, result } = await mcpRequest(mcp, "tools/list");
         assert.equal(status, 200);
         const tools = result.tools as Array<{ name: string; inputSchema: { properties?: Record<string, unknown> } }>;
         assert.deepEqual(tools.map((t) => t.name).sort(), [
-            "bookmark_job", "get_job_preferences", "get_saved_cv", "list_job_matches", "list_saved_cvs",
+            "bookmark_job", "cover_letter_skill", "cv_review_skill", "cv_tailor_skill", "get_job_preferences",
+            "get_saved_cv", "hr_email_skill", "list_job_matches", "list_saved_cvs",
         ]);
         for (const tool of tools) {
             const keys = Object.keys(tool.inputSchema.properties ?? {});
             assert.ok(!keys.some((k) => /^(userId|user_id|externalId)$/.test(k)), `${tool.name} takes a user id`);
+        }
+    });
+
+    test("the skill tools take no input and change nothing", async () => {
+        const { result } = await mcpRequest(mcp, "tools/list");
+        const byName = new Map(
+            (result.tools as Array<{ name: string; inputSchema: { properties?: object }; annotations: object }>).map((t) => [t.name, t]),
+        );
+        for (const name of ["cover_letter_skill", "cv_review_skill", "cv_tailor_skill", "hr_email_skill"]) {
+            const tool = byName.get(name);
+            assert.ok(tool, name);
+            assert.deepEqual(Object.keys(tool.inputSchema.properties ?? {}), [], name);
+            assert.deepEqual(tool.annotations, { readOnlyHint: true }, name);
         }
     });
 

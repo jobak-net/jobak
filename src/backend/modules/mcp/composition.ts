@@ -3,8 +3,13 @@ import { createClerkClient } from "@clerk/nextjs/server";
 import { getAuthModule, getClerkKeys } from "@/backend/modules/auth/composition";
 import { enforceRateLimit } from "@/backend/shared/rate-limit";
 import { isAuthEnabled } from "@/shared/auth";
+import type { AiAssistantsInfo } from "@/shared/contracts/ai-assistants";
+import { findMcpResourceUrl } from "@/shared/mcp/mcp-auth";
 
+import { buildAssistantsInfo } from "./lib/assistants-info";
 import type { RunDeps } from "./lib/run-tool";
+import { JOBAK_TOOLS } from "./tools";
+import type { JobakTool } from "./tools/tool";
 
 /** What a tool call needs in the running app: the auth module, the auth switch and the rate limiter. */
 export function defaultRunDeps(): RunDeps {
@@ -35,4 +40,13 @@ export function mcpClerkClient(): ReturnType<typeof createClerkClient> {
   const apiUrl = process.env.CLERK_API_URL?.trim();
   clerk ??= createClerkClient({ ...getClerkKeys(), ...(apiUrl ? { apiUrl } : {}) });
   return clerk;
+}
+
+/** `GET /api/v1/ai-assistants`: the AI assistants page's data, for this server's auth mode. */
+export function aiAssistantsInfo(): AiAssistantsInfo {
+  return buildAssistantsInfo({
+    authEnabled: isAuthEnabled(),
+    resourceUrl: findMcpResourceUrl(),
+    tools: JOBAK_TOOLS as readonly JobakTool[],
+  });
 }

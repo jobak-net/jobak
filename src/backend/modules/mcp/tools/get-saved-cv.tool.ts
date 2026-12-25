@@ -15,6 +15,7 @@ export const getSavedCv = defineTool({
     id: z.uuid().describe("The CV's id, from list_saved_cvs."),
   }),
   readOnly: true,
+  group: "profile",
   async run(user, { id }) {
     // Only the caller's own CVs are looked in: another user's id is simply not there.
     const cv = (await getApplicantModule().get.execute(user.id)).cvs.find((saved) => saved.id === id);

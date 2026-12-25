@@ -3,14 +3,19 @@
 Jobak can be used from inside an AI assistant: Claude, ChatGPT, Cursor or any
 other app that speaks the [Model Context Protocol](https://modelcontextprotocol.io).
 The member adds Jobak to their assistant once and signs in with their Jobak
-account. After that the assistant can read their job matches, bookmark jobs,
-and read their preferences and saved CVs. For example: "find my best remote
-matches, bookmark the top three, and tailor my main CV to the first one".
+account. After that the assistant can read their preferences and saved CVs,
+follow Jobak's own methods for a cover letter, a CV review, CV tailoring or an
+email to HR, and read and bookmark their job matches. For example: "review my
+saved CV" or "write a cover letter for this job: …".
+
+Members find how to connect on the **AI assistants** page of the dashboard
+(`/dashboard/ai-assistants`, see [The guide page](#the-guide-page)).
 
 It is a second way in to the same features, next to the web app. The endpoint
 lives inside the app at **`/api/mcp`** and deploys with it.
 
-- Spec: [2026-12-24-mcp-server.md](../design-records/specs/2026-12-24-mcp-server.md)
+- Spec: [2026-12-24-mcp-server.md](../design-records/specs/2026-12-24-mcp-server.md);
+  skill tools and the guide page: [2026-12-25-mcp-skills-and-guide.md](../design-records/specs/2026-12-25-mcp-skills-and-guide.md)
 - Business flow: [19. AI assistants](../../business/19-ai-assistants.md)
 
 ## How it works
@@ -23,7 +28,7 @@ flowchart LR
     clerk{"Clerk checks the<br/>OAuth token"}:::logic
     meta["/.well-known/oauth-protected-resource/api/mcp"]:::be
     run["runTool<br/>caller → rate limit → tool"]:::logic
-    uc["A module's use case<br/>(job-search, preferences, applicant)"]:::be
+    uc["A module's use case<br/>(job-search, preferences, applicant, ai-tools skills)"]:::be
     db[("Postgres")]:::db
 
     client -->|"JSON-RPC over HTTP"| route --> clerk
@@ -89,19 +94,47 @@ Clerk's MCP reporting is on, as Clerk sets it up by default:
 | `get_job_preferences` | — | the saved preferences, or `null` and a note | no |
 | `list_saved_cvs` | — | the applicant's name and each CV's id, label, source, pages and dates, without the text | no |
 | `get_saved_cv` | `id` | one of the caller's CVs, with its text. Another user's id is "not found" | no |
+| `cover_letter_skill` | — | Jobak's cover-letter method (skill `cover-letter`) | no |
+| `cv_review_skill` | — | Jobak's CV-review method (skill `cv-review`) | no |
+| `cv_tailor_skill` | — | Jobak's CV-tailoring method (skill `cv-tailor`) | no |
+| `hr_email_skill` | — | Jobak's method for an email to HR (skill `email-hr`) | no |
 
 Each tool is one file in `src/backend/modules/mcp/tools/`, listed in
-`tools/index.ts`.
+`tools/index.ts`. Each also has a `group` (`writing`, `profile` or `jobs`),
+which the guide page uses to sort the list.
+
+### The skill tools
+
+The four writing tools hand the assistant Jobak's method instead of calling a
+second AI: the assistant is already the AI, so it writes, with the member's
+data from the other tools.
+
+- **Where the methods come from:** the skills repository
+  [`jobak-net/career-agent-skills`](https://github.com/jobak-net/career-agent-skills),
+  read through the ai-tools module (`getAiToolsModule().skills`), the same
+  source as the web app's AI tools. Each call takes the skill's latest
+  version. Manifests are cached for 5 minutes and content for good, and reads
+  go through the `skills-github` rate limit.
+- **What a call returns:** `{ skill, title, version, jobak, instructions }`.
+  - `instructions` is the skill's `SKILL.md`.
+  - `jobak` is one fixed note (`SKILL_TOOL_NOTE` in `tools/skill-tool.ts`):
+    take the CV from `list_saved_cvs` and `get_saved_cv` instead of asking for
+    an upload, take the target roles from `get_job_preferences`, use the
+    applicant name from `list_saved_cvs`, and write the result in the
+    conversation, because Jobak doesn't save it.
+- **No input**, so nothing in a call can change which method or whose data.
+- **When GitHub fails:** a missing skill is "not found"; GitHub down is the
+  shared "service unavailable" message. Neither shows the repository's URL.
+
+They share one builder, `defineSkillTool({ name, skill, title, description })`
+in `tools/skill-tool.ts`; a tool file is a single call to it.
 
 ### Not in this version, and why
 
-- **Cover letter, CV review, CV tailoring and HR email.**
-  - When an assistant calls Jobak, the assistant is already the AI. Calling a
-    second AI on the member's key from inside it is the wrong shape.
-  - The planned form: Jobak returns its writing rules and the member's data,
-    the assistant writes, and Jobak checks the draft.
-  - Until then, the assistant can already read the CV and the job and write
-    itself.
+- **Running Jobak's own AI on the member's key** (the web app's cover letter,
+  CV review, CV tailoring and HR email endpoints). The assistant is already
+  the AI; the skill tools give it the method instead. Checking the
+  assistant's draft afterwards is a possible later step.
 - **Company research (Steel), job search on other sites (Apify) and interview
   practice.** Their credentials stay in the member's browser by design.
 - **Changing preferences or saving and deleting CVs.** v1 reads these; the
@@ -181,10 +214,40 @@ Nothing changes in the proxy. `clerkMiddleware()` runs on `/api/mcp` like on
 every API route, but nothing there calls `auth.protect()`, so the endpoint's
 own 401 reaches the client.
 
+## The guide page
+
+`/dashboard/ai-assistants` ("AI assistants" in the sidebar, under AI tools) is
+the member's guide. It shows:
+
+- **How it works**, in two steps: add Jobak, then ask.
+- **The address**, with a Copy button.
+  - With auth on, it is `MCP_RESOURCE_URL`: the one address tokens are issued
+    for. When that variable is missing, the page says so instead of showing a
+    wrong address.
+  - In local mode, it is the browser's own origin plus `/api/mcp`, so a
+    self-hosted copy shows its real address.
+- **Steps for each assistant**: Claude (web and desktop), Claude Code and
+  Cursor, each with a ready-to-copy command or configuration, and a line for
+  other assistants. In local mode, the Claude web and desktop step says why it
+  can't work: their connectors run on Anthropic's servers and can't reach the
+  member's machine.
+- **The tools**, grouped (writing, CVs and preferences, jobs), with
+  `bookmark_job` marked "Can change your data". With auth on, it also names
+  Clerk's `submit_feedback`.
+- **Good to know**: own data only, what stays in the web app, how to
+  disconnect.
+
+The page reads all of this from **`GET /api/v1/ai-assistants`** (signed in),
+which answers `AiAssistantsInfo` from `src/shared/contracts/ai-assistants.ts`:
+`{ serverUrl, signIn, tools }`. `serverUrl` is `null` in local mode, and when
+`MCP_RESOURCE_URL` is missing; `tools` is `JOBAK_TOOLS`'s name, title,
+description, `readOnly` and `group`, so the page never lists a tool the server
+doesn't have.
+
 ## Connect a client
 
 The member needs only the URL; each client opens a Clerk sign-in the first
-time.
+time. The guide page shows the same steps, with the address filled in.
 
 | Client | How |
 |---|---|
@@ -195,9 +258,10 @@ time.
 
 A connected member can then ask things like:
 
-- "What are my top 10 Jobak matches?"
-- "Bookmark the remote ones."
-- "Read my main CV and tell me how well I fit the first job."
+- "Review my saved CV."
+- "Write a cover letter for this job: …"
+- "Tailor my CV to this posting."
+- "Write an email to the recruiter at …"
 
 ## Local mode
 
@@ -220,7 +284,9 @@ MCP Inspector, or a tunnel with its URL as `MCP_RESOURCE_URL`.
 
 ## Adding a tool
 
-1. Write `src/backend/modules/mcp/tools/<name>.tool.ts` with `defineTool({ name, title, description, input, readOnly, run })`.
+1. Write `src/backend/modules/mcp/tools/<name>.tool.ts` with `defineTool({ name, title, description, input, readOnly, group, run })`.
+   For another skill from the skills repository, use `defineSkillTool(…)`
+   instead.
    - `input` is a `z.object(…)` and never includes a user id.
    - `run(user, args)` calls a module's use case through its entry
      (`@/backend/modules/<name>`).
@@ -244,6 +310,15 @@ The `mcp-tools` architecture rule fails on:
 | `src/backend/modules/mcp/lib/caller.ts` | `resolveCaller`: who the call runs as |
 | `src/backend/modules/mcp/lib/run-tool.ts` | `runTool`: caller → rate limit → tool → result or error |
 | `src/backend/modules/mcp/tools/` | one file per tool, and `index.ts`, the list |
+| `src/backend/modules/mcp/tools/skill-tool.ts` | `defineSkillTool`, `readSkill` and `SKILL_TOOL_NOTE`, shared by the four skill tools |
+| `src/backend/modules/mcp/lib/assistants-info.ts` | `buildAssistantsInfo`: what the guide page shows |
+| `src/app/api/v1/(ai-tools)/ai-assistants/route.ts` | `GET /api/v1/ai-assistants` |
+| `src/shared/contracts/ai-assistants.ts` | `AiAssistantsInfo`, `AiAssistantTool`, the tool groups |
+| `src/frontend/modules/ai-assistants/` | the guide page's module: loader, view, components, address and copy helpers |
+| `src/app/(protected)/dashboard/ai-assistants/page.tsx` | the guide page |
 | `src/backend/modules/auth/application/use-cases/resolve-user.use-case.ts` | a Jobak user for a provider id (sessions and tokens) |
 | `tests/integration/mcp/clerk-mode.test.ts` | auth on: discovery, a signed-in call, repeated and concurrent calls, reporting, and every refused token (missing, expired, wrong or missing audience, another instance's key, a session token, no `profile`) |
+| `tests/integration/mcp/skills*.test.ts` | the skill tools: a returned method, a missing skill, GitHub down |
+| `tests/integration/mcp/ai-assistants.test.ts` | `GET /api/v1/ai-assistants` |
+| `tests/support/github-skills.ts` | a stand-in for the skills repository's raw files on GitHub |
 | `tests/support/clerk.ts` | a fake Clerk Backend API on 127.0.0.1 (signing keys, recorded reports) and a token signer; Clerk's own code checks the tokens |

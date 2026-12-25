@@ -14,6 +14,7 @@ export const bookmarkJob = defineTool({
     bookmarked: z.boolean().describe("true to bookmark the job, false to remove the bookmark."),
   }),
   readOnly: false,
+  group: "jobs",
   idempotent: true,
   run: (user, { jobId, bookmarked }) => getJobSearchModule().setBookmark.execute(user.id, jobId, bookmarked),
 });

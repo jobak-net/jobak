@@ -18,6 +18,7 @@ function tool(run: (user: PublicUser) => Promise<unknown>) {
         description: "A tool for tests.",
         input: z.object({}),
         readOnly: true,
+        group: "profile",
         run: (user) => run(user),
     });
 }
