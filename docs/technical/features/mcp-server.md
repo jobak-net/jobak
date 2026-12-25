@@ -8,8 +8,8 @@ follow Jobak's own methods for a cover letter, a CV review, CV tailoring or an
 email to HR, and read and bookmark their job matches. For example: "review my
 saved CV" or "write a cover letter for this job: …".
 
-Members find how to connect on the **AI assistants** page of the dashboard
-(`/dashboard/ai-assistants`, see [The guide page](#the-guide-page)).
+Members find how to connect on the **MCP** page of the dashboard
+(`/dashboard/mcp`, see [The guide page](#the-guide-page)).
 
 It is a second way in to the same features, next to the web app. The endpoint
 lives inside the app at **`/api/mcp`** and deploys with it.
@@ -216,27 +216,35 @@ own 401 reaches the client.
 
 ## The guide page
 
-`/dashboard/ai-assistants` ("AI assistants" in the sidebar, under AI tools) is
-the member's guide. It shows:
+`/dashboard/mcp` ("MCP" in the sidebar, under AI tools) is the member's
+guide. Its code is the `ai-assistants` frontend module. It shows, in order:
 
-- **How it works**, in three steps: add Jobak, sign in, ask (two in local
-  mode, which has no sign-in).
-- **The address**, with a Copy button.
+- **The server address**, on its own under the title, with the page's one
+  accent Copy button.
   - With auth on, it is `MCP_RESOURCE_URL`: the one address tokens are issued
     for. When that variable is missing, the page says so instead of showing a
     wrong address.
   - In local mode, it is the browser's own origin plus `/api/mcp`, so a
     self-hosted copy shows its real address.
-- **Steps for each assistant**: Claude (web and desktop), Claude Code and
-  Cursor, each with a ready-to-copy command or configuration, and a line for
-  other assistants. With no address yet, the commands aren't offered, so
+- **Steps for each assistant**, as tabs: Claude (web and desktop), Claude
+  Code, Cursor and Other, each with numbered steps and a ready-to-copy command
+  or configuration. Claude comes first with sign-in on, Claude Code in local
+  mode. With no address yet, the commands aren't offered, so
   nothing broken can be copied. In local mode, the Claude web and desktop step says why it
   can't work: their connectors run on Anthropic's servers and can't reach the
   member's machine.
-- **The tools**, grouped (writing, CVs and preferences, jobs), with
+- **An example exchange**, beside the steps: the member picks a request
+  (review my CV, cover letter, tailor my CV, email a recruiter) and sees the
+  Jobak tools an assistant calls for it, in order, then the gist of its
+  answer. The requests and their calls are `EXAMPLE_REQUESTS` in
+  `lib/examples.ts`; the titles shown are the server's own, and a call to a
+  tool the server doesn't offer is left out.
+- **The tools**, in three columns (writing, CVs and preferences, jobs), each
+  with a plain one-line summary from `toolSummary` (the server's descriptions
+  are written for the assistant), its name, and
   `bookmark_job` marked "Can change your data". With auth on, it also names
   Clerk's `submit_feedback`.
-- **Good to know**: own data only, what stays in the web app, how to
+- **Three facts**: own data only, what stays in the web app, how to
   disconnect.
 
 The page reads all of this from **`GET /api/v1/ai-assistants`** (signed in),
@@ -316,8 +324,8 @@ The `mcp-tools` architecture rule fails on:
 | `src/backend/modules/mcp/lib/assistants-info.ts` | `buildAssistantsInfo`: what the guide page shows |
 | `src/app/api/v1/(ai-tools)/ai-assistants/route.ts` | `GET /api/v1/ai-assistants` |
 | `src/shared/contracts/ai-assistants.ts` | `AiAssistantsInfo`, `AiAssistantTool`, the tool groups |
-| `src/frontend/modules/ai-assistants/` | the guide page's module: loader, view, components, address and copy helpers |
-| `src/app/(protected)/dashboard/ai-assistants/page.tsx` | the guide page |
+| `src/frontend/modules/ai-assistants/` | the MCP page's module: loader, view, components, address, copy and example helpers |
+| `src/app/(protected)/dashboard/mcp/page.tsx` | the guide page, `/dashboard/mcp` |
 | `src/backend/modules/auth/application/use-cases/resolve-user.use-case.ts` | a Jobak user for a provider id (sessions and tokens) |
 | `tests/integration/mcp/clerk-mode.test.ts` | auth on: discovery, a signed-in call, repeated and concurrent calls, reporting, and every refused token (missing, expired, wrong or missing audience, another instance's key, a session token, no `profile`) |
 | `tests/integration/mcp/skills*.test.ts` | the skill tools: a returned method, a missing skill, GitHub down |

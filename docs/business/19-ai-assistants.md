@@ -1,6 +1,6 @@
 # 19. AI assistants
 
-A member can use Jobak from inside the AI assistant they already work in, such as Claude, ChatGPT or Cursor. The **AI assistants** page in the dashboard shows them how: the address, the steps for each assistant, and what the assistant will be able to do. They add Jobak once and sign in with their Jobak account. After that they ask for a cover letter, a CV review, a tailored CV or an email to HR, and the assistant writes it in the conversation, following Jobak's own method with their saved CV and preferences. It can also read and bookmark their job matches.
+A member can use Jobak from inside the AI assistant they already work in, such as Claude, ChatGPT or Cursor. The **MCP** page in the dashboard shows them how: the address, the steps for each assistant, an example of what the assistant does with Jobak, and what it can use. They add Jobak once and sign in with their Jobak account. After that they ask for a cover letter, a CV review, a tailored CV or an email to HR, and the assistant writes it in the conversation, following Jobak's own method with their saved CV and preferences. It can also read and bookmark their job matches.
 
 **Previous:** [18. Settings and account](18-settings-and-account.md) · [All flows](README.md)
 
@@ -11,7 +11,7 @@ A member can use Jobak from inside the AI assistant they already work in, such a
 <!-- diagram: business-ai-assistants -->
 ```mermaid
 flowchart TD
-    page["Member opens AI assistants<br/>in the dashboard"]:::fe
+    page["Member opens MCP<br/>in the dashboard"]:::fe
     add["Member adds Jobak to their assistant<br/>with the address from the page"]:::fe
     signin["Jobak sign-in opens once<br/>(the member's own account)"]:::ext
     ask["Member asks: 'write a cover letter<br/>for this job'"]:::fe
@@ -45,7 +45,7 @@ The assistant writes with its own AI, so the member's AI key in Jobak isn't used
 
 ## Setting it up
 
-The **AI assistants** page (dashboard sidebar, under AI tools) has the address with a Copy button and ready-to-copy steps for Claude, Claude Code and Cursor. In short:
+The **MCP** page (dashboard sidebar, under AI tools) has the address with a Copy button and ready-to-copy steps for Claude, Claude Code and Cursor. In short:
 
 1. Add Jobak in the assistant:
    - **Claude:** Settings → Connectors → Add custom connector, then paste `https://jobak.net/api/mcp`.
