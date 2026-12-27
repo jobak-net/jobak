@@ -46,7 +46,12 @@ export interface Job {
   title: string;
   company: string;
   location: string;
-  type: JobType;
+  /**
+   * The contract (full time, freelance…), or `null` when it isn't known. No
+   * source is collected for it yet, so today it is always `null`; it used to be
+   * "full-time" on every job, which told members something no posting said.
+   */
+  type: JobType | null;
   /** Remote / onsite / hybrid, as collected. */
   workplace: Workplace;
   salary: string;
