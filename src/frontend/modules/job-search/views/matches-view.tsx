@@ -5,6 +5,7 @@ import { PageHeader } from "@/frontend/shared/ui";
 import type { Job } from "@/shared/contracts/jobs";
 
 import { JobList } from "../components/job-list";
+import { RefreshMatches } from "../components/refresh-matches";
 
 /** /dashboard/matches: every job collected for the user, scored and sorted best first. */
 export function MatchesView({ jobs, sample }: { jobs: Job[]; sample: boolean }) {
@@ -13,6 +14,7 @@ export function MatchesView({ jobs, sample }: { jobs: Job[]; sample: boolean }) 
       <PageHeader
         title="Job matches"
         description="Every job collected for your profile, scored 0–100 and sorted best fit first."
+        actions={<RefreshMatches jobs={jobs} sample={sample} />}
       />
       {sample && (
         <PreviewNotice className="mb-6">

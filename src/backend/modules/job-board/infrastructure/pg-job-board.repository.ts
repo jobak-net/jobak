@@ -2,8 +2,10 @@ import "server-only";
 
 import { query, queryOne } from "@/backend/shared/database";
 import type { PublicJob, PublicJobCard } from "@/shared/contracts/job-board";
+import type { FeedJob } from "@/shared/contracts/jobs-feed";
 
-import type { JobBoardFilters, JobBoardRepository } from "../domain/job-board.repository";
+import type { FeedPosition } from "../domain/feed-cursor";
+import type { FeedRecord, JobBoardFilters, JobBoardRepository } from "../domain/job-board.repository";
 import { MENA_COUNTRIES } from "../domain/mena";
 
 /*
@@ -137,4 +139,67 @@ export class PgJobBoardRepository implements JobBoardRepository {
             companyCareers: row.careers_url,
         };
     }
+
+    async feedPage(after: FeedPosition | null, limit: number): Promise<FeedRecord[]> {
+        // updated_at goes out as text with microseconds (see feed-cursor.ts);
+        // the comparison casts the cursor back, so nothing is rounded.
+        const rows = await query<FeedRow>(
+            `SELECT j.id, j.title, j.company, j.location, j.job_type, j.description, j.apply_url, j.salary_text,
+                    j.posted_at_source, j.tech_stack, j.seniority, j.is_relevant, j.is_active, j.external_id,
+                    j.scraped_at,
+                    to_char(j.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS updated_at,
+                    s.name AS source, r.country_code
+               FROM jobs j
+               LEFT JOIN sources s ON s.id = j.source_id
+               LEFT JOIN regions r ON r.id = j.region_id
+              WHERE $1::timestamptz IS NULL OR (j.updated_at, j.id) > ($1::timestamptz, $2::uuid)
+              ORDER BY j.updated_at, j.id
+              LIMIT $3`,
+            [after?.updatedAt ?? null, after?.id ?? null, limit],
+        );
+
+        return rows.map((row) => ({
+            position: { updatedAt: row.updated_at, id: row.id },
+            job: {
+                title: row.title,
+                company: row.company,
+                location: row.location,
+                jobType: row.job_type,
+                description: row.description,
+                applyUrl: row.apply_url,
+                salaryText: row.salary_text,
+                postedAtSource: row.posted_at_source ? new Date(row.posted_at_source).toISOString() : null,
+                techStack: row.tech_stack ?? [],
+                seniority: row.seniority,
+                isRelevant: row.is_relevant ?? true,
+                isActive: row.is_active ?? true,
+                externalId: row.external_id,
+                scrapedAt: row.scraped_at ? new Date(row.scraped_at).toISOString() : null,
+                updatedAt: row.updated_at,
+                source: row.source,
+                countryCode: row.country_code,
+            },
+        }));
+    }
+}
+
+interface FeedRow {
+    id: string;
+    title: string;
+    company: string;
+    location: string | null;
+    job_type: FeedJob["jobType"];
+    description: string | null;
+    apply_url: string;
+    salary_text: string | null;
+    posted_at_source: Date | null;
+    tech_stack: string[] | null;
+    seniority: FeedJob["seniority"];
+    is_relevant: boolean | null;
+    is_active: boolean | null;
+    external_id: string | null;
+    scraped_at: Date | null;
+    updated_at: string;
+    source: string | null;
+    country_code: string | null;
 }

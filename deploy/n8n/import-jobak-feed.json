@@ -1,0 +1,147 @@
+{
+  "name": "Import the jobak.net job pool",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 1
+            }
+          ]
+        }
+      },
+      "id": "a1f0c0de-0001-4000-8000-000000000001",
+      "name": "Every hour",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// The jobak.net instance whose pool this install imports. Not a secret:\n// change it only if you import from another Jobak instance.\nconst JOBAK_FEED_URL = 'https://jobak.net';\nreturn [{ json: { JOBAK_FEED_URL } }];"
+      },
+      "id": "a1f0c0de-0002-4000-8000-000000000002",
+      "name": "Set Config",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT to_char(updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS updated_at, job_id\nFROM get_feed_cursor();",
+        "options": {}
+      },
+      "id": "a1f0c0de-0003-4000-8000-000000000003",
+      "name": "Read cursor",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        440,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "",
+          "name": "Jobak collector (Postgres)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Reads the feed from where the last run stopped, at most MAX_PAGES pages a\n// run (the next run carries on), and hands every job on as one batch. Always\n// one item out, so every run is logged, the quiet ones and the failed ones too.\nconst MAX_PAGES = 10;\nconst base = $('Set Config').first().json.JOBAK_FEED_URL.replace(/\\/+$/, '');\nconst url = base + '/api/v1/jobs/feed';\n\nconst saved = $input.first().json;\nlet since = saved.updated_at && saved.job_id\n  ? Buffer.from(JSON.stringify({ updatedAt: saved.updated_at, id: saved.job_id })).toString('base64url')\n  : null;\n\nconst jobs = [];\nlet pages = 0;\nlet last = null;\nlet error = null;\nwhile (pages < MAX_PAGES) {\n  const qs = { limit: 500 };\n  if (since) qs.since = since;\n  let page;\n  try {\n    page = await this.helpers.httpRequest({ method: 'GET', url, qs, json: true, timeout: 30000 });\n  } catch (e) {\n    // Keep what the earlier pages brought; the run is logged as failed with the status.\n    const status = e.httpCode ?? e.statusCode ?? (e.response && e.response.status) ?? 'no response';\n    error = 'HTTP ' + status + ': ' + String(e.message).slice(0, 200);\n    break;\n  }\n  pages += 1;\n  jobs.push(...page.jobs);\n  if (page.next) { last = page.next; since = page.next; }\n  if (!page.hasMore) break;\n}\n\n// No new page: the cursor stays where it was (null tells the write step).\nconst position = last ? JSON.parse(Buffer.from(last, 'base64url').toString('utf8')) : { updatedAt: null, id: null };\nreturn [{ json: {\n  jobs: JSON.stringify(jobs),\n  cursorUpdatedAt: position.updatedAt,\n  cursorId: position.id,\n  ok: error === null,\n  detail: 'pages=' + pages + (error ? '; ' + error : ''),\n} }];"
+      },
+      "id": "a1f0c0de-0004-4000-8000-000000000004",
+      "name": "Fetch feed pages",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "-- One statement, so the jobs, the cursor and the run log land together or not at all.\nWITH f AS (\n  SELECT DISTINCT ON (\"applyUrl\") *\n  FROM jsonb_to_recordset($1::jsonb) AS x(\n    \"title\" text, \"company\" text, \"location\" text, \"jobType\" text, \"description\" text,\n    \"applyUrl\" text, \"salaryText\" text, \"postedAtSource\" timestamptz, \"techStack\" text[],\n    \"seniority\" text, \"isRelevant\" boolean, \"isActive\" boolean, \"externalId\" text,\n    \"scrapedAt\" timestamptz, \"source\" text, \"countryCode\" text\n  )\n  ORDER BY \"applyUrl\"\n),\nup AS (\n  INSERT INTO jobs (\n    title, company, location, job_type, description, apply_url, salary_text,\n    posted_at_source, tech_stack, seniority, is_relevant, is_active, external_id,\n    scraped_at, source_id, region_id, country_code\n  )\n  SELECT\n    f.\"title\", f.\"company\", f.\"location\", f.\"jobType\", f.\"description\", f.\"applyUrl\", f.\"salaryText\",\n    f.\"postedAtSource\", COALESCE(f.\"techStack\", '{}'), f.\"seniority\", COALESCE(f.\"isRelevant\", true),\n    COALESCE(f.\"isActive\", true), f.\"externalId\", COALESCE(f.\"scrapedAt\", now()),\n    (SELECT s.id FROM sources s WHERE s.name = f.\"source\"),\n    (SELECT r.id FROM regions r WHERE r.country_code = f.\"countryCode\" ORDER BY r.id LIMIT 1),\n    f.\"countryCode\"\n  FROM f\n  ON CONFLICT (apply_url) DO UPDATE SET\n    title = EXCLUDED.title,\n    company = EXCLUDED.company,\n    location = EXCLUDED.location,\n    job_type = EXCLUDED.job_type,\n    description = EXCLUDED.description,\n    salary_text = EXCLUDED.salary_text,\n    posted_at_source = EXCLUDED.posted_at_source,\n    tech_stack = EXCLUDED.tech_stack,\n    seniority = EXCLUDED.seniority,\n    is_relevant = EXCLUDED.is_relevant,\n    is_active = EXCLUDED.is_active,\n    external_id = EXCLUDED.external_id,\n    source_id = EXCLUDED.source_id,\n    region_id = EXCLUDED.region_id,\n    country_code = EXCLUDED.country_code\n  RETURNING (xmax = 0) AS inserted\n),\n-- The cursor moves only when a page came back ($2 is null otherwise).\ncur AS (\n  SELECT set_feed_cursor($2::timestamptz, $3::uuid) WHERE $2::timestamptz IS NOT NULL\n)\nINSERT INTO collection_runs (collector, found, inserted, ok, detail)\nSELECT 'feed',\n       (SELECT count(*) FROM f),\n       (SELECT count(*) FROM up WHERE inserted),\n       $4::boolean,\n       $5::text\n-- A plain CTE runs only when referenced: this reference is what moves the cursor.\nWHERE (SELECT count(*) FROM cur) >= 0;",
+        "options": {
+          "queryReplacement": "={{ [$json.jobs, $json.cursorUpdatedAt, $json.cursorId, $json.ok, $json.detail] }}"
+        }
+      },
+      "id": "a1f0c0de-0005-4000-8000-000000000005",
+      "name": "Save jobs and cursor",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        880,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "",
+          "name": "Jobak collector (Postgres)"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Every hour": {
+      "main": [
+        [
+          {
+            "node": "Set Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Config": {
+      "main": [
+        [
+          {
+            "node": "Read cursor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read cursor": {
+      "main": [
+        [
+          {
+            "node": "Fetch feed pages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch feed pages": {
+      "main": [
+        [
+          {
+            "node": "Save jobs and cursor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "UTC"
+  },
+  "pinData": {},
+  "active": false
+}

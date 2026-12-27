@@ -14,6 +14,7 @@ const SUMMARIES: Record<string, string> = {
   list_saved_cvs: "Your saved CVs, and the name you apply with.",
   get_saved_cv: "The full text of one saved CV.",
   list_job_matches: "Your job matches, best first.",
+  refresh_job_matches: "Scores new jobs against your profile, with your own AI key.",
   bookmark_job: "Saves a job to your bookmarks, or removes it.",
 };
 

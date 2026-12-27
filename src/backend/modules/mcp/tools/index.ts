@@ -14,9 +14,11 @@ import { getSavedCv } from "./get-saved-cv.tool";
 import { hrEmailSkill } from "./hr-email-skill.tool";
 import { listJobMatches } from "./list-job-matches.tool";
 import { listSavedCvs } from "./list-saved-cvs.tool";
+import { refreshJobMatches } from "./refresh-job-matches.tool";
 
 export const JOBAK_TOOLS = [
   listJobMatches,
+  refreshJobMatches,
   bookmarkJob,
   getJobPreferences,
   listSavedCvs,

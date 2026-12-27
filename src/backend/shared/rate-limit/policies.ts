@@ -25,6 +25,9 @@ export const RATE_LIMIT_POLICIES = {
     /** The public job board and its job pages: a page view is one call. */
     "job-board": { limit: 120, windowSeconds: 60, by: "ip" },
 
+    /** The jobs feed self-hosted installs import (up to 500 jobs a page): enough for an hourly import, too few to scrape the pool through us. */
+    "jobs-feed": { limit: 30, windowSeconds: 60, by: "ip" },
+
     /** The public talent directory: a page view is one call. */
     talent: { limit: 60, windowSeconds: 60, by: "ip" },
 
@@ -54,6 +57,9 @@ export const RATE_LIMIT_POLICIES = {
 
     /** An AI assistant's calls to the MCP tools (`/api/mcp`), all tools together. Bounds a runaway agent loop, not a person. */
     mcp: { limit: 120, windowSeconds: 60, by: "user" },
+
+    /** Scoring new matches with the member's own AI key: each call is up to three AI requests (40 candidates, batches of 15). Opening the dashboard runs it once. */
+    "matches.refresh": { limit: 4, windowSeconds: 60, by: "user" },
 
     /* ── Services we call ────────────────────────────────────── */
 
