@@ -1,7 +1,7 @@
 # Local services. Today: the Postgres the integration and e2e tests run
 # against (`pnpm db:test:up` / `pnpm db:test:down`). Its data lives in memory
-# and is gone when the container stops. The app's own services come with the
-# self-hosting round.
+# and is gone when the container stops. Self-hosting the app itself (Postgres,
+# migrations, the app) is deploy/docker/compose.yaml.
 services:
   postgres-test:
     image: postgres:17

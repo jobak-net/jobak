@@ -1,6 +1,13 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  /*
+   * The Docker image (Dockerfile) builds a standalone server: `.next/standalone`
+   * holds server.js and only the node_modules it traces, so the image needs no
+   * `pnpm install`. Only there: Vercel and local builds keep the default, and
+   * on Windows standalone output can need symlink rights.
+   */
+  output: process.env.NEXT_OUTPUT === "standalone" ? "standalone" : undefined,
   async headers() {
     return [
       {

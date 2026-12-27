@@ -1,0 +1,24 @@
+# The image's build context, as an allowlist: everything is left out, then
+# only what `pnpm install`, `next build` and the migrator need comes back.
+# A file nobody listed (a local cert, a .env backup, notes) can't slip into an
+# image this way. See deploy/docker/README.md.
+*
+
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!next.config.ts
+!next-env.d.ts
+!tsconfig.json
+!postcss.config.mjs
+!src
+!public
+!scripts
+!db
+
+# Never an env file, wherever one sits inside the folders above: settings reach
+# the build as --build-arg and the container as environment variables.
+.env
+.env.*
+**/.env
+**/.env.*
