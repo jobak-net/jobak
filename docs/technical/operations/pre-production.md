@@ -70,7 +70,6 @@ Each item says who can close it:
 - [ ] **code: add a `sitemap.ts`** and name it in `src/app/robots.ts` (production only).
 - [ ] **code: `twitter.creator` is `@jobak`** (`src/frontend/shared/config/metadata.ts`). Confirm the handle exists, or drop it.
 - [ ] **code: alert on `collection_runs`.** A run with `ok = false`, or a source whose `found` drops to zero, is how a broken collector shows; nothing watches for it yet.
-- [ ] **code, awaiting the owner's go-ahead:** rename Clerk's `appearance.layout` to `options` (`clerk-appearance.ts`), and redirect `/dashboard/ai-assistants` to `/dashboard/mcp`.
 - [ ] **code: three minor findings** from the job pipeline review:
       - a batch whose AI reply never parses stays a candidate, so it can be scored again;
       - a member without a key sends one refresh (409) per dashboard visit;

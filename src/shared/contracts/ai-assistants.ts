@@ -1,6 +1,6 @@
 /**
- * The contract of `/api/v1/ai-assistants`: what the AI assistants page
- * (`/dashboard/ai-assistants`) shows about Jobak's MCP server. Imports only
+ * The contract of `/api/v1/ai-assistants`: what the MCP page
+ * (`/dashboard/mcp`) shows about Jobak's MCP server. Imports only
  * other shared files (see `src/shared/README.md`).
  * Guide: docs/technical/features/mcp-server.md.
  *

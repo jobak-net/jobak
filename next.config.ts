@@ -8,6 +8,17 @@ const nextConfig: NextConfig = {
    * on Windows standalone output can need symlink rights.
    */
   output: process.env.NEXT_OUTPUT === "standalone" ? "standalone" : undefined,
+  /*
+   * Pages that moved. Permanent (308): browsers and search engines remember
+   * the new address. Checked before routing and sign-in, so an old link lands
+   * on the new page directly.
+   */
+  async redirects() {
+    return [
+      // Renamed "MCP" on 2026-12-25 (the page explains Jobak's MCP server).
+      { source: "/dashboard/ai-assistants", destination: "/dashboard/mcp", permanent: true },
+    ];
+  },
   async headers() {
     return [
       {
