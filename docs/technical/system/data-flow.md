@@ -119,7 +119,7 @@ flowchart LR
     put["PUT /api/v1/ai-settings/key<br/>zod aiKeySchema (provider + key shape)<br/>rate limit 10/min"]:::infra
     verify["client.verifyKey() → provider's model list<br/>(costs the user nothing)"]:::ext
     enc["encryptSecret — AES-256-GCM, 12-byte IV<br/>'iv-hex:ciphertext-hex'<br/><i>src/backend/shared/crypto/secret-box.ts</i>"]:::infra
-    col[("user_preferences.ai_keys_encrypted JSONB { provider: … }<br/>+ groq_api_key_encrypted (legacy, kept in step)<br/>ai_providers (order = preference), ai_models")]:::db
+    col[("user_preferences.ai_keys_encrypted JSONB { provider: … }<br/>ai_providers (order = preference), ai_models")]:::db
     resp["AiSettingsResponse { connected, preferred, models, defaults }<br/><b>never the key</b>"]:::fe
     use["CreateAiClientForUserUseCase<br/>findKey → decryptSecret (the only call site)"]:::logic
     prov(["Provider API (Authorization / x-api-key header)"]):::ext

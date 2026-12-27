@@ -17,6 +17,7 @@ flowchart TD
     limit{"Too many?<br/>3 a minute per person ·<br/>5 a minute site-wide"}:::logic
     slow["Asked to wait a moment"]:::err
     keep[("Feedback stored,<br/>linked to the member if signed in")]:::db
+    ping["The team's Telegram chat<br/>gets a copy"]:::fe
     thanks["Thank you"]:::fe
 
     form --> bot
@@ -24,6 +25,7 @@ flowchart TD
     bot -->|"no"| limit
     limit -->|"yes"| slow
     limit -->|"no"| keep --> thanks
+    keep -.-> ping
 
     classDef fe fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
     classDef logic fill:#ede9fe,stroke:#7c3aed,color:#4c1d95
@@ -42,6 +44,7 @@ flowchart TD
 - **Open to everyone.** A signed-in member's feedback is linked to them, and a visitor's isn't.
 - **Bots get a quiet "received".** A filled hidden field, or a form sent within three seconds of opening, is thrown away without telling the sender.
 - **Two flood guards:** three a minute per person in the app, and five a minute across everyone in the database itself.
+- **The team hears about it straight away.** Each stored submission is sent to the team's Telegram chat (the same bot as the job collection alert): its category, page, message and reply address, never the member's account. If that fails, the feedback is still stored and the sender still sees "Thank you". An install without a Telegram bot just stores it.
 - **Feedback outlives the account.** If a member deletes their account, their feedback stays, unlinked from them.
 
 ## Support ("Buy me a coffee")

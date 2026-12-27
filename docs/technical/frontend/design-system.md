@@ -69,10 +69,11 @@ Splitting these from `--accent` is why a dashboard full of strong matches no
 longer drowns out the one button on it. The thresholds are 80/60 — the drawer
 used to use 90/75, so an 82 read green in the list and neutral once opened.
 
-**Source hues** — `--hue-1` … `--hue-8`. Resolved through `sourceHue()` in
-[`job-search/components/job-row.tsx`](../../../src/frontend/modules/job-search/components/job-row.tsx);
-known sources are pinned, anything new hashes into the ramp. Rendered as a 5px
-dot, never as a filled pill.
+**Categorical hues** — `--hue-1` … `--hue-8`, to tell a handful of categories
+apart (the application pipeline's stages). Rendered as a 5px dot, never as a
+filled pill. They used to colour each job's source, until the dashboard
+stopped naming sources (2026-12-27,
+[pre-production](../operations/pre-production.md#2-product-decisions)).
 
 ### Radius
 
@@ -197,7 +198,7 @@ sits alone on the canvas.
 ### `<Chip>` / `<FilterChip>`
 
 ```tsx
-<Chip dot={sourceHue(job.source)}>{job.source}</Chip>
+<Chip dot="var(--hue-1)">Applied</Chip>
 <FilterChip selected={active} onClick={…}>Remote</FilterChip>
 ```
 

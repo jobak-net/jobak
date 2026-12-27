@@ -60,7 +60,8 @@ The dashboard's **Overview** holds a getting-started list: preferences set, conn
 ## Rules
 
 - **Nothing until preferences exist.** Without at least one job title there's nothing to narrow the pool by.
-- **Sample jobs are never real.** When the list is empty, or the jobs database can't be reached, the page shows sample jobs and says so. Bookmarking a sample changes only the screen.
+- **Sample jobs are never real.** When the list is empty, or the jobs database can't be reached, the page shows sample jobs and says so, with a link to **Find jobs elsewhere** ([14](14-find-jobs-elsewhere.md)) to search more job sites now on the member's own Apify account. Bookmarking a sample changes only the screen.
+- **The dashboard doesn't name the job platform** a listing came from. **Apply** still opens the original listing.
 - **Bookmarks belong to the member** and are kept with their scores.
 
 ## Gaps worth knowing

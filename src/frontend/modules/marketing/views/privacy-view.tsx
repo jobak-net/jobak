@@ -16,8 +16,17 @@ import { LegalProse, LegalSection, LegalUpdated } from "../components/legal-pros
  *  - preferences, bookmarks, API keys     001_initial_schema.sql (keys encrypted)
  *  - the opt-in public profile            010_public_profiles.sql
  *  - referrals and what a referrer sees   019_referrals.sql, modules/referrals
+ *  - the name and CVs kept for the tools  025_applicant_cvs.sql (5 per user)
+ *  - text sent to the member's AI         modules/integrations/ai (their key)
+ *  - Apify, Steel, LiveKit in the browser job-collection/lib/token-store.ts,
+ *                                         ai-tools/shared/lib/steel-key-store.ts,
+ *                                         interview-prep/lib/livekit-settings.ts
+ *  - feedback sent to the team's Telegram backend feedback module (notifier)
  *
- * If any of those change, this page is part of the change.
+ * If any of those change, this page is part of the change. The 2026-12-27
+ * additions (CVs, the AI tools, the browser tools, Telegram, AI assistants)
+ * are a draft awaiting the owner's legal review: see the pre-production
+ * checklist.
  */
 
 export function PrivacyView() {
@@ -35,7 +44,7 @@ export function PrivacyView() {
         lead="What Jobak holds about you when you create an account and use it, who else handles it, and how to have it deleted."
       />
 
-      <LegalUpdated date="7 November 2026" />
+      <LegalUpdated date="27 December 2026" />
 
       <LegalProse>
         <LegalSection id="who-we-are" heading="Who we are">
@@ -82,8 +91,17 @@ export function PrivacyView() {
             </li>
             <li>
               <strong className="text-foreground">API keys you connect</strong>{" "}
-              — for the AI provider that ranks your matches. These are stored
-              encrypted and only decrypted to make the requests you asked for.
+              — for the AI provider that ranks your matches and runs the AI
+              tools. These are stored encrypted and only decrypted to make the
+              requests you asked for.
+            </li>
+            <li>
+              <strong className="text-foreground">
+                The name and CVs you apply with
+              </strong>{" "}
+              — so the AI tools don&apos;t ask for them every time. A CV is
+              read in your browser and only its text is sent to us; we keep the
+              five you used most recently, and you can delete any of them.
             </li>
             <li>
               <strong className="text-foreground">Who referred you</strong> — if
@@ -128,10 +146,39 @@ export function PrivacyView() {
           </p>
         </LegalSection>
 
+        <LegalSection id="browser-tools" heading="Tools that run in your browser">
+          <p>
+            Three features use an account you hold with another service, and
+            run entirely in your browser:
+          </p>
+          <ul className="list-disc pl-5 space-y-1.5">
+            <li>
+              <strong className="text-foreground">Finding jobs elsewhere</strong>{" "}
+              uses your Apify account to search other job sites. The jobs it
+              finds stay in your browser.
+            </li>
+            <li>
+              <strong className="text-foreground">Company research</strong> uses
+              your Steel account to read a company&apos;s public website.
+            </li>
+            <li>
+              <strong className="text-foreground">Interview practice</strong>{" "}
+              uses your LiveKit project. Your voice, and the role, company, job
+              description and name you enter, go to that project.
+            </li>
+          </ul>
+          <p>
+            The keys for these services are kept in your browser and sent only
+            to that service. They never reach our servers, and we can&apos;t see
+            what you do with them. What those services do with your data is
+            covered by your own agreement with them.
+          </p>
+        </LegalSection>
+
         <LegalSection id="why" heading="Why we are allowed to hold it">
           <p>
-            To provide the account you asked for. Your email, preferences and
-            keys are what Jobak needs to find and rank jobs for you, and they are
+            To provide the account you asked for. Your email, preferences, keys
+            and saved CVs are what Jobak needs to find and rank jobs for you, and they are
             used for that and nothing else. A public profile is held on your
             consent, which you withdraw by turning it off.
           </p>
@@ -139,7 +186,7 @@ export function PrivacyView() {
 
         <LegalSection id="sharing" heading="Who else sees it">
           <p>We do not sell your data, and we do not share it for advertising.</p>
-          <p>Three services process it on our behalf:</p>
+          <p>Four services process it on our behalf:</p>
           <ul className="list-disc pl-5 space-y-1.5">
             <li>
               <strong className="text-foreground">Clerk</strong> — runs sign-in
@@ -153,19 +200,37 @@ export function PrivacyView() {
               <strong className="text-foreground">Vercel</strong> — runs the
               website itself.
             </li>
+            <li>
+              <strong className="text-foreground">Telegram</strong> — delivers
+              feedback you send through the site to our team&apos;s chat: its
+              category, message, the page it was sent from, and your email if
+              you gave one.
+            </li>
           </ul>
           <p>
-            When you connect an AI provider&apos;s key, the job details being
-            ranked are sent to that provider under your key, as you asked. Each
-            service is bound to use the data only to provide that service. We
-            will also disclose data where the law requires it.
+            When you connect an AI provider&apos;s key, what a request needs is
+            sent to that provider under your key, as you asked: the jobs being
+            ranked and the titles you want, and when you use an AI tool, the CV
+            and job details you gave it. Each service is bound to use the data
+            only to provide that service. We will also disclose data where the
+            law requires it.
+          </p>
+          <p>
+            If you connect an AI assistant to Jobak (see the{" "}
+            <Link href="/dashboard/mcp" className="text-accent-text underline underline-offset-2">
+              MCP page
+            </Link>
+            ), it can read your preferences, matches and saved CVs, and bookmark
+            jobs or refresh your matches for you, after you sign in to approve
+            it. Your agreement
+            with that assistant covers what it does with them.
           </p>
         </LegalSection>
 
         <LegalSection id="how-long" heading="How long we keep it">
           <p>
             For as long as your account exists. Deleting it removes your
-            preferences, matches, keys and profile from our database. Feedback
+            preferences, matches, keys, saved CVs and profile from our database. Feedback
             you sent through the site is kept, with nothing left linking it to
             you.
           </p>

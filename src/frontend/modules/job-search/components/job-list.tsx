@@ -10,7 +10,6 @@ import type { Job } from "@/shared/contracts/jobs";
 
 import { useSetBookmark } from "../api/job-search.mutations";
 import { contractLabel } from "../lib/contract-label";
-import { sourceHue } from "./job-row";
 
 type Filter = "all" | "top" | "remote" | "saved";
 
@@ -167,7 +166,6 @@ export function JobList({
                                     </div>
 
                                     <div className="mt-3 flex flex-wrap gap-1.5">
-                                        <Chip dot={sourceHue(job.source)}>{job.source}</Chip>
                                         {contractLabel(job.type) && <Chip>{contractLabel(job.type)}</Chip>}
                                         {job.tags?.slice(0, 4).map((tag) => <Chip key={tag}>{tag}</Chip>)}
                                     </div>

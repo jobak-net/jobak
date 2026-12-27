@@ -2,6 +2,7 @@ import type { FeedbackReceipt, FeedbackRequest } from "@/shared/contracts/feedba
 
 import { cleanEmail, cleanPagePath } from "../domain/feedback";
 import type { FeedbackRepository } from "../domain/feedback.repository";
+import type { FeedbackNotifier } from "../domain/feedback-notifier";
 
 export interface FeedbackSubmission {
     /** The body, already validated (`feedbackSchema`). */
@@ -27,10 +28,15 @@ const RECEIVED: FeedbackReceipt = { received: true };
  *     caught only helps it.
  *  3. **Everyone** — the database's `feedback_flood` trigger (011_feedback.sql)
  *     holds wherever the request lands; the repository turns it into a 429.
+ *
+ * Once stored, the team is told (`FeedbackNotifier`, Telegram). The row is the
+ * record: a notification that fails is logged, and the sender still hears
+ * "received".
  */
 export class SubmitFeedbackUseCase {
     constructor(
         private readonly feedback: FeedbackRepository,
+        private readonly notifier: FeedbackNotifier,
         private readonly now: () => number = Date.now,
     ) {}
 
@@ -42,13 +48,20 @@ export class SubmitFeedbackUseCase {
             return RECEIVED;
         }
 
-        await this.feedback.add({
+        const entry = {
             category: input.category,
             message: input.message,
             email: cleanEmail(input.email),
             pagePath: cleanPagePath(input.pagePath),
             userId,
-        });
+        };
+        await this.feedback.add(entry);
+
+        try {
+            await this.notifier.notify(entry);
+        } catch (error) {
+            console.warn(`[feedback] stored, but the team alert failed: ${(error as Error).message}`);
+        }
 
         return RECEIVED;
     }

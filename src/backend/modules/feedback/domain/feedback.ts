@@ -32,3 +32,17 @@ export function cleanEmail(value: string | undefined): string | null {
 export function cleanPagePath(value: string | undefined): string | null {
     return (value ?? "").slice(0, PAGE_PATH_MAX) || null;
 }
+
+/** Telegram's limit on one message's text. */
+const ALERT_MAX = 4096;
+
+/**
+ * The team's alert for a stored submission, as plain text. Says whether the
+ * sender was signed in but never which account: the row has the id.
+ */
+export function feedbackAlertText(entry: NewFeedback): string {
+    const from = `From: ${entry.userId ? "a member" : "anonymous"}${entry.pagePath ? `, on ${entry.pagePath}` : ""}`;
+    const head = [`New feedback: ${entry.category}`, from, ...(entry.email ? [`Reply to: ${entry.email}`] : [])].join("\n");
+    const text = `${head}\n\n${entry.message}`;
+    return text.length <= ALERT_MAX ? text : `${text.slice(0, ALERT_MAX - 1)}…`;
+}
