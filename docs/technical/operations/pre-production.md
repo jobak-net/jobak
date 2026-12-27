@@ -62,6 +62,28 @@ neutral collection wording. What is left is not copy — it is the system itself
       because this runs in a function with an 18-second budget rather than in a
       crawler.
 
+## Job pipeline split (added 2026-12-25)
+
+Collection moved out of the app: a private scraper on Vercel, n8n on Hugging
+Face writing to Postgres as `jobak_collector`, and scoring in the app with each
+member's key. Full guide: [job pipeline](../features/job-pipeline.md).
+
+- [ ] **Migrations `026`, `027` and `028`** on staging, then production. `026`
+      closes the database-level public read on `jobs`, `companies`, `sources`
+      and `regions`; `028` stops `anon` and `authenticated` calling the older
+      `SECURITY DEFINER` functions (company enrichment, LinkedIn posting,
+      profile slugs, match candidates) through the Data API. After `028`,
+      check that the company enrichment and LinkedIn posting workflows still
+      run: they need the service role (granted in `028`).
+- [ ] **Login users:** `jobak_n8n` (`IN ROLE jobak_collector`), plus n8n's own
+      user for its `n8n` schema.
+- [ ] **`JOBS_FEED_ENABLED=true`** on jobak.net only. Unset, the feed answers
+      404, which is the right default for self-hosted installs.
+- [ ] **Supabase Data API off** (staging, then production), after checking
+      that nothing reads through `/rest/v1/`.
+- [ ] **Scraper project and Space:** `SCRAPER_SECRET` on Vercel and in n8n;
+      `N8N_ENCRYPTION_KEY` on the Space; an uptime ping every 5 minutes.
+
 ## Clerk auth (added 2026-11-07)
 
 Sign-in moved to Clerk in `017_clerk_auth.sql`; the custom JWT/session code and

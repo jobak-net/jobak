@@ -25,13 +25,13 @@ const preferences = () => call(savePreferences, { method: "PUT", path: "/api/v1/
 describe("mcp", () => {
     useTestDatabase();
 
-    test("tools/list names the nine tools, and none takes a user id", async () => {
+    test("tools/list names the ten tools, and none takes a user id", async () => {
         const { status, result } = await mcpRequest(mcp, "tools/list");
         assert.equal(status, 200);
         const tools = result.tools as Array<{ name: string; inputSchema: { properties?: Record<string, unknown> } }>;
         assert.deepEqual(tools.map((t) => t.name).sort(), [
             "bookmark_job", "cover_letter_skill", "cv_review_skill", "cv_tailor_skill", "get_job_preferences",
-            "get_saved_cv", "hr_email_skill", "list_job_matches", "list_saved_cvs",
+            "get_saved_cv", "hr_email_skill", "list_job_matches", "list_saved_cvs", "refresh_job_matches",
         ]);
         for (const tool of tools) {
             const keys = Object.keys(tool.inputSchema.properties ?? {});
@@ -72,6 +72,13 @@ describe("mcp", () => {
 
         const prefs = await callTool(mcp, "get_job_preferences");
         assert.equal(prefs.data.preferences, null);
+    });
+
+    test("before preferences, refresh_job_matches scores nothing", async () => {
+        await seedJob({ title: "Senior Software Developer" });
+        const refreshed = await callTool(mcp, "refresh_job_matches");
+        assert.equal(refreshed.refused, false);
+        assert.deepEqual(refreshed.data, { scored: 0, skipped: 0, remaining: false });
     });
 
     test("list_job_matches returns matches trimmed and honours limit", async () => {

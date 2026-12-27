@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 
-import { JobRow } from "@/frontend/modules/job-search";
+import { JobRow, RefreshMatches } from "@/frontend/modules/job-search";
 import { Contribute } from "@/frontend/modules/referrals";
 import { PreviewNotice } from "@/frontend/shared/components";
 import { APPLICATION_STAGES, MATCH_ACTIVITY, SAMPLE_APPLICATIONS } from "@/frontend/shared/mocks/dashboard";
@@ -103,6 +103,11 @@ export function OverviewView({
               View all
             </Link>
           </div>
+          {!sample && (
+            <div className="mb-3 flex justify-end">
+              <RefreshMatches jobs={jobs} sample={sample} />
+            </div>
+          )}
           <div className="-mx-3 divide-y divide-border-subtle">
             {topMatches.map((job, i) => (
               <JobRow key={job.id} job={job} index={i} />

@@ -80,7 +80,8 @@ flowchart LR
 | `PgJobPoolRepository` | `job-search/infrastructure/pg-job-pool.repository.ts` | `jobs` ⨝ `sources`, `regions`; `user_job_matches` | — |
 | `PgSearchStatsRepository` | `job-search/infrastructure/pg-search-stats.repository.ts` | counts over `jobs`, `sources`, `regions` (mirrors `match_candidate_jobs` filters) | — |
 | `PgBookmarkRepository` | `job-search/infrastructure/pg-bookmark.repository.ts` | — | `user_job_matches` upsert `is_bookmarked` |
-| `PgJobBoardRepository` | `job-board/infrastructure/pg-job-board.repository.ts` | `jobs` ⨝ `companies`, `sources`, `regions` (active, relevant, with slug) | — |
+| `PgMatchScoringRepository` | `job-search/infrastructure/pg-match-scoring.repository.ts` | `match_candidate_jobs()` | `user_job_matches` multi-row upsert of scores (never `is_bookmarked` / `is_applied`) |
+| `PgJobBoardRepository` | `job-board/infrastructure/pg-job-board.repository.ts` | `jobs` ⨝ `companies`, `sources`, `regions` (active, relevant, with slug); the feed: all jobs by `(updated_at, id)` ⨝ `sources`, `regions` | — |
 | `PgJobCatalogueRepository` | `job-catalogue/infrastructure/pg-job-catalogue.repository.ts` | `job_fields`, `job_titles` (trigram search) | — |
 | `PgReferralRepository` | `referrals/infrastructure/referral.repository.ts` | `referrals` ⨝ `users` | `INSERT … SELECT … ON CONFLICT (referred_id) DO NOTHING` |
 | `PgFeedbackRepository` | `feedback/infrastructure/pg-feedback.repository.ts` | — | `feedback` insert |
@@ -91,7 +92,7 @@ flowchart LR
 
 ## G2. Tables and relationships
 
-**What it shows:** the tables the application reads or writes, with the columns that matter to it. Tables that only outside workflows use (`collection_runs`, `collection_cursor`, `search_requests`, `user_marketing`, `waitlist`, `linkedin_post_cursor`) are left out. **Source:** migrations `001`–`025` (later `ALTER`s folded in).
+**What it shows:** the tables the application reads or writes, with the columns that matter to it. Tables that only outside workflows use (`collection_runs`, `collection_cursor`, `feed_cursor`, `search_requests`, `user_marketing`, `waitlist`, `linkedin_post_cursor`) are left out. **Source:** migrations `001`–`028` (later `ALTER`s folded in).
 
 <!-- diagram: db-erd -->
 ```mermaid
@@ -273,9 +274,20 @@ There is no Redis or other external cache. All caching is in-process memory or i
 | generated column `users.referral_code` | `019` | the referral claim joins on it; the app computes the same value with `referralCodeFor()` |
 | trigger `jobs_public_slug` → `set_job_public_slug()` | `009` | gives jobs the slugs the public board serves |
 | triggers `*_updated_at` → `set_updated_at()` | `001`, `006`, `010`, `014` | `users`, `user_preferences`, `companies`, `user_profiles` |
+| trigger `jobs_touch_updated_at`, index `idx_jobs_updated_at_id` | `027` | keeps `jobs.updated_at`, which the jobs feed orders and pages by |
+| `match_candidate_jobs(user, limit)` | `001`/`012` | `ScoreMatchesUseCase`'s candidates (`PgSearchStatsRepository` also copies its filters) |
 | view `public_talent` (`security_barrier`) | `010` | the talent directory: published profiles only, each field gated by its own toggle |
 | `CHECK` constraints | `020`, `021`, `024`, `025` | location shape, worldwide implies remote, `ai_models` shape, applicant name and CV bounds |
 
-**Defined but not called from `src/`** (inferred to be used by outside workflows, per their comments and the README): `match_candidate_jobs` (`001`/`012`; `PgSearchStatsRepository` copies its filters), `collect_targets_public` / `collect_targets_private` (`007`), `company_key`, `upsert_company`, `companies_to_enrich`, `apply_company_enrichment` (`006`), `next_linkedin_posts`, `mark_linkedin_posted`, `job_public_slug` (`009`, `022`), `profile_slug_base`, `claim_profile_slug`, `set_profile_visibility` (`010`, `014`).
+**Defined but not called from `src/`** (inferred to be used by outside workflows, per their comments and the README): `collect_targets_public` / `collect_targets_private` (`007`) and `expire_stale_jobs`, `get_feed_cursor`, `set_feed_cursor` (`027`), all called by n8n as `jobak_collector` (see [job pipeline](../features/job-pipeline.md)), `company_key`, `upsert_company`, `companies_to_enrich`, `apply_company_enrichment` (`006`), `next_linkedin_posts`, `mark_linkedin_posted`, `job_public_slug` (`009`, `022`), `profile_slug_base`, `claim_profile_slug`, `set_profile_visibility` (`010`, `014`).
 
 **Row-level security:** most tables have RLS policies written for Supabase's `auth.uid()` (`001`, `004`, `010`, …). The app connects with a direct connection string (`SUPABASE_DB_URL`), not as a Supabase-authenticated user, so these policies are not what protects user data in the app. The application's `WHERE user_id = $1` scoping is ([authentication F6](../system/authentication-flow.md#f6-authorization)). *Inferred:* whether RLS applies at all depends on the role in the connection string. A `postgres` / service role bypasses it.
+
+**Roles beyond the app's own** (`026`, `027`):
+
+- `anon` and `authenticated` get nothing on `jobs`, `companies`, `sources` or `regions`: no grants and no policies. Listings are public only through Jobak's endpoints.
+- `jobak_collector` (no login; n8n logs in as a member of it) can read, add and update `jobs`, add `collection_runs`, read `sources` and `regions`, and run the collection, expiry and feed-cursor functions. Each grant has a matching RLS policy. It is refused everything else (`42501`).
+
+**`SECURITY DEFINER` functions** run with their owner's rights, so who may call one is its whole security. Supabase grants every new function in `public` to `anon` and `authenticated` directly, and its Data API exposes it as an RPC, so `REVOKE … FROM PUBLIC` alone leaves both able to call it. Every definer function is revoked `FROM PUBLIC, anon, authenticated` and then granted to the roles that need it. The test database is plain Postgres, which has no such default grant, so `tests/architecture/definer-functions.test.ts` checks this by reading the migrations. The older ones (`006`, `009`, `010`, `012`, `022`) revoked from PUBLIC only, or not at all; `028` revokes them from all three and grants `service_role` the ones outside workflows call. `tests/integration/database/definer-functions.test.ts` checks the result in the database: no definer function in `public` is executable by `anon` or `authenticated`, and `service_role` keeps the ones it needs. New definer functions also set `search_path = pg_catalog, public, pg_temp` and name their tables with `public.`.
+
+Tests: `tests/integration/database/public-reads.test.ts`, `collector-role.test.ts`, `definer-functions.test.ts`, `tests/architecture/definer-functions.test.ts`.

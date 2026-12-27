@@ -13,6 +13,7 @@ const PUBLIC_ROUTES: Exception[] = [
     { file: "src/app/api/v1/(public)/job-board/route.ts", method: "GET", reason: "the public job board" },
     { file: "src/app/api/v1/(public)/job-board/[slug]/route.ts", method: "GET", reason: "a public job page" },
     { file: "src/app/api/v1/(public)/talent/route.ts", method: "GET", reason: "the opt-in public talent directory" },
+    { file: "src/app/api/v1/(public)/jobs/feed/route.ts", method: "GET", reason: "the jobs feed self-hosted installs import; 404 unless JOBS_FEED_ENABLED" },
     { file: "src/app/api/v1/(jobs)/job-fields/route.ts", method: "GET", reason: "the same catalogue for everyone (the first onboarding question)" },
     { file: "src/app/api/v1/(account)/me/route.ts", method: "GET", reason: "does its own lookup through the account module and answers 401" },
     { file: "src/app/api/v1/(integrations)/webhooks/clerk/route.ts", method: "POST", reason: "called by Clerk, not a user; the signature is checked" },

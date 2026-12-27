@@ -7,7 +7,7 @@ Where each kind of data comes from, where it is validated, transformed and store
 | Data | Originates | Validated | Stored | Consumed |
 |---|---|---|---|---|
 | [E1 Job preferences](#e1-job-preferences) | onboarding form / Preferences page | browser (shared step rules), zod, use case (same rules again), job-title catalogue | `user_preferences` | job search, AI tool profile, setup steps, account status |
-| [E2 Jobs and match scores](#e2-job-data-written-outside-the-app-read-by-it) | **outside this repo** (collectors / n8n) | `sanitizeDescription` on read | `jobs`, `user_job_matches` | dashboard, matches, saved, public board |
+| [E2 Jobs and match scores](#e2-job-data-written-outside-the-app-read-by-it) | jobs: n8n + the scraper (**outside this repo**, as `jobak_collector`); scores: `ScoreMatchesUseCase` with the member's key | scraper sanitises; `sanitizeDescription` on read; scores parsed with Zod | `jobs`, `user_job_matches` | dashboard, matches, saved, public board, jobs feed |
 | [E3 AI keys](#e3-ai-provider-keys) | Settings / onboarding AI step | zod key shape, then the provider itself | `user_preferences.ai_keys_encrypted` (AES-256-GCM) | `clientForUser` → AI provider |
 | [E4 CVs and the applicant's name](#e4-cvs-and-the-applicants-name) | a file read in the browser, or pasted text | zod (`saveCvSchema`), DB check constraints | `user_cvs`, `user_preferences.applicant_name` | AI tools' CV pickers and prompts |
 | [E5 Browser-only integrations](#e5-browser-only-data-apify-livekit-and-steel) | the user's own Apify / LiveKit / Steel accounts | in the browser; company pages again by zod and the posting scan on the server | `localStorage` (credentials), `sessionStorage` (research results) | Apify API, LiveKit Cloud, Steel; company pages also ride along in AI tool requests |
@@ -63,14 +63,20 @@ flowchart LR
 
 ## E2. Job data: written outside the app, read by it
 
-**Starts:** job collectors that are **not in this repository**. **Ends:** the user's match list.
+**Starts:** n8n workflows and the private scraper, which are **not in this repository**. **Ends:** the user's match list.
 
-No code in `src/` inserts into `jobs` or writes `user_job_matches.score`. The README describes n8n workflows that collect and score jobs; the SQL functions they would use (`collect_targets_*`, `match_candidate_jobs`, `upsert_company`, `next_linkedin_posts`, …) exist in `db/supabase/` but nothing in `src/` calls them. The flow below marks that boundary as **inferred**.
+No code in `src/` inserts into `jobs`:
+
+- jobak.net's n8n (on Hugging Face) calls the scraper and writes to Postgres directly, as the `jobak_collector` role (`027`): it upserts on `apply_url` and logs each run to `collection_runs`;
+- a self-hosted install's n8n imports jobak.net's pool through `GET /api/v1/jobs/feed` (`deploy/n8n/import-jobak-feed.json`).
+
+Scores are written inside the app: `ScoreMatchesUseCase` scores up to 40 candidates from `match_candidate_jobs` with the member's own AI key, and upserts `user_job_matches`. It runs on `POST /api/v1/matches/refresh`, from the dashboard and through the `refresh_job_matches` MCP tool. Full flow: [job pipeline](../features/job-pipeline.md).
 
 <!-- diagram: data-jobs -->
 ```mermaid
 flowchart LR
-    ext["Collectors and scorers (outside this repo)<br/>n8n workflows, scraper service, per README<br/><b>inferred, not in src/</b>"]:::ext
+    ext["n8n + scraper (outside this repo)<br/>role jobak_collector, upsert on apply_url"]:::ext
+    score["ScoreMatchesUseCase<br/><i>job-search/application/score-matches.use-case.ts</i><br/>match_candidate_jobs → member's AI key → batches of 15"]:::logic
     jobs[("jobs<br/>title, company, description (raw HTML or text),<br/>job_type, region_id, source_id, is_active, public_slug")]:::db
     matches[("user_job_matches<br/>score, scored_at, match_reason, tech_stack,<br/>is_bookmarked")]:::db
     pool["PgJobPoolRepository.pool / matches<br/><i>job-search/infrastructure/pg-job-pool.repository.ts</i>"]:::db
@@ -81,8 +87,9 @@ flowchart LR
     views["OverviewView · MatchesView · SavedJobsView"]:::fe
     bm["PUT /api/v1/jobs/[jobId]/bookmark<br/>PgBookmarkRepository.set (upsert is_bookmarked)"]:::db
 
-    ext -.-> jobs
-    ext -.-> matches
+    ext --> jobs
+    jobs --> score
+    score -- "POST /api/v1/matches/refresh" --> matches
     jobs --> pool
     matches --> pool
     pool --> uc --> san --> contract --> loader --> views
@@ -97,7 +104,7 @@ flowchart LR
 
 - Descriptions are rendered with `dangerouslySetInnerHTML`, so the sanitiser on the read path is the XSS boundary. It runs on every read, whatever wrote the row.
 - `scored_at` tells "rated 12" apart from "not rated yet"; unscored jobs sort last.
-- The only write the app makes here is the bookmark. A bookmark on a job that doesn't exist hits the foreign key (`23503`) and becomes a `NotFoundError`.
+- The app writes two things here: scores (`ScoreMatchesUseCase`, which never touches `is_bookmarked` / `is_applied`) and the bookmark. A bookmark on a job that doesn't exist hits the foreign key (`23503`) and becomes a `NotFoundError`.
 
 ---
 
