@@ -86,6 +86,14 @@ export const RATE_LIMIT_POLICIES = {
      * misses: a few a minute at most. Bounds a bug that bypasses the cache.
      */
     "skills-github": { limit: 60, windowSeconds: 60 },
+
+    /**
+     * The team's Telegram alerts (a feedback submission is one message), for
+     * everyone at once (`"global"`). Telegram allows about 20 messages a
+     * minute into one group; the feedback route's own limit and the
+     * database's flood guard keep us far below it.
+     */
+    telegram: { limit: 20, windowSeconds: 60 },
 } as const satisfies Record<string, RateLimitPolicy>;
 
 export type RateLimitPolicyName = keyof typeof RATE_LIMIT_POLICIES;

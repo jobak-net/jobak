@@ -63,6 +63,7 @@ From `policies.ts`:
 | `ai-tools.cv-review` | 6 / minute | user | `POST /api/v1/ai-tools/cv-review` and `/cv-review/improve`, one budget for both (each a full AI call) |
 | `groq`, `gemini`, `openai`, `anthropic` | 20, 8, 30, 30 / minute | the user (outbound, keyed by user id) | every AI call, from the AI client factory ([AI_PROVIDERS.md](ai-providers.md)) |
 | `skills-github` | 60 / minute | everyone (outbound, key `global`) | every skill file read from GitHub on a cache miss ([COVER_LETTER.md](../features/cover-letter.md#use-in-your-own-ai)) |
+| `telegram` | 20 / minute | everyone (outbound, key `global`) | each feedback alert sent to the team's Telegram chat (`TelegramFeedbackNotifier`, feedback module) |
 
 Not limited on purpose: the Clerk webhook (Clerk retries, and a refused event
 would leave a user unsynced) and the signed-in reads and writes. Opt a route

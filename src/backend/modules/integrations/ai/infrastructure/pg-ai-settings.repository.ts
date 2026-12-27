@@ -19,9 +19,6 @@ interface SettingsRow {
  *  - `ai_keys_encrypted` (001): `{ provider: "iv:ciphertext" }`. `find` only
  *    says which providers have a value; `findKey` returns one, still
  *    encrypted, for the AI client to decrypt;
- *  - `groq_api_key_encrypted` (001): the single-provider column from before.
- *    001 says it's "still written and still read as a fallback", so a Groq
- *    key is written to both, read from either, and removed from both;
  *  - `ai_models` (024): `{ provider: modelId }`.
  *
  * JSONB values are changed one key at a time, so two tabs saving different
@@ -34,11 +31,7 @@ export class PgAiSettingsRepository implements AiSettingsRepository {
   async find(userId: string): Promise<StoredAiSettings> {
     const row = await queryOne<SettingsRow>(
       `SELECT ai_providers,
-              ARRAY(
-                SELECT jsonb_object_keys(COALESCE(ai_keys_encrypted, '{}'::jsonb))
-                UNION
-                SELECT 'groq' WHERE groq_api_key_encrypted IS NOT NULL
-              ) AS keyed,
+              ARRAY(SELECT jsonb_object_keys(COALESCE(ai_keys_encrypted, '{}'::jsonb))) AS keyed,
               ai_models
          FROM user_preferences
         WHERE user_id = $1`,
@@ -78,14 +71,13 @@ export class PgAiSettingsRepository implements AiSettingsRepository {
     // $4: whether to touch the model at all; $5: the model, or null for the default.
     const rows = await query(
       `UPDATE user_preferences
-          SET ai_keys_encrypted      = COALESCE(ai_keys_encrypted, '{}'::jsonb) || jsonb_build_object($2::text, $3::text),
-              ai_providers           = array_prepend($2::text, array_remove(COALESCE(ai_providers, '{}'), $2::text)),
-              groq_api_key_encrypted = CASE WHEN $2::text = 'groq' THEN $3::text ELSE groq_api_key_encrypted END,
-              ai_models              = CASE
-                                         WHEN NOT $4::boolean THEN ai_models
-                                         WHEN $5::text IS NULL THEN ai_models - $2::text
-                                         ELSE ai_models || jsonb_build_object($2::text, $5::text)
-                                       END
+          SET ai_keys_encrypted = COALESCE(ai_keys_encrypted, '{}'::jsonb) || jsonb_build_object($2::text, $3::text),
+              ai_providers      = array_prepend($2::text, array_remove(COALESCE(ai_providers, '{}'), $2::text)),
+              ai_models         = CASE
+                                    WHEN NOT $4::boolean THEN ai_models
+                                    WHEN $5::text IS NULL THEN ai_models - $2::text
+                                    ELSE ai_models || jsonb_build_object($2::text, $5::text)
+                                  END
         WHERE user_id = $1
        RETURNING 1`,
       [userId, provider, encryptedKey, model !== undefined, model ?? null],
@@ -96,9 +88,8 @@ export class PgAiSettingsRepository implements AiSettingsRepository {
   async removeKey(userId: string, provider: AiProviderId): Promise<void> {
     await query(
       `UPDATE user_preferences
-          SET ai_keys_encrypted      = COALESCE(ai_keys_encrypted, '{}'::jsonb) - $2::text,
-              ai_providers           = array_remove(COALESCE(ai_providers, '{}'), $2::text),
-              groq_api_key_encrypted = CASE WHEN $2::text = 'groq' THEN NULL ELSE groq_api_key_encrypted END
+          SET ai_keys_encrypted = COALESCE(ai_keys_encrypted, '{}'::jsonb) - $2::text,
+              ai_providers      = array_remove(COALESCE(ai_providers, '{}'), $2::text)
         WHERE user_id = $1`,
       [userId, provider],
     );
@@ -115,10 +106,7 @@ export class PgAiSettingsRepository implements AiSettingsRepository {
 
   async findKey(userId: string, provider: AiProviderId): Promise<string | null> {
     const row = await queryOne<{ encrypted: string | null }>(
-      `SELECT COALESCE(
-                ai_keys_encrypted ->> $2::text,
-                CASE WHEN $2::text = 'groq' THEN groq_api_key_encrypted END
-              ) AS encrypted
+      `SELECT ai_keys_encrypted ->> $2::text AS encrypted
          FROM user_preferences
         WHERE user_id = $1`,
       [userId, provider],

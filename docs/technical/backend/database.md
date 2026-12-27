@@ -1,6 +1,6 @@
 # Database interaction
 
-Jobak uses one Postgres database (Supabase), reached directly with `pg` over a pooled connection: no ORM, no Supabase client library. Every query is hand-written, parameterised SQL inside a repository class. The schema is 25 numbered migrations in `db/supabase/`, applied by `pnpm db:migrate` (`scripts/db/migration.ts`).
+Jobak uses one Postgres database (Supabase), reached directly with `pg` over a pooled connection: no ORM, no Supabase client library. Every query is hand-written, parameterised SQL inside a repository class. The schema is the numbered migrations in `db/supabase/` (`001`–`030` today), applied by `pnpm db:migrate` (`scripts/db/migration.ts`).
 
 **Related:** [Data flow](../system/data-flow.md) · [Function call chains](call-chains.md) · [Error handling](../system/error-handling.md) · [Back to overview](../README.md)
 
@@ -92,7 +92,7 @@ flowchart LR
 
 ## G2. Tables and relationships
 
-**What it shows:** the tables the application reads or writes, with the columns that matter to it. Tables that only outside workflows use (`collection_runs`, `collection_cursor`, `feed_cursor`, `search_requests`, `user_marketing`, `waitlist`, `linkedin_post_cursor`) are left out. **Source:** migrations `001`–`029` (later `ALTER`s folded in).
+**What it shows:** the tables the application reads or writes, with the columns that matter to it. Tables that only outside workflows use (`collection_runs`, `collection_cursor`, `feed_cursor`, `search_requests`, `user_marketing`, `waitlist`, `linkedin_post_cursor`) are left out. **Source:** migrations `001`–`030` (later `ALTER`s folded in).
 
 <!-- diagram: db-erd -->
 ```mermaid
@@ -132,7 +132,6 @@ erDiagram
         boolean onboarding_completed
         text_array ai_providers "order = preference"
         jsonb ai_keys_encrypted "provider → iv:ciphertext"
-        text groq_api_key_encrypted "legacy, kept in step"
         jsonb ai_models "provider → model id"
         text applicant_name
         text apify_key_encrypted "unused by src/"

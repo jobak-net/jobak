@@ -2,6 +2,7 @@ import "server-only";
 
 import { SubmitFeedbackUseCase } from "./application/submit-feedback.use-case";
 import { PgFeedbackRepository } from "./infrastructure/pg-feedback.repository";
+import { TelegramFeedbackNotifier } from "./infrastructure/telegram-feedback.notifier";
 
 /**
  * The feedback module's composition root. Cached per process, versioned so a
@@ -12,7 +13,7 @@ export interface FeedbackModule {
     submit: SubmitFeedbackUseCase;
 }
 
-const VERSION = 2;
+const VERSION = 3;
 
 const globalForFeedback = globalThis as unknown as {
     feedbackModule?: FeedbackModule;
@@ -21,7 +22,9 @@ const globalForFeedback = globalThis as unknown as {
 
 export function getFeedbackModule(): FeedbackModule {
     if (!globalForFeedback.feedbackModule || globalForFeedback.feedbackModuleVersion !== VERSION) {
-        globalForFeedback.feedbackModule = { submit: new SubmitFeedbackUseCase(new PgFeedbackRepository()) };
+        globalForFeedback.feedbackModule = {
+            submit: new SubmitFeedbackUseCase(new PgFeedbackRepository(), new TelegramFeedbackNotifier()),
+        };
         globalForFeedback.feedbackModuleVersion = VERSION;
     }
     return globalForFeedback.feedbackModule;

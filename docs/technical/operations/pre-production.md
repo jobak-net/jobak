@@ -15,7 +15,7 @@ Each item says who can close it:
 - [ ] **config: back up the production database** before migrating anything.
 - [ ] **config: bring production up to date.** Run `pnpm db:migrate supabase --dry-run` against it, read the list, then apply it.
       - **`017_clerk_auth.sql` is destructive**: it deletes every existing `users` row and everything that cascades from it. Check whether production has already run it before applying it.
-      - **`026`–`029`**: `026` closes database-level public reads on `jobs`, `companies`, `sources` and `regions`. `027` adds the `jobak_collector` role. `028` stops `anon` and `authenticated` calling the older `SECURITY DEFINER` functions ([database](../backend/database.md)). `029` logs each source's count per run and adds the collection alert.
+      - **`026`–`030`**: `026` closes database-level public reads on `jobs`, `companies`, `sources` and `regions`. `027` adds the `jobak_collector` role. `028` stops `anon` and `authenticated` calling the older `SECURITY DEFINER` functions ([database](../backend/database.md)). `029` logs each source's count per run and adds the collection alert. `030` moves any Groq key still only in `groq_api_key_encrypted` into `ai_keys_encrypted` and drops the old column; deploy the app from this branch with it, since older code still reads that column.
 - [ ] **config: after `028`**, check that the company enrichment and LinkedIn posting workflows, if you still run them outside this repo, work as `service_role`.
 - [ ] **config: turn off the Supabase Data API** on staging, then production, after checking that nothing reads through `/rest/v1/`.
 
@@ -32,6 +32,10 @@ Each item says who can close it:
 - [ ] **config: `JOBS_FEED_ENABLED=true` on jobak.net only.** Unset, the feed answers 404, the right default for self-hosted installs.
 - [ ] **config: first run on staging.** One collection run puts jobs on the board, the dashboard's Refresh scores them with your own key, and the `refresh_job_matches` MCP tool works.
 
+### Feedback alerts
+
+- [ ] **config: `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` on the production deployment**: the same bot and chat as the collection alert. Each feedback submission is then sent to that chat as plain text (category, page, message, the reply address if one was given). Unset, feedback is only stored, which is right for self-hosted installs. Send one from `/feedback` to check it arrives. A failed alert is logged as `[feedback] stored, but the team alert failed` and the submission still succeeds.
+
 ### Sign-in (Clerk)
 
 - [ ] **config: the production instance**: `npx -y clerk@latest deploy --mode agent --domain jobak.net`.
@@ -47,25 +51,32 @@ Each item says who can close it:
 
 ### Legal
 
-- [ ] **decide: legal review of `/privacy` and `/terms`.** They cover accounts (Clerk), cookies and encrypted AI keys. They don't yet mention:
-      - saved CVs (`025_applicant_cvs.sql`), and CV text sent to the member's AI provider;
-      - the integrations that run in the browser with the member's own credentials: Apify (job collection), LiveKit (interview practice) and Steel (company research).
+- [ ] **decide: legal review of `/privacy` and `/terms`.** A draft dated 27 December 2026 added to `/privacy` (`privacy-view.tsx`):
+      - saved CVs (`025_applicant_cvs.sql`), and what goes to the member's AI provider under their key;
+      - "Tools that run in your browser": Apify (finding jobs elsewhere), Steel (company research) and LiveKit (interview practice), with keys kept in the browser;
+      - Telegram as a fourth processor, for feedback;
+      - AI assistants connected over MCP.
+
+      Review the whole page, not only the additions. It promises that material changes are emailed to account holders before they take effect: decide whether this draft is one. `/terms` is unchanged.
 - [ ] **decide: a cookie banner.** Clerk sets session cookies; check what the launch regions require.
 
 ## 2. Product decisions
 
-- [ ] **decide: what a new member sees** when no collected job matches their titles yet. Say plainly when results will come, or run a collection on their terms at onboarding.
-- [ ] **decide: whether the dashboard names job sources.** It is normal attribution and behind sign-in, but it is a product and legal call.
-- [ ] **decide: the talent directory.** It is `robots: index: false` until it has enough profiles to be worth finding (`src/app/(public)/talent/page.tsx`). Seed it with willing members before linking it prominently.
-- [ ] **decide: a second AI provider when the first fails.** A member's preferred provider is the only one used; nothing retries with another key they saved.
-- [ ] **decide: AI provider marks.** `ai-provider-marks.tsx` draws abstract stand-ins; the real logos need each brand's usage terms.
-- [ ] **decide: where feedback notifications go.** Submissions land in the `feedback` table and nothing pings anyone.
+- [ ] **decide: whether the public job board names sources.** The dashboard no longer does, but `/jobs` still shows each listing's source: the card (`job-board/components/job-card.tsx`) and the job page ("via …", and "… lists this role without a description", `job-board/views/job-detail-view.tsx`). The standing rule below argues against it.
+- [ ] **decide: when to promote the talent directory.** It works, but it is `robots: index: false` (`src/app/(public)/talent/page.tsx`) and nothing links to it prominently, because an empty directory is a poor first impression. Once enough members have turned on a public profile, allow indexing and link it.
+
+Decided on 2026-12-27:
+
+- **A member with no matching jobs yet** sees sample jobs with a link to "Find jobs elsewhere" (`/dashboard/job-collection`), to collect jobs for their titles on their own Apify account (`NoMatchesNotice`).
+- **The dashboard doesn't name job sources** (`tests/unit/frontend/job-search/no-source-names.test.ts`).
+- **One AI provider at a time.** The member's preferred provider is the only one used; switching is their choice in settings.
+- **AI provider marks** stay the abstract stand-ins in `ai-provider-marks.tsx`.
+- **Feedback notifications** go to the collection alert's Telegram bot and chat (see Feedback alerts above).
 
 **Standing rule:** never name a third-party job platform in public copy. Describe sources generically ("job platforms").
 
 ## 3. Code gaps
 
-- [ ] **code: retire `groq_api_key_encrypted`.** `pg-ai-settings.repository.ts` still reads and writes it as a fallback from before the multi-provider keys. Move any remaining keys into `ai_keys_encrypted`, then drop the column in a migration.
 - [ ] **code: drop the `waitlist` table** (`016`) after exporting or inviting the people on it.
 
 ## 4. Config that can follow launch

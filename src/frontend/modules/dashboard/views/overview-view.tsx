@@ -1,9 +1,8 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 
-import { JobRow, RefreshMatches } from "@/frontend/modules/job-search";
+import { JobRow, NoMatchesNotice, RefreshMatches } from "@/frontend/modules/job-search";
 import { Contribute } from "@/frontend/modules/referrals";
-import { PreviewNotice } from "@/frontend/shared/components";
 import { APPLICATION_STAGES, MATCH_ACTIVITY, SAMPLE_APPLICATIONS } from "@/frontend/shared/mocks/dashboard";
 import { Button } from "@/frontend/shared/ui";
 import type { Job } from "@/shared/contracts/jobs";
@@ -88,11 +87,7 @@ export function OverviewView({
             { label: "Applications", value: SAMPLE_APPLICATIONS.length, note: "sample" },
           ]}
         />
-        {sample && (
-          <PreviewNotice>
-            These are sample jobs. Set your preferences and Jobak replaces them with real matches scored for you.
-          </PreviewNotice>
-        )}
+        {sample && <NoMatchesNotice />}
       </div>
 
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">

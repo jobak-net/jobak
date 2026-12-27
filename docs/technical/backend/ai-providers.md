@@ -364,10 +364,10 @@ server:
    of its model list. That costs the user nothing: no tokens, nothing billed.
    A refusal is `ai-key-rejected` (422), and nothing is stored;
 3. **encrypts and stores** it (`encryptSecret`, AES-256-GCM with
-   `ENCRYPTION_SECRET`, as `iv:ciphertext`) in `ai_keys_encrypted[provider]`.
-   A Groq key also goes in the older `groq_api_key_encrypted` column, which
-   001 says is still read. The provider moves to the front of
-   `ai_providers`, which makes it `preferred`.
+   `ENCRYPTION_SECRET`, as `iv:ciphertext`) in `ai_keys_encrypted[provider]`,
+   the only place keys are kept (`030` moved the last Groq keys out of the
+   older `groq_api_key_encrypted` column and dropped it). The provider moves
+   to the front of `ai_providers`, which makes it `preferred`.
 
 The answer is the user's AI settings, and it never includes a key:
 
@@ -399,7 +399,7 @@ A user can save one key per provider. Settings lists the saved keys under
 | Action | Endpoint | What happens |
 |---|---|---|
 | Use another saved key | `PUT /api/v1/ai-settings/preferred` `{ provider }` | it moves to the front of `ai_providers` and becomes `preferred`. `ai-not-connected` (409) if it has no saved key |
-| Remove a key | `DELETE /api/v1/ai-settings/key/[provider]` | the key is deleted (from `groq_api_key_encrypted` too, for Groq) and the next saved key, if any, becomes `preferred`. Removing a key that isn't there answers the same. The model pick is kept for if they reconnect |
+| Remove a key | `DELETE /api/v1/ai-settings/key/[provider]` | the key is deleted and the next saved key, if any, becomes `preferred`. Removing a key that isn't there answers the same. The model pick is kept for if they reconnect |
 
 **Before removing, Settings shows what removing it changes**
 (`removeKeyImpact`, in `settings/lib/remove-key-impact.ts`), in the key's
@@ -430,8 +430,8 @@ const reply = await ai.complete({ system, messages, responseFormat: "json" });
 
 1. reads the user's settings, then takes `preferred` (or the `provider`
    passed in, if a feature needs a specific one and the user has its key);
-2. reads that provider's encrypted key (`findKey`, which falls back to
-   `groq_api_key_encrypted` for Groq) and decrypts it with `decryptSecret`;
+2. reads that provider's encrypted key (`findKey`, from `ai_keys_encrypted`)
+   and decrypts it with `decryptSecret`;
 3. builds the client with `createAiClient({ provider, apiKey, model, rateLimitKey: userId })`,
    where `model` is the user's pick for that provider (`ai_models`).
 

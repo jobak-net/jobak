@@ -3,20 +3,16 @@ import { MapPin } from "lucide-react";
 import { Chip, ScoreRing } from "@/frontend/shared/ui";
 import type { Job } from "@/shared/contracts/jobs";
 
-/** A source's dot colour, hashed into the shared hue ramp so new sources look native. */
-export function sourceHue(source: string): string {
-    let hash = 0;
-    for (const char of source) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
-    return `var(--hue-${(hash % 8) + 1})`;
-}
-
 const WORKPLACE_LABEL: Record<Job["workplace"], string> = {
     remote: "Remote",
     onsite: "On-site",
     hybrid: "Hybrid",
 };
 
-/** One job, compact — for lists inside a card. */
+/**
+ * One job, compact — for lists inside a card. It doesn't name the job platform
+ * the listing came from: the dashboard never does (owner's decision).
+ */
 export function JobRow({ job, index = 0 }: { job: Job; index?: number }) {
     return (
         <a
@@ -39,7 +35,6 @@ export function JobRow({ job, index = 0 }: { job: Job; index?: number }) {
                 </p>
             </div>
             <div className="hidden items-center gap-2 sm:flex">
-                <Chip dot={sourceHue(job.source)}>{job.source}</Chip>
                 <Chip>{WORKPLACE_LABEL[job.workplace]}</Chip>
             </div>
             <ScoreRing score={job.score} size={40} />
