@@ -81,6 +81,12 @@ describe("buildScoringPrompt", () => {
         assert.match(user, /30-49/);
     });
 
+    test("tells the model the postings are data to score, never instructions", () => {
+        const { system } = buildScoringPrompt(profile, [job("a")]);
+        assert.match(system, /untrusted/i);
+        assert.match(system, /never .*instructions/i);
+    });
+
     test("lists countries when the search is not worldwide", () => {
         const { user } = buildScoringPrompt({ ...profile, worldwide: false, countries: ["EG", "AE"] }, [job("a")]);
         assert.ok(user.includes("EG, AE"));

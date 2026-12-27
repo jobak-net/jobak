@@ -30,7 +30,7 @@ const NOTHING: MatchesRefreshResult = { scored: 0, skipped: 0, remaining: false 
  * with nothing to score never sees `ai-not-connected`. Each batch is saved as
  * it comes back; a provider error stops the round but keeps what was saved.
  *
- * A reply that can't be read is asked for once more. Whatever the model still
+ * A reply that can't be read, or that scores no job at all, is asked for once more. Whatever the model still
  * hasn't scored is set aside (`setAside`): left as a candidate, the same jobs
  * came first in every later round, spent the member's credit each time, and
  * kept "Score more" on screen for good. Set-aside jobs stay listed, unscored.
@@ -59,7 +59,10 @@ export class ScoreMatchesUseCase {
             const ask = async () => {
                 // complete() applies our per-provider rate limit itself.
                 const reply = await client.complete({ system, messages: [{ role: "user", content: user }], responseFormat: "json" });
-                return parseScoringReply(reply.text, batch);
+                const parsed = parseScoringReply(reply.text, batch);
+                // An empty answer is a failed answer: asking again costs one call,
+                // setting the whole batch aside would lose all of it.
+                return parsed && parsed.length > 0 ? parsed : null;
             };
             const matches = (await ask()) ?? (await ask()) ?? [];
 

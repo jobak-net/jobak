@@ -131,6 +131,18 @@ describe("matches: refresh (scoring with the member's own key)", () => {
         assert.equal(stub.calls(), 2);
     });
 
+    test("an empty reply is asked once more, like an unreadable one", async () => {
+        await withPreferences();
+        await withKey();
+        await matchingJobs(2);
+        const scoreAll = scoreEveryJob(66);
+        let n = 0;
+        stub = startGroqStub((body) => (++n === 1 ? JSON.stringify({ results: [] }) : scoreAll(body)));
+        const response = await doRefresh();
+        assert.deepEqual(response.body, { scored: 2, skipped: 0, remaining: false });
+        assert.equal(stub.calls(), 2);
+    });
+
     test("a batch still unreadable after the second ask is set aside, so the next refresh calls no AI", async () => {
         await withPreferences();
         await withKey();
