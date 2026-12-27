@@ -76,8 +76,8 @@ export class ListUserJobsUseCase {
           company: job.company,
           location: job.location ?? "",
           // The pool stores workplace type; contract type is not collected, so
-          // it is not invented here either.
-          type: "full-time",
+          // it is unknown rather than invented.
+          type: null,
           workplace: toWorkplace(job.jobType ?? ""),
           salary: job.salary || "—",
           // null means "not scored yet", not "scored zero".

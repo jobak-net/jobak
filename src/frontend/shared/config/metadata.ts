@@ -65,10 +65,13 @@ export const jobakMetadata: Metadata = {
         description: "Find your perfect job with AI-powered recommendations tailored to your skills and preferences.",
         siteName: "Jobak",
     },
+    /*
+     * The large preview card on X. No `creator`: Jobak has no X account, and a
+     * handle someone else may own would credit them on every shared link.
+     */
     twitter: {
         card: "summary_large_image",
         title: "Jobak — AI-Powered Job Matching Platform",
         description: "Find your perfect job with AI-powered recommendations tailored to your skills and preferences.",
-        creator: "@jobak",
     }
 };

@@ -41,6 +41,16 @@ describe("job search", () => {
         assert.equal(again.body.find((j) => j.id === job.id)?.bookmarked, true);
     });
 
+    test("GET /jobs reports the contract type as unknown, since no source collects it", async () => {
+        const job = await seedJob({ title: "Senior Software Developer" });
+        await call(savePreferences, { method: "PUT", path: "/api/v1/preferences", body: VALID_PREFERENCES });
+
+        const listed = await call<Job[]>(listJobs, { path: "/api/v1/jobs" });
+        const found = listed.body.find((j) => j.id === job.id);
+        assert.ok(found, "the matching job is listed");
+        assert.equal(found.type, null);
+    });
+
     test("bookmarking an unknown job is 404 not-found", async () => {
         const id = "00000000-0000-4000-8000-000000000000";
         const response = await call<{ code: string }>(bookmark, {

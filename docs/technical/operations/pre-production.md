@@ -42,7 +42,7 @@ Each item says who can close it:
 ### Build settings
 
 - [ ] **config: `NEXT_PUBLIC_APP_ENV=production` on the production build**, set at build time: `NEXT_PUBLIC_*` values are fixed during `next build`. Nothing else lets search engines in, and unset means "don't index" (`src/frontend/shared/config/site.ts`).
-- [ ] **config: check after the first production deploy.** `curl https://jobak.net/robots.txt` should show `Allow: /`, and the page should carry `<meta name="robots" content="index, follow">`. Staging should show the opposite.
+- [ ] **config: check after the first production deploy.** `curl https://jobak.net/robots.txt` should show `Allow: /` and `Sitemap: https://jobak.net/sitemap.xml`, `/sitemap.xml` should list the public pages, and the page should carry `<meta name="robots" content="index, follow">`. Staging should show the opposite, with an empty sitemap.
 
 ### Legal
 
@@ -64,11 +64,8 @@ Each item says who can close it:
 
 ## 3. Code gaps
 
-- [ ] **code: the contract type is invented.** Every match gets `type: "full-time"` (`src/backend/modules/job-search/application/list-user-jobs.use-case.ts`), because no source reports it reliably. Collect it, derive it, or stop showing it.
 - [ ] **code: retire `groq_api_key_encrypted`.** `pg-ai-settings.repository.ts` still reads and writes it as a fallback from before the multi-provider keys. Move any remaining keys into `ai_keys_encrypted`, then drop the column in a migration.
 - [ ] **code: drop the `waitlist` table** (`016`) after exporting or inviting the people on it.
-- [ ] **code: add a `sitemap.ts`** and name it in `src/app/robots.ts` (production only).
-- [ ] **code: `twitter.creator` is `@jobak`** (`src/frontend/shared/config/metadata.ts`). Confirm the handle exists, or drop it.
 - [ ] **code: alert on `collection_runs`.** A run with `ok = false`, or a source whose `found` drops to zero, is how a broken collector shows; nothing watches for it yet.
 - [ ] **code: two minor findings** from the job pipeline review:
       - a batch whose AI reply never parses stays a candidate, so it can be scored again;
@@ -88,5 +85,6 @@ Each item says who can close it:
 ## 5. Later, not for launch
 
 - Blog, careers, a status page (needs uptime monitoring), public API docs.
+- **Collect the contract type.** `Job.type` is `null` on every match, so the card shows no contract chip and onboarding's "Contract type" filters nothing. Several sources already publish it (Ashby, Workable, Arbeitnow, JSON-LD boards); the scraper drops it. Collecting it means a `jobs.employment_type` column, the scraper keeping the value, the three n8n workflows writing it, and `list-user-jobs.use-case.ts` reading it.
 - A feedback inbox in the app. Read submissions from the SQL editor until people are sending enough to triage.
 - **Arabic localisation**: UI chrome and right-to-left only. Decide the routing first: `/ar/...` segments index well but move every route under `[locale]`; a cookie avoids that but serves both languages on one URL.
