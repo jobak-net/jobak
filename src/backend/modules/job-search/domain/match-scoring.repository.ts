@@ -10,4 +10,11 @@ export interface MatchScoringRepository {
 
     /** Stores scores, keeping the user's bookmarks and applied marks. */
     saveScores(userId: string, matches: ScoredMatch[]): Promise<void>;
+
+    /**
+     * Marks jobs the model gave no score as looked at (`scored_at` set, `score`
+     * left null), so they leave the candidates instead of being sent again on
+     * every refresh. Keeps bookmarks and applied marks, and any earlier score.
+     */
+    setAside(userId: string, jobIds: string[]): Promise<void>;
 }

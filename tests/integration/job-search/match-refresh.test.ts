@@ -119,15 +119,60 @@ describe("matches: refresh (scoring with the member's own key)", () => {
         assert.equal(stub.calls(), 2);
     });
 
-    test("an unreadable reply is skipped, not fatal", async () => {
+    test("an unreadable reply is asked once more, and a readable second reply is saved", async () => {
         await withPreferences();
         await withKey();
         await matchingJobs(2);
+        const scoreAll = scoreEveryJob(77);
+        let n = 0;
+        stub = startGroqStub((body) => (++n === 1 ? "not json" : scoreAll(body)));
+        const response = await doRefresh();
+        assert.deepEqual(response.body, { scored: 2, skipped: 0, remaining: false });
+        assert.equal(stub.calls(), 2);
+    });
+
+    test("a batch still unreadable after the second ask is set aside, so the next refresh calls no AI", async () => {
+        await withPreferences();
+        await withKey();
+        const jobs = await matchingJobs(2);
         stub = startGroqStub(() => "not json");
         const response = await doRefresh();
         assert.equal(response.status, 200);
-        assert.deepEqual(response.body, { scored: 0, skipped: 2, remaining: true });
-        assert.equal(await scoredCount(), 0);
+        assert.deepEqual(response.body, { scored: 0, skipped: 2, remaining: false });
+        assert.equal(stub.calls(), 2, "one first ask, one retry");
+
+        const calls = stub.calls();
+        const again = await doRefresh();
+        assert.deepEqual(again.body, { scored: 0, skipped: 0, remaining: false });
+        assert.equal(stub.calls(), calls, "the set-aside jobs are not candidates any more");
+
+        const listed = (await call<Job[]>(listJobs, { path: "/api/v1/jobs" })).body;
+        for (const job of jobs) assert.equal(listed.find((j) => j.id === job.id)?.score, null, "still listed, without a score");
+    });
+
+    test("a job the reply leaves out is set aside, keeping its bookmark", async () => {
+        await withPreferences();
+        await withKey();
+        const [first, second] = await matchingJobs(2);
+        await call(bookmark, {
+            method: "PUT",
+            path: `/api/v1/jobs/${second!.id}/bookmark`,
+            params: { jobId: second!.id },
+            body: { bookmarked: true },
+        });
+        const scoreAll = scoreEveryJob(81);
+        // Only the first job the prompt lists comes back.
+        stub = startGroqStub((body) => {
+            const reply = JSON.parse(scoreAll(body) as string) as { results: unknown[] };
+            return JSON.stringify({ results: reply.results.slice(0, 1) });
+        });
+        const response = await doRefresh();
+        assert.deepEqual(response.body, { scored: 1, skipped: 1, remaining: false });
+
+        const listed = (await call<Job[]>(listJobs, { path: "/api/v1/jobs" })).body;
+        const scores = [first!, second!].map((job) => listed.find((j) => j.id === job.id)?.score);
+        assert.deepEqual([...scores].sort(), [81, null].sort(), "one scored, one set aside");
+        assert.equal(listed.find((j) => j.id === second!.id)?.bookmarked, true, "setting aside keeps the bookmark");
     });
 
     test("a provider failure after one batch keeps that batch's scores", async () => {

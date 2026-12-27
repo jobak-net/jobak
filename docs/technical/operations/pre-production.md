@@ -15,7 +15,7 @@ Each item says who can close it:
 - [ ] **config: back up the production database** before migrating anything.
 - [ ] **config: bring production up to date.** Run `pnpm db:migrate supabase --dry-run` against it, read the list, then apply it.
       - **`017_clerk_auth.sql` is destructive**: it deletes every existing `users` row and everything that cascades from it. Check whether production has already run it before applying it.
-      - **`026`–`028`**: `026` closes database-level public reads on `jobs`, `companies`, `sources` and `regions`. `027` adds the `jobak_collector` role. `028` stops `anon` and `authenticated` calling the older `SECURITY DEFINER` functions ([database](../backend/database.md)).
+      - **`026`–`029`**: `026` closes database-level public reads on `jobs`, `companies`, `sources` and `regions`. `027` adds the `jobak_collector` role. `028` stops `anon` and `authenticated` calling the older `SECURITY DEFINER` functions ([database](../backend/database.md)). `029` logs each source's count per run and adds the collection alert.
 - [ ] **config: after `028`**, check that the company enrichment and LinkedIn posting workflows, if you still run them outside this repo, work as `service_role`.
 - [ ] **config: turn off the Supabase Data API** on staging, then production, after checking that nothing reads through `/rest/v1/`.
 
@@ -26,7 +26,8 @@ Each item says who can close it:
 - [ ] **config: n8n on the Hugging Face Space**:
       - `N8N_ENCRYPTION_KEY` on the Space;
       - the credentials "Jobak collector (Postgres)" and "Jobak scraper (secret header)", the second with `SCRAPER_SECRET`;
-      - the scraper repo's three workflows (`n8n/`), with the scraper's URL in each Set Config node;
+      - the scraper repo's four workflows (`n8n/`), with the scraper's URL in both collect workflows' Set Config;
+      - **the alert** (`n8n/alert.json`): a Telegram bot from @BotFather, its token in the credential "Jobak alerts (Telegram)", your chat id in the alert's Set Config. Run it once by hand to check a message arrives;
       - an uptime ping every 5 minutes, so the Space doesn't sleep.
 - [ ] **config: `JOBS_FEED_ENABLED=true` on jobak.net only.** Unset, the feed answers 404, the right default for self-hosted installs.
 - [ ] **config: first run on staging.** One collection run puts jobs on the board, the dashboard's Refresh scores them with your own key, and the `refresh_job_matches` MCP tool works.
@@ -66,10 +67,6 @@ Each item says who can close it:
 
 - [ ] **code: retire `groq_api_key_encrypted`.** `pg-ai-settings.repository.ts` still reads and writes it as a fallback from before the multi-provider keys. Move any remaining keys into `ai_keys_encrypted`, then drop the column in a migration.
 - [ ] **code: drop the `waitlist` table** (`016`) after exporting or inviting the people on it.
-- [ ] **code: alert on `collection_runs`.** A run with `ok = false`, or a source whose `found` drops to zero, is how a broken collector shows; nothing watches for it yet.
-- [ ] **code: two minor findings** from the job pipeline review:
-      - a batch whose AI reply never parses stays a candidate, so it can be scored again;
-      - a member without a key sends one refresh (409) per dashboard visit.
 
 ## 4. Config that can follow launch
 

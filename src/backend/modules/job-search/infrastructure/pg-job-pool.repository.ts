@@ -79,9 +79,11 @@ export class PgJobPoolRepository implements JobPoolRepository {
             /*
              * `scored_at` separates "the model rated this 12" from "nothing has
              * looked at this yet". Both used to arrive as score 0, so an unscored
-             * job was indistinguishable from a terrible match.
+             * job was indistinguishable from a terrible match. A row looked at
+             * but given no score (set aside when the model's reply left it out)
+             * stays null too, rather than reading as a 0.
              */
-            score: row.scored_at ? (row.score ?? 0) : null,
+            score: row.scored_at ? row.score : null,
             bookmarked: row.is_bookmarked ?? false,
             reason: row.match_reason,
             techStack: row.tech_stack ?? [],

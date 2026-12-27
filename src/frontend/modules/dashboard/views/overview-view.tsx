@@ -105,7 +105,7 @@ export function OverviewView({
           </div>
           {!sample && (
             <div className="mb-3 flex justify-end">
-              <RefreshMatches jobs={jobs} sample={sample} />
+              <RefreshMatches jobs={jobs} sample={sample} aiConnected={aiConnected} />
             </div>
           )}
           <div className="-mx-3 divide-y divide-border-subtle">

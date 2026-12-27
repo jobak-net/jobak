@@ -92,7 +92,7 @@ flowchart LR
 
 ## G2. Tables and relationships
 
-**What it shows:** the tables the application reads or writes, with the columns that matter to it. Tables that only outside workflows use (`collection_runs`, `collection_cursor`, `feed_cursor`, `search_requests`, `user_marketing`, `waitlist`, `linkedin_post_cursor`) are left out. **Source:** migrations `001`–`028` (later `ALTER`s folded in).
+**What it shows:** the tables the application reads or writes, with the columns that matter to it. Tables that only outside workflows use (`collection_runs`, `collection_cursor`, `feed_cursor`, `search_requests`, `user_marketing`, `waitlist`, `linkedin_post_cursor`) are left out. **Source:** migrations `001`–`029` (later `ALTER`s folded in).
 
 <!-- diagram: db-erd -->
 ```mermaid
@@ -279,14 +279,14 @@ There is no Redis or other external cache. All caching is in-process memory or i
 | view `public_talent` (`security_barrier`) | `010` | the talent directory: published profiles only, each field gated by its own toggle |
 | `CHECK` constraints | `020`, `021`, `024`, `025` | location shape, worldwide implies remote, `ai_models` shape, applicant name and CV bounds |
 
-**Defined but not called from `src/`** (inferred to be used by outside workflows, per their comments and the README): `collect_targets_public` / `collect_targets_private` (`007`) and `expire_stale_jobs`, `get_feed_cursor`, `set_feed_cursor` (`027`), all called by n8n as `jobak_collector` (see [job pipeline](../features/job-pipeline.md)), `company_key`, `upsert_company`, `companies_to_enrich`, `apply_company_enrichment` (`006`), `next_linkedin_posts`, `mark_linkedin_posted`, `job_public_slug` (`009`, `022`), `profile_slug_base`, `claim_profile_slug`, `set_profile_visibility` (`010`, `014`).
+**Defined but not called from `src/`** (inferred to be used by outside workflows, per their comments and the README): `collect_targets_public` / `collect_targets_private` (`007`) and `expire_stale_jobs`, `get_feed_cursor`, `set_feed_cursor` (`027`), `collection_alert` (`029`), all called by n8n as `jobak_collector` (see [job pipeline](../features/job-pipeline.md)), `company_key`, `upsert_company`, `companies_to_enrich`, `apply_company_enrichment` (`006`), `next_linkedin_posts`, `mark_linkedin_posted`, `job_public_slug` (`009`, `022`), `profile_slug_base`, `claim_profile_slug`, `set_profile_visibility` (`010`, `014`).
 
 **Row-level security:** most tables have RLS policies written for Supabase's `auth.uid()` (`001`, `004`, `010`, …). The app connects with a direct connection string (`SUPABASE_DB_URL`), not as a Supabase-authenticated user, so these policies are not what protects user data in the app. The application's `WHERE user_id = $1` scoping is ([authentication F6](../system/authentication-flow.md#f6-authorization)). *Inferred:* whether RLS applies at all depends on the role in the connection string. A `postgres` / service role bypasses it.
 
-**Roles beyond the app's own** (`026`, `027`):
+**Roles beyond the app's own** (`026`, `027`, `029`):
 
 - `anon` and `authenticated` get nothing on `jobs`, `companies`, `sources` or `regions`: no grants and no policies. Listings are public only through Jobak's endpoints.
-- `jobak_collector` (no login; n8n logs in as a member of it) can read, add and update `jobs`, add `collection_runs`, read `sources` and `regions`, and run the collection, expiry and feed-cursor functions. Each grant has a matching RLS policy. It is refused everything else (`42501`).
+- `jobak_collector` (no login; n8n logs in as a member of it) can read, add and update `jobs`, add and read `collection_runs`, read `sources` and `regions`, and run the collection, expiry and feed-cursor functions and `collection_alert()` (`029`). Each grant has a matching RLS policy. It is refused everything else (`42501`).
 
 **`SECURITY DEFINER` functions** run with their owner's rights, so who may call one is its whole security. Supabase grants every new function in `public` to `anon` and `authenticated` directly, and its Data API exposes it as an RPC, so `REVOKE … FROM PUBLIC` alone leaves both able to call it. Every definer function is revoked `FROM PUBLIC, anon, authenticated` and then granted to the roles that need it. The test database is plain Postgres, which has no such default grant, so `tests/architecture/definer-functions.test.ts` checks this by reading the migrations. The older ones (`006`, `009`, `010`, `012`, `022`) revoked from PUBLIC only, or not at all; `028` revokes them from all three and grants `service_role` the ones outside workflows call. `tests/integration/database/definer-functions.test.ts` checks the result in the database: no definer function in `public` is executable by `anon` or `authenticated`, and `service_role` keeps the ones it needs. New definer functions also set `search_path = pg_catalog, public, pg_temp` and name their tables with `public.`.
 

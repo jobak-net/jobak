@@ -60,4 +60,17 @@ export class PgMatchScoringRepository implements MatchScoringRepository {
             values,
         );
     }
+
+    async setAside(userId: string, jobIds: string[]): Promise<void> {
+        if (jobIds.length === 0) return;
+
+        // A row may already exist (a bookmark made before scoring): only its
+        // timestamp changes, never its marks or a score it already has.
+        await query(
+            `INSERT INTO user_job_matches (user_id, job_id, scored_at)
+             SELECT $1, job_id, now() FROM unnest($2::uuid[]) AS job_id
+             ON CONFLICT (user_id, job_id) DO UPDATE SET scored_at = COALESCE(user_job_matches.scored_at, EXCLUDED.scored_at)`,
+            [userId, jobIds],
+        );
+    }
 }
