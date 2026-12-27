@@ -268,3 +268,18 @@ webhook isn't set up for this instance. See section 3.
 
 **Where do I add something that must happen on every request?** As a proxy
 step. See [`PROXY.md`](proxy.md#adding-a-step).
+
+**In `pnpm dev`, the sign-in form is missing at `127.0.0.1`.** Open
+`localhost` instead. Next 16 blocks its dev resources for any other host
+(the server logs `Blocked cross-origin request to Next.js dev resource
+/_next/hmr from "127.0.0.1"`), and the form doesn't render there. To test from
+another host, add it to `allowedDevOrigins` in `next.config.ts`.
+
+**In `pnpm dev`, `/login` reloads about once a second.** This comes from the
+dev server, not from the app. Every load prints `[HMR] connected` and then
+`[Fast Refresh] rebuilding` in the console, and the server logs
+`✓ Compiled in 1ms` although no file changed. Restart the dev server. If it
+comes back, also delete `.next/dev`, which Next rebuilds. It has been seen twice
+and couldn't be reproduced (December 2026: warm and cold cache, `localhost`
+and `127.0.0.1` open together, a file edited while the page was open).
+Production builds have no HMR, so it can't happen on staging or in production.
