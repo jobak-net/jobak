@@ -1,0 +1,68 @@
+# Jobak, self-hosted: Postgres, the migrations, the app. Guide: README.md here.
+#
+#   cd deploy/docker
+#   cp .env.example .env      # then fill it in
+#   docker compose up -d --build
+#
+# Kept apart from the repo root's compose.yaml (the test database), so this
+# one reads only the .env beside it, never a developer's own.
+
+name: jobak
+
+services:
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: jobak
+      POSTGRES_DB: jobak
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/docker/.env}
+    volumes:
+      - jobak-db:/var/lib/postgresql/data
+    # No ports: only the other services reach it, over this compose network.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U jobak -d jobak"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # Applies every pending migration (db/postgres, then db/supabase), then exits.
+  # Runs on every `up`; already-applied files are skipped.
+  migrate:
+    build:
+      context: ../..
+      target: migrator
+    environment:
+      DATABASE_URL: postgres://jobak:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/docker/.env}@db:5432/jobak?sslmode=disable
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  app:
+    build:
+      context: ../..
+      target: runner
+      args:
+        AUTH_ENABLED: ${AUTH_ENABLED:?set AUTH_ENABLED to true or false in deploy/docker/.env}
+        NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ${CLERK_PUBLISHABLE_KEY:-}
+        NEXT_PUBLIC_APP_ENV: ${APP_ENV:-}
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgres://jobak:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/docker/.env}@db:5432/jobak?sslmode=disable
+      ENCRYPTION_SECRET: ${ENCRYPTION_SECRET:?set ENCRYPTION_SECRET in deploy/docker/.env (openssl rand -hex 32)}
+      AUTH_ENABLED: ${AUTH_ENABLED:?set AUTH_ENABLED to true or false in deploy/docker/.env}
+      CLERK_PUBLISHABLE_KEY: ${CLERK_PUBLISHABLE_KEY:-}
+      CLERK_SECRET_KEY: ${CLERK_SECRET_KEY:-}
+      MCP_RESOURCE_URL: ${MCP_RESOURCE_URL:-}
+    ports:
+      # Localhost only by default: with AUTH_ENABLED=false, whoever reaches the
+      # port is the owner. Put a reverse proxy (with its own sign-in or TLS) in
+      # front before exposing it; see README.md.
+      - "127.0.0.1:${JOBAK_PORT:-3000}:3000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  jobak-db:

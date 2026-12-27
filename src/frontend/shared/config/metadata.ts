@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 
-import { isProductionSite } from "./site";
+import { isProductionSite, SITE_URL } from "./site";
 
 export const jobakViewport: Viewport = {
     width: "device-width",
@@ -14,7 +14,7 @@ export const jobakMetadata: Metadata = {
      * `og:image` against localhost, so every shared link points at an image
      * nobody else can load.
      */
-    metadataBase: new URL("https://jobak.io"),
+    metadataBase: new URL(SITE_URL),
     title: "Jobak — AI-Powered Job Matching Platform",
     description: "Find your perfect job with AI-powered recommendations. Jobak connects you with remote, on-site, and hybrid opportunities tailored to your skills, experience, and preferences.",
     keywords: ["job search", "AI job matching", "remote jobs", "career opportunities", "job finder", "personalized job search", "tech jobs", "software engineering jobs"],
@@ -60,7 +60,7 @@ export const jobakMetadata: Metadata = {
     openGraph: {
         type: "website",
         locale: "en_US",
-        url: "https://jobak.io",
+        url: SITE_URL,
         title: "Jobak — AI-Powered Job Matching Platform",
         description: "Find your perfect job with AI-powered recommendations tailored to your skills and preferences.",
         siteName: "Jobak",

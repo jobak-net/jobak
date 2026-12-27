@@ -122,8 +122,10 @@ owner. See `src/shared/auth/auth-mode.ts`.
       Export or invite them, then drop the table in a new migration.
 - [ ] **Production instance:** `npx -y clerk@latest deploy --mode agent --domain <domain>`
       once the app is claimed.
-- [ ] **Self-hosting / Docker:** build the image with the same `AUTH_ENABLED`
-      it will run with — prerendered pages decide at build whether
+- [x] **Self-hosting / Docker** (2026-12-27): `Dockerfile` plus
+      `deploy/docker/compose.yaml` (Postgres, migrations, app); guide in
+      `deploy/docker/README.md`. The build refuses to run without
+      `AUTH_ENABLED`, since prerendered pages decide at build whether
       `ClerkProvider` wraps them.
 
 ## OAuth configuration — **superseded 2026-11-07**
@@ -451,8 +453,9 @@ icon is invisible until someone installs the app.
 
 ## Metadata to confirm
 
-- [ ] `openGraph.url` is hardcoded to `https://jobak.io` — confirm that is the real
-      production domain.
+- [x] **The site's address is jobak.net** (2026-12-27): `SITE_URL` in
+      `src/frontend/shared/config/site.ts` feeds `metadataBase`, `openGraph.url`
+      and the share image.
 - [ ] `twitter.creator` is `@jobak` — confirm the handle exists, or drop the Twitter
       metadata block. (Twitter was removed from the footer socials.)
 
