@@ -152,7 +152,7 @@ the name and email) and `user.deleted` (delete the row; preferences, matches,
 saved keys and referrals cascade). The Clerk signature proves the request is
 genuine (`CLERK_WEBHOOK_SIGNING_SECRET`), so the route has no session check and
 must never have one. Setup steps are in
-[`PRE_PRODUCTION.md`](../operations/pre-production.md#clerk-auth-added-2026-11-07).
+[the pre-production checklist](../operations/pre-production.md#sign-in-clerk).
 
 ## 4. Referrals: riding on the same cycle
 
