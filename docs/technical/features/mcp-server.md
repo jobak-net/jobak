@@ -217,7 +217,9 @@ own 401 reaches the client.
 ## The guide page
 
 `/dashboard/mcp` ("MCP" in the sidebar, under AI tools) is the member's
-guide. Its code is the `ai-assistants` frontend module. It shows, in order:
+guide. Its code is the `ai-assistants` frontend module. Its first address,
+`/dashboard/ai-assistants`, redirects here permanently (308, `redirects()` in
+`next.config.ts`). It shows, in order:
 
 - **The server address**, on its own under the title, with the page's one
   accent Copy button.

@@ -17,6 +17,19 @@
  * shades from them, which it cannot do with an unresolved custom property. The
  * accent is `--accent` resolved to sRGB, as in `email-templates/build.mjs`.
  */
+
+import type { ComponentProps } from "react";
+
+import type { SignIn } from "@clerk/nextjs";
+
+/**
+ * What `<SignIn appearance>` accepts. `satisfies` checks the object below
+ * against it, extra keys included, so a setting Clerk renamed or dropped fails
+ * the build instead of being ignored (as `layout` was, after Clerk renamed it
+ * `options`).
+ */
+type SignInAppearance = NonNullable<ComponentProps<typeof SignIn>["appearance"]>;
+
 /*
  * The site's tokens, resolved — style objects cannot read CSS custom
  * properties through Clerk's colour maths, so the values from globals.css are
@@ -144,7 +157,8 @@ export const clerkAppearance = {
  * property through its own variables. Objects make the reset unconditional.
  */
 export const authFormAppearance = {
-    layout: {
+    // `options`, which Clerk 7 reads; its old name `layout` is silently ignored.
+    options: {
         // The page header already shows our logo.
         logoPlacement: "none" as const,
         // Email first, social sign-in below the "or" divider, as two labelled buttons.
@@ -303,4 +317,4 @@ export const authFormAppearance = {
 
         ...choiceElements,
     },
-};
+} satisfies SignInAppearance;
