@@ -29,6 +29,11 @@ const NOTHING: MatchesRefreshResult = { scored: 0, skipped: 0, remaining: false 
  * Order matters: preferences, then candidates, then the AI client, so a member
  * with nothing to score never sees `ai-not-connected`. Each batch is saved as
  * it comes back; a provider error stops the round but keeps what was saved.
+ *
+ * A reply that can't be read is asked for once more. Whatever the model still
+ * hasn't scored is set aside (`setAside`): left as a candidate, the same jobs
+ * came first in every later round, spent the member's credit each time, and
+ * kept "Score more" on screen for good. Set-aside jobs stay listed, unscored.
  */
 export class ScoreMatchesUseCase {
     constructor(
@@ -51,14 +56,16 @@ export class ScoreMatchesUseCase {
 
         for (const batch of batches(candidates, MATCH_BATCH_SIZE)) {
             const { system, user } = buildScoringPrompt(profile, batch);
-            // complete() applies our per-provider rate limit itself.
-            const reply = await client.complete({ system, messages: [{ role: "user", content: user }], responseFormat: "json" });
-            const matches = parseScoringReply(reply.text, batch);
-            if (!matches) {
-                skipped += batch.length;
-                continue;
-            }
+            const ask = async () => {
+                // complete() applies our per-provider rate limit itself.
+                const reply = await client.complete({ system, messages: [{ role: "user", content: user }], responseFormat: "json" });
+                return parseScoringReply(reply.text, batch);
+            };
+            const matches = (await ask()) ?? (await ask()) ?? [];
+
             await this.repository.saveScores(userId, matches);
+            const answered = new Set(matches.map((match) => match.jobId));
+            await this.repository.setAside(userId, batch.filter((job) => !answered.has(job.id)).map((job) => job.id));
             scored += matches.length;
             skipped += batch.length - matches.length;
         }

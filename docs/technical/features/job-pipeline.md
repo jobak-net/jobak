@@ -50,12 +50,13 @@ flowchart LR
   - `GET /api/health`.
 
   Every job comes back already shaped like a `jobs` row, plus `source` (the key in `sources.name`, such as `workable_jobs` for jobs.workable.com). Descriptions are sanitized there.
-- **n8n on Hugging Face** runs jobak.net's three workflows. Their JSON lives in the scraper repo (`n8n/`), because they only make sense with that scraper:
+- **n8n on Hugging Face** runs jobak.net's four workflows. Their JSON lives in the scraper repo (`n8n/`), because they only make sense with that scraper:
   - **Collect public**, every 15 minutes: `collect_targets_public(1)` → scrape → upsert.
   - **Collect private**, every 30 minutes: `collect_targets_private(60)` → scrape → upsert.
   - **Expire stale**, nightly at 03:00 UTC: `expire_stale_jobs(30)`.
+  - **Alert**, every hour: `collection_alert()` → a Telegram message when there's something to report ([alerts](#alerts)).
 
-  Each run writes a `collection_runs` row. A failed scrape is logged with `ok = false` and the loop moves on to the next term.
+  Each run writes a `collection_runs` row, with each source's outcome in `sources`. A failed scrape is logged with `ok = false` and the loop moves on to the next term.
 - **No call reaches the Jobak app.** n8n writes to Postgres directly, as the `jobak_collector` role, and keeps no AI key.
 
 ## The database side
@@ -64,11 +65,12 @@ flowchart LR
 |---|---|
 | `026_close_public_job_reads.sql` | Drops the `anon` / `authenticated` read policies on `jobs`, `companies`, `sources` and `regions`, revokes those roles' grants, and keeps RLS on. Listings are public only through Jobak's own endpoints (the public board, the feed). |
 | `027_job_collector.sql` | Adds the `jobak_collector` role, `jobs.updated_at` with its trigger and index, `expire_stale_jobs(days)`, the feed cursor (`feed_cursor`, `get_feed_cursor()`, `set_feed_cursor(ts, id)`), and the `workable_jobs` source. |
+| `029_collection_alert.sql` | Adds `collection_runs.sources` (each source's `source`, `ok` and `count` per run), lets `jobak_collector` read `collection_runs`, and adds `collection_alert(now)`. |
 
 **`jobak_collector`** has no login of its own. A login user is created per n8n instance, `IN ROLE jobak_collector`. It can:
 
 - read, add and update `jobs` (never delete);
-- add `collection_runs` rows;
+- add and read `collection_runs` rows, and run `collection_alert()`;
 - read `sources` and `regions`;
 - run the collection, expiry and cursor functions.
 
@@ -76,7 +78,19 @@ It is refused everywhere else: members, matches, preferences, CVs and keys (SQLS
 
 **`jobs.updated_at`** is set by trigger on every insert and update. It is what the feed orders by, so a job that changes upstream, or gets closed by expiry, travels again.
 
-Tests: [`tests/integration/database/public-reads.test.ts`](../../../tests/integration/database/public-reads.test.ts), [`tests/integration/database/collector-role.test.ts`](../../../tests/integration/database/collector-role.test.ts).
+Tests: [`tests/integration/database/public-reads.test.ts`](../../../tests/integration/database/public-reads.test.ts), [`tests/integration/database/collector-role.test.ts`](../../../tests/integration/database/collector-role.test.ts), [`tests/integration/database/collection-alert.test.ts`](../../../tests/integration/database/collection-alert.test.ts).
+
+## Alerts
+
+The scraper repo's `n8n/alert.json` runs every hour as `jobak_collector`. It calls `collection_alert()` and sends the text to Telegram, or nothing when the function returns `NULL`. The checks are in the database function, where the integration tests cover them:
+
+| Check | When | Repeats |
+|---|---|---|
+| runs with `ok = false` in the last hour, with their term and `detail` (up to 10) | every hour | no: each failure falls in one hourly window |
+| no public or private run in 6 hours, or runs that found no jobs at all | every hour | yes, every hour until it's fixed |
+| sources that found jobs in the 6 days before the last 24 hours and none since | the 08:00 UTC run only | once a day |
+
+A source that never finds anything (Bayt without its browser relay, say) isn't reported, so the daily message doesn't repeat what everyone knows. The alert can't report n8n itself being down. That is what the uptime ping on the Space is for, and the "no run in 6 hours" check covers the workflows being switched off.
 
 ## Scoring (inside the app, with the member's key)
 
@@ -85,14 +99,15 @@ Tests: [`tests/integration/database/public-reads.test.ts`](../../../tests/integr
 1. Reads the member's preferences. Without any, it scores nothing.
 2. Takes up to 40 candidates from `match_candidate_jobs(userId, 40)`. That function already skips jobs scored for this member and narrows by title, country and workplace.
 3. Asks for the member's AI client: `getIntegrationsModule().ai.clientForUser.execute(userId)`. Without a key, it throws `ai-not-connected` (409).
-4. Sends the candidates in batches of 15, one `complete()` call per batch. The prompt and the reply parser are in `domain/match-scoring.ts`. The reply gives a score from 0 to 100, a short reason, the tech stack, the seniority and whether the job is relevant. Entries that don't parse are skipped and counted.
+4. Sends the candidates in batches of 15, one `complete()` call per batch. The prompt and the reply parser are in `domain/match-scoring.ts`. The reply gives a score from 0 to 100, a short reason, the tech stack, the seniority and whether the job is relevant. Entries that don't parse are skipped and counted. A reply that can't be read at all is asked for once more.
 5. Saves each batch as soon as it comes back: an upsert on `(user_id, job_id)` that never touches `is_bookmarked` or `is_applied`. A provider failure therefore keeps the batches already saved.
+   - Whatever the model still hasn't scored is **set aside**: `scored_at` is set and `score` stays null, so the job leaves the candidates. Left in, the same jobs came first every round, spent the member's credit each time and kept "Score more" up for good. A set-aside job stays listed, shown as not scored ("–").
 6. Returns `{ scored, skipped, remaining }`. `remaining` says whether more candidates are waiting.
 
 It's reached three ways:
 
 - **`POST /api/v1/matches/refresh`**: auth required, rate policy `matches.refresh` (4 a minute per user). Contract: `src/shared/contracts/matches.ts`. Each AI call also passes through the provider's own rate policy, inside `complete()`.
-- **The dashboard**: `RefreshMatches` in the `job-search` frontend module runs one refresh per visit when the list shows unscored jobs. It also offers a "Refresh matches" button, which becomes "Score more" while `remaining`. Without a key, the unscored pool still shows, with a link to Settings.
+- **The dashboard**: `RefreshMatches` in the `job-search` frontend module runs one refresh per visit when the list shows unscored jobs and the member has an AI key (`scoresOnOpen`). It also offers a "Refresh matches" button, which becomes "Score more" while `remaining`. Without a key, nothing is sent on open, and the unscored pool still shows. The button then answers with the `ai-not-connected` message and a link to Settings.
 - **MCP**: the `refresh_job_matches` tool. `list_job_matches` then shows the result.
 
 ## The feed (jobak.net publishes, self-hosted installs import)
@@ -136,8 +151,8 @@ A self-hosted dashboard then shows that pool, scored with its own members' keys.
 2. Create the Hugging Face Space for n8n:
    - Postgres-backed (`DB_TYPE=postgresdb`, the `n8n` schema, the session pooler host on Supabase);
    - the `N8N_ENCRYPTION_KEY` secret, `GENERIC_TIMEZONE=UTC`, owner account on.
-3. On staging's database, apply 026 and 027, then create the login users. `jobak_n8n` gets `IN ROLE jobak_collector`. n8n's own login user stays limited to the `n8n` schema.
-4. Import the three workflows from the scraper repo and add the two credentials (scraper URL and secret, Postgres).
+3. On staging's database, apply 026 to 029, then create the login users. `jobak_n8n` gets `IN ROLE jobak_collector`. n8n's own login user stays limited to the `n8n` schema.
+4. Import the four workflows from the scraper repo and add the three credentials (scraper secret, Postgres, the Telegram bot), plus the Telegram chat id in the alert's Set Config.
 5. Point an uptime pinger at the Space every 5 minutes. A free Space sleeps after 48 hours without outside traffic.
 6. Set `JOBS_FEED_ENABLED=true` on jobak.net.
 7. Switch off the Data API in the Supabase project settings, on staging and then production, after checking that no outside tool reads through `/rest/v1/`.

@@ -10,17 +10,17 @@ import { Button } from "@/frontend/shared/ui";
 import type { Job } from "@/shared/contracts/jobs";
 
 import { useRefreshMatches } from "../api/job-search.mutations";
-import { hasUnscored } from "../lib/unscored";
+import { scoresOnOpen } from "../lib/unscored";
 
 /**
  * Scores the member's new jobs with their own AI key.
  *
- * On open, when the list has unscored jobs, it asks once (a save started
- * through TanStack Query, not a data load: the lists themselves come from the
- * server). The button asks again on demand. When something was scored, the
+ * On open, when the list has unscored jobs and the member has an AI key, it
+ * asks once (a save started through TanStack Query, not a data load: the lists
+ * themselves come from the server). The button asks again on demand. When something was scored, the
  * route refreshes so the server-loaded lists show the new scores.
  */
-export function RefreshMatches({ jobs, sample }: { jobs: Job[]; sample: boolean }) {
+export function RefreshMatches({ jobs, sample, aiConnected }: { jobs: Job[]; sample: boolean; aiConnected: boolean }) {
   const router = useRouter();
   const refresh = useRefreshMatches();
   const started = useRef(false);
@@ -33,7 +33,7 @@ export function RefreshMatches({ jobs, sample }: { jobs: Job[]; sample: boolean 
     });
 
   useEffect(() => {
-    if (started.current || !hasUnscored(jobs, sample)) return;
+    if (started.current || !scoresOnOpen(jobs, sample, aiConnected)) return;
     started.current = true;
     run();
     // Once per visit: later changes to `jobs` come from our own refresh.
