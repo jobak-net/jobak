@@ -44,7 +44,7 @@ const MATCHES = `${VISIBLE}
       END`;
 
 const CARD_COLUMNS = `j.public_slug, j.title, j.company, j.location, j.job_type, j.salary_text,
-       COALESCE(j.posted_at_source, j.created_at) AS posted_at, j.tech_stack, s.display_name AS source`;
+       COALESCE(j.posted_at_source, j.created_at) AS posted_at, j.tech_stack`;
 
 interface CardRow {
     public_slug: string;
@@ -55,7 +55,6 @@ interface CardRow {
     salary_text: string | null;
     posted_at: Date | null;
     tech_stack: string[] | null;
-    source: string | null;
 }
 
 interface JobRow extends CardRow {
@@ -80,7 +79,6 @@ function toCard(row: CardRow): PublicJobCard {
         workplace: row.job_type === "remote" || row.job_type === "hybrid" ? row.job_type : "onsite",
         salary: row.salary_text || null,
         postedAt: row.posted_at ? new Date(row.posted_at).toISOString() : null,
-        source: row.source,
         tags: Array.isArray(row.tech_stack) ? row.tech_stack.slice(0, 6) : [],
     };
 }
@@ -107,7 +105,6 @@ export class PgJobBoardRepository implements JobBoardRepository {
             query<CardRow>(
                 `SELECT ${CARD_COLUMNS}
                    FROM jobs j
-                   LEFT JOIN sources s ON s.id = j.source_id
                   WHERE ${MATCHES}
                   ORDER BY j.created_at DESC
                   LIMIT $6 OFFSET $7`,
@@ -123,7 +120,6 @@ export class PgJobBoardRepository implements JobBoardRepository {
         const row = await queryOne<JobRow>(
             `SELECT ${CARD_COLUMNS}, j.description, j.apply_url, c.website, c.linkedin_url, c.careers_url
                FROM jobs j
-               LEFT JOIN sources s ON s.id = j.source_id
                LEFT JOIN companies c ON c.id = j.company_id
               WHERE j.public_slug = $1 AND ${VISIBLE}`,
             [slug],

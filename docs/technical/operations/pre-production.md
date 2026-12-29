@@ -62,13 +62,13 @@ Each item says who can close it:
 
 ## 2. Product decisions
 
-- [ ] **decide: whether the public job board names sources.** The dashboard no longer does, but `/jobs` still shows each listing's source: the card (`job-board/components/job-card.tsx`) and the job page ("via …", and "… lists this role without a description", `job-board/views/job-detail-view.tsx`). The standing rule below argues against it.
 - [ ] **decide: when to promote the talent directory.** It works, but it is `robots: index: false` (`src/app/(public)/talent/page.tsx`) and nothing links to it prominently, because an empty directory is a poor first impression. Once enough members have turned on a public profile, allow indexing and link it.
 
 Decided on 2026-12-27:
 
 - **A member with no matching jobs yet** sees sample jobs with a link to "Find jobs elsewhere" (`/dashboard/job-collection`), to collect jobs for their titles on their own Apify account (`NoMatchesNotice`).
 - **The dashboard doesn't name job sources** (`tests/unit/frontend/job-search/no-source-names.test.ts`).
+- **Nor does the public job board** (decided 2026-12-29): `PublicJob` has no `source`, so neither `/jobs` nor `/api/v1/job-board` carries it. The self-hosted jobs feed keeps it, because imports need it.
 - **One AI provider at a time.** The member's preferred provider is the only one used; switching is their choice in settings.
 - **AI provider marks** stay the abstract stand-ins in `ai-provider-marks.tsx`.
 - **Feedback notifications** go to the collection alert's Telegram bot and chat (see Feedback alerts above).
