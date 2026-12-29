@@ -23,8 +23,8 @@ export function jobBoardMetadata(params: BoardSearchParams): Metadata {
     ? `Latest ${kind}${categoryName} jobs ${scope}`
     : `Latest ${kind}jobs ${scope}`;
   const description =
-    `New ${kind.toLowerCase()}openings ${scope}, collected from Wuzzuf, Bayt, Talent.com, LinkedIn, ` +
-    "remote job boards and companies' own career pages. Free to browse, no account needed.";
+    `New ${kind.toLowerCase()}openings ${scope}, collected from job platforms, remote job boards ` +
+    "and companies' own career pages. Free to browse, no account needed.";
 
   /*
    * Every filtered view points its canonical at the unfiltered page. They are

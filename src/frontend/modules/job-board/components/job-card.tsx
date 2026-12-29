@@ -48,7 +48,6 @@ export function JobCard({ job }: { job: PublicJobCard }) {
       <div className="flex items-center gap-2 mt-auto pt-4 text-xs text-muted-foreground/70">
         <Clock className="w-3 h-3 shrink-0" />
         {formatPostedAt(job.postedAt)}
-        {job.source && <span className="ml-auto truncate">{job.source}</span>}
       </div>
     </Link>
   );

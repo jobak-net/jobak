@@ -60,7 +60,6 @@ export interface PublicJob {
   /** Sanitised HTML — safe to render. */
   description: string;
   applyUrl: string;
-  source: string | null;
   tags: string[];
   companyWebsite: string | null;
   companyLinkedin: string | null;
@@ -70,7 +69,7 @@ export interface PublicJob {
 /** Card-sized subset, for the board. */
 export type PublicJobCard = Pick<
   PublicJob,
-  "slug" | "title" | "company" | "location" | "workplace" | "salary" | "postedAt" | "source" | "tags"
+  "slug" | "title" | "company" | "location" | "workplace" | "salary" | "postedAt" | "tags"
 >;
 
 export interface JobBoardPage {

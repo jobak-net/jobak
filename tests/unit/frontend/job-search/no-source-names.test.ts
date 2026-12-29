@@ -4,11 +4,12 @@ import { join } from "node:path";
 import { test } from "node:test";
 
 /**
- * The owner's decision (2026-12-28): the dashboard doesn't name the job
- * platforms a listing came from. `Job.source` stays in the API, but no
- * dashboard component renders it.
+ * The owner's decisions: the dashboard (2026-12-27) and the public job board
+ * (2026-12-29) don't name the job platform a listing came from. The
+ * dashboard's `Job.source` stays in its API, but no component renders it; the
+ * board's contract has no source at all.
  */
-const DIRS = ["src/frontend/modules/job-search", "src/frontend/modules/dashboard"];
+const DIRS = ["src/frontend/modules/job-search", "src/frontend/modules/dashboard", "src/frontend/modules/job-board"];
 
 function tsxFiles(dir: string): string[] {
     return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -18,7 +19,7 @@ function tsxFiles(dir: string): string[] {
     });
 }
 
-test("no dashboard component shows a job's source", () => {
+test("no dashboard or job board component shows a job's source", () => {
     const offenders = DIRS.flatMap(tsxFiles).filter((file) => /\bjob\.source\b/.test(readFileSync(file, "utf8")));
     assert.deepEqual(offenders, []);
 });

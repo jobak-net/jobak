@@ -65,7 +65,6 @@ export function JobDetailView({ job }: { job: PublicJob }) {
             </Pill>
             {job.salary && <Pill icon={Banknote}>{job.salary}</Pill>}
             <Pill icon={Clock}>{formatPostedAt(job.postedAt)}</Pill>
-            {job.source && <Pill>via {job.source}</Pill>}
           </div>
 
           <div className="flex flex-wrap items-center gap-3 mb-12">
@@ -141,8 +140,8 @@ export function JobDetailView({ job }: { job: PublicJob }) {
           ) : (
             <div className="rounded-2xl border border-border-standard bg-white/2 p-6">
               <p className="text-muted-foreground">
-                {job.source ? `${job.source} lists this role without a description.` : "No description was collected for this role."}{" "}
-                The full posting is on the original listing.
+                No description was collected for this role. The full posting is
+                on the original listing.
               </p>
               <a
                 href={job.applyUrl}

@@ -47,7 +47,7 @@ flowchart TD
 | Workplace | Any · Remote · Hybrid · On-site | any |
 | Search | free text, up to 80 characters | — |
 
-A job's page shows the title, company, place, workplace, salary when known, when it was posted, the site it came from, tags and the full description. Its buttons go to the original listing and, when Jobak found them, the company's own careers page and LinkedIn.
+A job's page shows the title, company, place, workplace, salary when known, when it was posted, tags and the full description. It never names the job platform the listing was collected from (owner's rule); **Apply** goes to the original listing. Its buttons go to the original listing and, when Jobak found them, the company's own careers page and LinkedIn.
 
 ## Rules
 
@@ -55,7 +55,7 @@ A job's page shows the title, company, place, workplace, salary when known, when
 - **The description is cleaned** on the server before it's shown, so a posting can't run scripts on Jobak's page.
 - **Links out are marked** so Jobak doesn't vouch for them, and they open in a new tab.
 - **Search engines see structured job data** on each page, so jobs can appear in Google's job results.
-- **No description?** The page says the source listed none, and links to the full posting.
+- **No description?** The page says none was collected, and links to the full posting.
 
 ## Why it matters to the business
 

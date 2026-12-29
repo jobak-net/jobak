@@ -53,7 +53,7 @@ export function JobBoardView({
             <span className="text-muted-foreground">no account needed.</span>
           </>
         }
-        lead="Collected from Wuzzuf, Bayt, Talent.com, LinkedIn, remote job boards and companies' own career pages. Sign in to have them scored against your profile."
+        lead="Collected from job platforms, remote job boards and companies' own career pages. Sign in to have them scored against your profile."
       />
 
       {/* ── Search ──────────────────────────────────────── */}
