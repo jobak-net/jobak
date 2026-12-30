@@ -18,7 +18,7 @@ const profile: ScoringProfile = {
     field: "software-engineering",
     jobTitles: ["Backend Engineer"],
     keywords: ["node", "postgres"],
-    seniority: "senior",
+    seniorities: ["senior"],
     workModes: ["remote"],
     countries: [],
     worldwide: true,
@@ -160,17 +160,34 @@ describe("toScoringProfile", () => {
             jobTitles: ["Data Analyst"],
             keywords: ["sql"],
             jobTypes: ["full-time"],
-            seniority: "mid",
+            seniorities: ["entry", "mid"],
             field: "data",
         };
         assert.deepEqual(toScoringProfile(preferences), {
             field: "data",
             jobTitles: ["Data Analyst"],
             keywords: ["sql"],
-            seniority: "mid",
+            seniorities: ["entry", "mid"],
             workModes: ["remote", "hybrid"],
             countries: ["EG"],
             worldwide: false,
         });
+    });
+});
+
+describe("seniority in the scoring prompt", () => {
+    test("several levels are listed as alternatives", () => {
+        const { user } = buildScoringPrompt({ ...profile, seniorities: ["entry", "mid"] }, [job("a")]);
+        assert.ok(user.includes("Seniority: entry, mid (any of these)"), user);
+    });
+
+    test("no level reads as not given", () => {
+        const { user } = buildScoringPrompt({ ...profile, seniorities: [] }, [job("a")]);
+        assert.ok(user.includes("Seniority: (not given)"));
+    });
+
+    test("a job clearly outside the levels scores lower", () => {
+        const { user } = buildScoringPrompt(profile, [job("a")]);
+        assert.match(user, /outside the candidate's seniority/);
     });
 });

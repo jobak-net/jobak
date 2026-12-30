@@ -20,7 +20,7 @@ export class PreferencesProfileReader implements ApplicantProfileReader {
       fullName: user.fullName,
       skills: stored?.keywords ?? [],
       targetTitles: stored?.jobTitles ?? [],
-      seniority: stored?.seniority ?? null,
+      seniorities: stored?.seniorities ?? [],
       field: stored?.field ?? null,
       locations: !stored
         ? []

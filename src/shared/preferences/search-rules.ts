@@ -68,7 +68,7 @@ export function applySearchRules(input: JobPreferences): JobPreferences {
     jobTitles: cleanList(input.jobTitles, MAX_TITLES),
     keywords: cleanList(input.keywords, MAX_KEYWORDS),
     jobTypes: pick(input.jobTypes, JOB_TYPES),
-    seniority: input.seniority && SENIORITIES.includes(input.seniority) ? input.seniority : null,
+    seniorities: pick(input.seniorities, SENIORITIES),
     field: input.field?.trim() || null,
   };
 }
@@ -80,6 +80,6 @@ export const EMPTY_PREFERENCES: JobPreferences = {
   jobTitles: [],
   keywords: [],
   jobTypes: [],
-  seniority: null,
+  seniorities: [],
   field: null,
 };

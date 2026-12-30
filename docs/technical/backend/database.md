@@ -128,7 +128,8 @@ erDiagram
         text_array job_titles
         text_array skills
         text_array job_types
-        text seniority
+        text seniority "first of seniorities; old code still reads it"
+        text_array seniorities "levels aimed for; empty = any (033)"
         text field
         boolean onboarding_completed
         text_array ai_providers "order = preference"

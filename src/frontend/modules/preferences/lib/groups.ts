@@ -34,7 +34,7 @@ export function summaryOf(stepId: StepId, d: JobPreferences): string {
         case "titles":
             return d.jobTitles.length ? plural(d.jobTitles.length, "title", "titles") : "Not set";
         case "details": {
-            const n = d.jobTypes.length + (d.seniority ? 1 : 0);
+            const n = d.jobTypes.length + d.seniorities.length;
             return n ? plural(n, "filter", "filters") : "Any";
         }
         default:
@@ -53,7 +53,7 @@ export function groupKey(stepId: StepId, d: JobPreferences): string {
         case "titles":
             return `${sorted(d.jobTitles)}/${sorted(d.keywords)}/${d.field ?? ""}`;
         case "details":
-            return `${sorted(d.jobTypes)}/${d.seniority ?? ""}`;
+            return `${sorted(d.jobTypes)}/${sorted(d.seniorities)}`;
         default:
             return "";
     }

@@ -8,7 +8,7 @@ export const VALID_PREFERENCES: JobPreferences = {
     jobTitles: ["Software Developer"],
     keywords: ["typescript"],
     jobTypes: ["full-time"],
-    seniority: "mid",
+    seniorities: ["entry", "mid"],
     field: "software-engineering",
 };
 

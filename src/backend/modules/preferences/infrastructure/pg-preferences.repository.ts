@@ -2,7 +2,8 @@ import "server-only";
 
 import { query, queryOne } from "@/backend/shared/database";
 
-import type { JobPreferences, JobType, Seniority, StoredPreferences, WorkMode } from "../domain/job-preferences";
+import { legacySeniority, storedSeniorities } from "../domain/job-preferences";
+import type { JobPreferences, JobType, StoredPreferences, WorkMode } from "../domain/job-preferences";
 import type { PreferencesRepository } from "../domain/preferences.repository";
 
 interface PreferencesRow {
@@ -12,6 +13,7 @@ interface PreferencesRow {
     skills: string[] | null;
     job_types: string[] | null;
     seniority: string | null;
+    seniorities: string[] | null;
     field: string | null;
     onboarding_completed: boolean;
 }
@@ -21,7 +23,8 @@ interface PreferencesRow {
  *
  * Column names are the table's historical ones; this file is the only place
  * that knows them. `skills` holds what the app calls keywords, and
- * `work_preference` the work modes.
+ * `work_preference` the work modes. `seniority` is the single level from
+ * before `seniorities` (033), kept in step while old code still uses it.
  */
 export class PgPreferencesRepository implements PreferencesRepository {
     async hasCompletedOnboarding(userId: string): Promise<boolean> {
@@ -34,7 +37,7 @@ export class PgPreferencesRepository implements PreferencesRepository {
 
     async findByUserId(userId: string): Promise<StoredPreferences | null> {
         const row = await queryOne<PreferencesRow>(
-            `SELECT work_preference, location, job_titles, skills, job_types, seniority, field, onboarding_completed
+            `SELECT work_preference, location, job_titles, skills, job_types, seniority, seniorities, field, onboarding_completed
                FROM user_preferences
               WHERE user_id = $1`,
             [userId],
@@ -50,7 +53,7 @@ export class PgPreferencesRepository implements PreferencesRepository {
             jobTitles: row.job_titles ?? [],
             keywords: row.skills ?? [],
             jobTypes: (row.job_types ?? []) as JobType[],
-            seniority: row.seniority as Seniority | null,
+            seniorities: storedSeniorities(row.seniority, row.seniorities),
             field: row.field,
             onboardingCompleted: row.onboarding_completed,
         };
@@ -63,8 +66,8 @@ export class PgPreferencesRepository implements PreferencesRepository {
     async save(userId: string, p: JobPreferences, { completeOnboarding }: { completeOnboarding: boolean }): Promise<void> {
         await query(
             `INSERT INTO user_preferences
-                    (user_id, location, work_preference, job_titles, skills, job_types, seniority, field, onboarding_completed)
-             VALUES ($1, $2::jsonb, $3, $4, $5, $6, $7, $8, $9)
+                    (user_id, location, work_preference, job_titles, skills, job_types, seniority, seniorities, field, onboarding_completed)
+             VALUES ($1, $2::jsonb, $3, $4, $5, $6, $7, $8, $9, $10)
              ON CONFLICT (user_id) DO UPDATE
                 SET location             = EXCLUDED.location,
                     work_preference      = EXCLUDED.work_preference,
@@ -72,6 +75,7 @@ export class PgPreferencesRepository implements PreferencesRepository {
                     skills               = EXCLUDED.skills,
                     job_types            = EXCLUDED.job_types,
                     seniority            = EXCLUDED.seniority,
+                    seniorities          = EXCLUDED.seniorities,
                     field                = EXCLUDED.field,
                     onboarding_completed = user_preferences.onboarding_completed OR EXCLUDED.onboarding_completed`,
             [
@@ -81,7 +85,8 @@ export class PgPreferencesRepository implements PreferencesRepository {
                 p.jobTitles,
                 p.keywords,
                 p.jobTypes,
-                p.seniority,
+                legacySeniority(p.seniorities),
+                p.seniorities,
                 p.field,
                 completeOnboarding,
             ],

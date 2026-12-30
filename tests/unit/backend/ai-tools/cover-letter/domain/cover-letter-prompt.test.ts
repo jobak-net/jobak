@@ -7,7 +7,7 @@ import { companyPagesBlock, COMPANY_PAGES_RULE } from "@/backend/modules/ai-tool
 import { buildCoverLetterPrompt, type CoverLetterBrief } from "@/backend/modules/ai-tools/cover-letter/domain/cover-letter-prompt";
 
 const brief: CoverLetterBrief = {
-  profile: { fullName: "Sam", skills: ["React"], targetTitles: [], seniority: null, field: null, locations: [], workModes: [] },
+  profile: { fullName: "Sam", skills: ["React"], targetTitles: [], seniorities: [], field: null, locations: [], workModes: [] },
   applicant: { name: "Sam", role: "Engineer" },
   job: { company: "Acme", title: "Engineer" },
   scan: scanJobPosting("We build rockets and need a frontend engineer who knows React well."),
