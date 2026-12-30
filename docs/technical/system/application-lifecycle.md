@@ -123,7 +123,7 @@ flowchart TD
 | `/login`, `/register` | `src/app/(auth)/…/[[...rest]]/page.tsx` | none: Clerk's `<SignIn>` / `<SignUp>` | Clerk components |
 | `/onboarding` | `src/app/(onboarding)/onboarding/page.tsx` | `resolveOnboardingAccess("questions")`, `loadOnboardingQuestions` | `OnboardingFlow` |
 | `/onboarding/ai` | `src/app/(onboarding)/onboarding/ai/page.tsx` | `resolveOnboardingAccess("ai-setup")`, `loadAiSetup` | `AiSetupFlow` |
-| `/dashboard` | `src/app/(protected)/dashboard/page.tsx` | `requireDashboardUser`, `loadJobs`, `loadAiSettings`, `loadApplicant` | `OverviewView` |
+| `/dashboard` | `src/app/(protected)/dashboard/page.tsx` | `requireDashboardUser`, `loadJobs`, `loadAiSettings`, `loadApplicant`, `loadApplications` | `OverviewView` |
 | `/dashboard/matches`, `/dashboard/saved` | `…/matches`, `…/saved` | `loadJobs` | `MatchesView`, `SavedJobsView` |
 | `/dashboard/preferences` | `…/preferences` | `loadPreferencesForm` | `PreferencesView` |
 | `/dashboard/settings` | `…/settings` | `requireDashboardUser`, `loadAiSettings` | `SettingsView` |
@@ -131,7 +131,7 @@ flowchart TD
 | `/dashboard/cover-letter`, `cv-review`, `cv-tailor`, `hr-email` | `…/<tool>/page.tsx` | `load<Tool>Page` (user, AI settings, skill manifest, applicant) | `AiToolGate` + `<Tool>View` |
 | `/dashboard/interview-prep` | `…/interview-prep` | `loadInterviewPrepPage` | `InterviewPrepView` (LiveKit, browser only) |
 | `/dashboard/job-collection` | `…/job-collection` | `loadJobCollectionPage` | `JobCollectionView` (Apify, browser only) |
-| `/dashboard/applications` | `…/applications` | none | `ApplicationsView` |
+| `/dashboard/applications` | `…/applications` | `loadApplications` (a promise, read with `use()`) | `ApplicationsView` |
 
 ---
 

@@ -3,8 +3,10 @@ import { ArrowRight } from "lucide-react";
 
 import { JobRow, NoMatchesNotice, RefreshMatches } from "@/frontend/modules/job-search";
 import { Contribute } from "@/frontend/modules/referrals";
-import { APPLICATION_STAGES, MATCH_ACTIVITY, SAMPLE_APPLICATIONS } from "@/frontend/shared/mocks/dashboard";
+import { countByStage, STAGE_STYLES } from "@/frontend/modules/applications";
+import { MATCH_ACTIVITY } from "@/frontend/shared/mocks/dashboard";
 import { Button } from "@/frontend/shared/ui";
+import type { Application } from "@/shared/contracts/applications";
 import type { Job } from "@/shared/contracts/jobs";
 
 import { ActivityChart, StageBars } from "../components/charts";
@@ -22,19 +24,23 @@ import { overviewStats } from "../lib/overview-stats";
  * numbers, activity, applications, tools) sits flat beside it, separated by
  * space and hairlines rather than boxed into cards of equal weight.
  *
- * Real where the data exists — matches, scores and bookmarks come from the
- * user's own jobs — and sample where the feature behind it does not exist yet.
+ * Real where the data exists — matches, scores, bookmarks and applications
+ * come from the user's own data — and sample where the feature behind it does
+ * not exist yet (match activity).
  */
 export function OverviewView({
   firstName,
   jobs,
   sample,
+  applications,
   aiConnected,
   cvSaved,
 }: {
   firstName: string | null;
   jobs: Job[];
   sample: boolean;
+  /** The member's tracker cards (`loadApplications`). */
+  applications: Application[];
   /** At least one AI provider has a stored key: ticks the getting-started step. */
   aiConnected: boolean;
   /** The user has a saved CV (from any AI tool): ticks the "Upload your CV" step. */
@@ -42,11 +48,10 @@ export function OverviewView({
 }) {
   const { avgScore, strong, saved, topMatches } = overviewStats(jobs);
 
-  const stages = APPLICATION_STAGES.map((stage) => ({
-    label: stage.label,
-    color: stage.color,
-    count: SAMPLE_APPLICATIONS.filter((application) => application.stage === stage.id).length,
-  }));
+  const counts = countByStage(applications);
+  const stages = STAGE_STYLES.map((stage) => ({ label: stage.label, color: stage.color, count: counts[stage.id] }));
+  // Applications: the jobs moved past Saved (saved ones are counted beside it).
+  const applied = applications.length - counts.saved;
 
   return (
     <div className="space-y-10">
@@ -84,7 +89,7 @@ export function OverviewView({
               positive: strong > 0,
             },
             { label: "Saved jobs", value: saved },
-            { label: "Applications", value: SAMPLE_APPLICATIONS.length, note: "sample" },
+            { label: "Applications", value: applied },
           ]}
         />
         {sample && <NoMatchesNotice />}
@@ -125,7 +130,7 @@ export function OverviewView({
           </section>
 
           <section className="border-t border-border-subtle pt-8">
-            <RailHeading title="Applications" sample href="/dashboard/applications" linkLabel="Open tracker" />
+            <RailHeading title="Applications" href="/dashboard/applications" linkLabel="Open tracker" />
             <StageBars stages={stages} />
           </section>
 

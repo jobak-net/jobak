@@ -103,6 +103,9 @@ sequenceDiagram
 | `GET /api/v1/ai-tools/skills/[skill]/versions/[version]` | required | — | params `skillVersionParamsSchema` | `aiTools.skills.get` | `fetchSkillVersion` → `useSkillVersion` |
 | `GET /api/v1/jobs` | required | — | — | `jobSearch.listUserJobs` | `loadJobs` (server) |
 | `PUT /api/v1/jobs/[jobId]/bookmark` | required | — | params `jobIdParamsSchema`, body `jobBookmarkSchema` | `jobSearch.setBookmark` | `setBookmark` → `useSetBookmark` |
+| `GET /api/v1/applications` | required | — | — | `applications.list` | `loadApplications` (server) |
+| `PUT /api/v1/applications/[jobId]` | required | — | params `applicationParamsSchema`, body `applicationMoveSchema` | `applications.move` | `moveApplication` → `useMoveApplication` |
+| `DELETE /api/v1/applications/[jobId]` | required | — | params `applicationParamsSchema` | `applications.remove` | `removeApplication` → `useRemoveApplication` |
 | `GET /api/v1/job-fields` | none | — | — | `jobCatalogue.listFields` | `loadOnboardingQuestions`, `loadPreferencesForm` (server) |
 | `GET /api/v1/job-titles` | required | `job-titles` 120/min | query `jobTitleSearchSchema` | `jobCatalogue.search` | `searchJobTitles` → `useJobTitleSearch` |
 | `GET /api/v1/job-board` | none | `job-board` 120/min per IP | query `jobBoardQuerySchema` | `jobBoard.list` | `loadJobBoard` (server) |

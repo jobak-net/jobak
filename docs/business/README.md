@@ -22,7 +22,7 @@ For how it is built, see the [technical documentation](../technical/README.md). 
 | 12 | [Company research](12-company-research.md) | reading the job ad and company site first | Live, optional |
 | 13 | [Interview practice](13-interview-practice.md) | a voice mock interview with feedback | Live, needs LiveKit |
 | 14 | [Find jobs elsewhere](14-find-jobs-elsewhere.md) | searching 39 job sites at once | Live, needs Apify |
-| 15 | [Application tracker](15-application-tracker.md) | stages from saved to offer | Preview: sample data |
+| 15 | [Application tracker](15-application-tracker.md) | stages from saved to an answer | Live |
 | 16 | [Referrals](16-referrals.md) | inviting others with a personal link | Live |
 | 17 | [Feedback and support](17-feedback-and-support.md) | reporting problems, helping the project | Live |
 | 18 | [Settings and account](18-settings-and-account.md) | keys, notifications, leaving | Live, notifications preview |

@@ -70,7 +70,7 @@ The dashboard's **Overview** holds a getting-started list: preferences set, conn
 |---|---|
 | The scorer isn't in this repository | match scores, and their reasons, are written by an outside process. If it stops, jobs still appear, unscored |
 | Settings says matches are scored with the member's key | the AI tab reads "Jobak ranks every match with your own key", but nothing in the app does that ([01](01-product-overview.md)) |
-| The overview's charts are samples | the activity chart and the applications summary use sample data |
+| The overview's activity chart is a sample | the match-activity chart uses sample data |
 
 ---
 

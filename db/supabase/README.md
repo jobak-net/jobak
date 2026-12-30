@@ -32,6 +32,7 @@ comment explains what it does and why; this table is just the map.
 | `023_seed_onet_job_titles.sql` | ~7,600 titles from O*NET 31.0 (CC BY 4.0). **Generated** by `scripts/job-titles/generate-onet-seed.ts`; regenerate as a new seed file for a new O*NET release instead of editing it. |
 | `024_ai_models.sql` | `user_preferences.ai_models`: the AI model each user picked, per provider (`{ provider: modelId }`, no entry = the default). Shape checked here; ids checked by the API. |
 | `025_applicant_cvs.sql` | `user_preferences.applicant_name` (the name on applications, kept apart from the Clerk-synced `users.full_name`) and `user_cvs`: the user's CVs as text, the 5 most recently used, one copy per text (hash). RLS on, browser roles revoked. |
+| `032_application_stages.sql` | `user_job_matches.application_stage` (applied / interviewing / offer / closed, or NULL for saved) and `stage_changed_at`, for the applications tracker; a partial index on the board's rows. |
 
 ## Requirements
 
