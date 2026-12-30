@@ -49,10 +49,10 @@ async function discoverScripts(): Promise<ScriptCategory[]> {
                 // Dynamically import the category from index.ts using file:// URL
                 const absoluteIndexPath = join(process.cwd(), "scripts", entry, "index.ts");
                 const fileUrl = pathToFileURL(absoluteIndexPath).href;
-                const module = await import(fileUrl);
+                const imported = await import(fileUrl);
 
-                if (module.category) {
-                    discovered.push(module.category);
+                if (imported.category) {
+                    discovered.push(imported.category);
                 }
             } catch (error) {
                 console.log(

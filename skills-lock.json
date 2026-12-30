@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "skills": {
+    "steel-browser": {
+      "source": "steel-dev/skills",
+      "sourceType": "github",
+      "skillPath": "steel-browser/SKILL.md",
+      "computedHash": "f1460101850d014cfbd377f1b1baf2fde7c2677d7aa1bec753fa72af19d6d324"
+    },
+    "steel-developer": {
+      "source": "steel-dev/skills",
+      "sourceType": "github",
+      "skillPath": "steel-developer/SKILL.md",
+      "computedHash": "7e6a2d65c1204e660b771755f2c9998ca9433d8fd60cd2f92bacdce36998554f"
+    }
+  }
+}

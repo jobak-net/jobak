@@ -1,0 +1,81 @@
+# Security scanning, separate from CI so a slow or noisy scan never blocks a
+# build, and so it also runs weekly on code nobody touched.
+#
+#   codeql        static analysis of the TypeScript (results: Security tab)
+#   secrets       gitleaks over the whole git history (.gitleaks.toml)
+#   dependencies  on pull requests: fails when a change adds a dependency
+#                 with a known high or critical vulnerability
+#
+# The repository is public, so all three are free. Guide:
+# docs/technical/operations/testing.md#security-checks.
+
+name: Security
+
+on:
+  pull_request:
+    branches: [staging, main]
+  push:
+    branches: [staging, main]
+  schedule:
+    - cron: "0 5 * * 1" # Mondays 05:00 UTC
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  codeql:
+    name: CodeQL
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v4
+        with:
+          languages: javascript-typescript
+
+      - name: Analyze
+        uses: github/codeql-action/analyze@v4
+        with:
+          category: "/language:javascript-typescript"
+
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout (full history)
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      # Free for repositories on a personal account. If the repository moves
+      # to an organization, add a GITLEAKS_LICENSE secret (free from gitleaks.io).
+      - name: Gitleaks
+        uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Findings go to the job summary; commenting on the PR would need
+          # write access this job doesn't otherwise want.
+          GITLEAKS_ENABLE_COMMENTS: false
+
+  dependencies:
+    name: Dependency review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Review dependency changes
+        uses: actions/dependency-review-action@v5
+        with:
+          fail-on-severity: high

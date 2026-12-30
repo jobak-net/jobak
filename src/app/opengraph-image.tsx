@@ -1,5 +1,7 @@
 import { ImageResponse } from "next/og";
 
+import { SITE_URL } from "@/frontend/shared/config";
+
 /**
  * The link preview.
  *
@@ -108,7 +110,7 @@ export default function OpengraphImage() {
                             color: FG_MUTED,
                         }}
                     >
-                        jobak.io
+                        {new URL(SITE_URL).host}
                     </div>
                 </div>
             </div>
