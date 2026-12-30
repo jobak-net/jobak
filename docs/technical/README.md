@@ -241,7 +241,7 @@ These are evidence-based findings, each with the file that shows it. None is a c
 7. **Self-HTTP on the server.** Every server-rendered page reaches data through its own API. The dashboard home makes 4 internal requests, and each one runs the proxy, Clerk's session check and a `users` lookup. This is the price of the frontend/backend split. ([request R2](system/request-lifecycle.md#r2-a-server-rendered-dashboard-page))
 8. **Silent fallbacks to sample data.** `loadJobs` returns `SAMPLE_JOBS` when the API call fails, with a `PreviewNotice` on the matches view. The AI tool loaders treat a failed AI-settings load as "unlocked". ([errors H4](system/error-handling.md#h4-deliberate-soft-failures-fail-open-or-degrade))
 9. **Rate limiting fails open.** If `consume_rate_limit()` errors, the request proceeds. This is deliberate and logged. ([chain C7](backend/call-chains.md#c7-rate-limiting))
-10. **No observability layer.** There is no logger, request id or error tracker: `console.*` with `[module]` prefixes only. Unknown errors are logged and answered as 503. ([errors H5](system/error-handling.md#h5-logging))
+10. **Errors are tracked, logs are not collected.** Unexpected errors (server and browser) go to Sentry when `NEXT_PUBLIC_SENTRY_DSN` is set, with the user id only and no request contents. Logs are still `console.*` with `[module]` prefixes, with no logging library or request id. Unknown errors are logged, reported and answered as 503. ([errors H5](system/error-handling.md#h5-logging), [error tracking](operations/error-tracking.md))
 
 ### Data
 

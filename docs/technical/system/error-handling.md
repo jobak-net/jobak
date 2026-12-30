@@ -174,7 +174,7 @@ Several paths catch an error on purpose and carry on. They're all intentional an
 
 ## H5. Logging
 
-There is no logging library, error tracker or request id. Everything goes to `console.error` / `console.warn` with a bracketed prefix, so the host's log stream is the only record. Production error pages show Next's `digest`, which matches the server log line.
+There is no logging library or request id. Everything goes to `console.error` / `console.warn` with a bracketed prefix, so the host's log stream is the only full record. Unexpected errors are also reported to Sentry when `NEXT_PUBLIC_SENTRY_DSN` is set: route handlers and MCP tools through `reportError`, server rendering through `onRequestError`, the browser through the error pages and the SDK ([error tracking](../operations/error-tracking.md)). Console output is not sent there. Production error pages show Next's `digest`, which matches the server log line.
 
 | Prefix | Source |
 |---|---|
