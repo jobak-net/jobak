@@ -92,6 +92,7 @@ export function withMiddlewares<
       user: null,
       body: undefined,
       query: undefined,
+      trace: { userId: null },
     };
     return run(ctx);
   };

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useTransition } from "react";
+import * as Sentry from "@sentry/nextjs";
 import Link from "next/link";
 import { RotateCw } from "lucide-react";
 
@@ -23,6 +24,8 @@ export default function RootError({ error, retry }: { error: Error & { digest?: 
 
   useEffect(() => {
     console.error("[app] page failed", error);
+    // The boundary caught it, so nothing else reports it. A no-op without Sentry set up.
+    Sentry.captureException(error);
   }, [error]);
 
   return (

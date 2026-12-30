@@ -22,11 +22,13 @@ import { LegalProse, LegalSection, LegalUpdated } from "../components/legal-pros
  *                                         ai-tools/shared/lib/steel-key-store.ts,
  *                                         interview-prep/lib/livekit-settings.ts
  *  - feedback sent to the team's Telegram backend feedback module (notifier)
+ *  - error reports to Sentry (EU)         shared/observability (scrubbing),
+ *                                         instrumentation*.ts, sentry.*.config.ts
  *
  * If any of those change, this page is part of the change. The 2026-12-27
  * additions (CVs, the AI tools, the browser tools, Telegram, AI assistants)
- * are a draft awaiting the owner's legal review: see the pre-production
- * checklist.
+ * and the 2026-12-30 one (Sentry) are a draft awaiting the owner's legal
+ * review: see the pre-production checklist.
  */
 
 export function PrivacyView() {
@@ -44,7 +46,7 @@ export function PrivacyView() {
         lead="What Jobak holds about you when you create an account and use it, who else handles it, and how to have it deleted."
       />
 
-      <LegalUpdated date="27 December 2026" />
+      <LegalUpdated date="30 December 2026" />
 
       <LegalProse>
         <LegalSection id="who-we-are" heading="Who we are">
@@ -125,6 +127,13 @@ export function PrivacyView() {
             to protect sign-in from abuse.
           </p>
           <p>
+            When something breaks, an error report is sent to Sentry so we can
+            fix it: what went wrong, the page and browser it happened in, and
+            your account id if you were signed in. Reports never include what
+            you typed or uploaded, your search terms, your cookies or your IP
+            address.
+          </p>
+          <p>
             We do not use analytics, advertising or tracking cookies.
           </p>
         </LegalSection>
@@ -186,7 +195,7 @@ export function PrivacyView() {
 
         <LegalSection id="sharing" heading="Who else sees it">
           <p>We do not sell your data, and we do not share it for advertising.</p>
-          <p>Four services process it on our behalf:</p>
+          <p>Five services process it on our behalf:</p>
           <ul className="list-disc pl-5 space-y-1.5">
             <li>
               <strong className="text-foreground">Clerk</strong> — runs sign-in
@@ -205,6 +214,11 @@ export function PrivacyView() {
               feedback you send through the site to our team&apos;s chat: its
               category, message, the page it was sent from, and your email if
               you gave one.
+            </li>
+            <li>
+              <strong className="text-foreground">Sentry</strong> — records
+              errors so we can fix them, as described above. Its data is stored
+              in the European Union.
             </li>
           </ul>
           <p>

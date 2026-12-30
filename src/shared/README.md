@@ -24,6 +24,7 @@ barrel could pull server code into the proxy.
 | `referral/` | The referral cookie's name. |
 | `countries/` | The generated MENA country list (`scripts/countries/generate-countries.ts` writes it). |
 | `routes/` | The app's page URLs. |
+| `observability/` | Sentry's settings (`sentryOptions`, off without a DSN) and the scrubbing every report goes through (`scrubEvent`). |
 
 Server-only code — secrets, database clients, request headers — never goes
 here; that's `src/backend/shared/`.
