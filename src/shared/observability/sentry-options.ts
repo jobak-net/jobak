@@ -6,8 +6,9 @@ type StreamedSpanJSON = Parameters<NonNullable<NodeOptions["beforeSendSpan"]>>[0
 /**
  * Sentry's settings, the same in the browser, on the server and at the edge.
  *
- * Sentry is off unless `NEXT_PUBLIC_SENTRY_DSN` is set: then this returns
- * null and no `Sentry.init` runs, so a self-hosted install sends nothing.
+ * Sentry is off unless `NEXT_PUBLIC_SENTRY_DSN` is set, and off whenever
+ * `NEXT_PUBLIC_SENTRY_ENABLED=false`: then this returns null and no
+ * `Sentry.init` runs, so a self-hosted install sends nothing.
  * The DSN is public by design (the browser needs it); the auth token used to
  * upload source maps is not, and is only read at build time.
  *
@@ -59,9 +60,25 @@ const DATA_COLLECTION: ExhaustiveDataCollection = {
   frameContextLines: 5,
 };
 
+const TRUE_VALUES = new Set(["true", "1", "yes", "on"]);
+const FALSE_VALUES = new Set(["false", "0", "no", "off"]);
+
+/**
+ * The switch: `NEXT_PUBLIC_SENTRY_ENABLED=false` turns Sentry off on an
+ * install that has a DSN (a self-hosted copy built from the same settings).
+ * Unset means on, so the hosted site needs only its DSN. A typo throws, like
+ * `AUTH_ENABLED`: the server fails at startup rather than quietly picking.
+ */
+function sentrySwitch(raw: string | undefined): boolean {
+  const value = raw?.trim().toLowerCase();
+  if (!value || TRUE_VALUES.has(value)) return true;
+  if (FALSE_VALUES.has(value)) return false;
+  throw new Error(`NEXT_PUBLIC_SENTRY_ENABLED must be "true" or "false" (got "${raw}").`);
+}
+
 export function sentryOptions(env: Record<string, string | undefined>): SentryOptions | null {
   const dsn = env.NEXT_PUBLIC_SENTRY_DSN?.trim();
-  if (!dsn) return null;
+  if (!sentrySwitch(env.NEXT_PUBLIC_SENTRY_ENABLED) || !dsn) return null;
 
   return {
     dsn,

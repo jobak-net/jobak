@@ -11,6 +11,26 @@ test("sentryOptions is null without a DSN, so Sentry never starts", () => {
   assert.equal(sentryOptions({ NEXT_PUBLIC_SENTRY_DSN: "   " }), null);
 });
 
+test("NEXT_PUBLIC_SENTRY_ENABLED=false keeps Sentry off even with a DSN", () => {
+  for (const value of ["false", "0", "no", "off", " FALSE "]) {
+    assert.equal(sentryOptions({ NEXT_PUBLIC_SENTRY_DSN: DSN, NEXT_PUBLIC_SENTRY_ENABLED: value }), null, value);
+  }
+});
+
+test("Sentry is on with a DSN when NEXT_PUBLIC_SENTRY_ENABLED is unset or true", () => {
+  for (const value of [undefined, "", "true", "1", "yes", "on", "True"]) {
+    assert.ok(sentryOptions({ NEXT_PUBLIC_SENTRY_DSN: DSN, NEXT_PUBLIC_SENTRY_ENABLED: value }), String(value));
+  }
+});
+
+test("NEXT_PUBLIC_SENTRY_ENABLED=true without a DSN still leaves Sentry off", () => {
+  assert.equal(sentryOptions({ NEXT_PUBLIC_SENTRY_ENABLED: "true" }), null);
+});
+
+test("a typo in NEXT_PUBLIC_SENTRY_ENABLED is an error, not a guess", () => {
+  assert.throws(() => sentryOptions({ NEXT_PUBLIC_SENTRY_DSN: DSN, NEXT_PUBLIC_SENTRY_ENABLED: "flase" }), /NEXT_PUBLIC_SENTRY_ENABLED/);
+});
+
 test("sentryOptions sends no personal data and samples a tenth of traces", () => {
   const options = sentryOptions({ NEXT_PUBLIC_SENTRY_DSN: DSN });
   assert.ok(options);

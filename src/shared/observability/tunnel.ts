@@ -1,5 +1,7 @@
 import { POST as forward } from "@sentry/nextjs/tunnel";
 
+import { sentryOptions } from "./sentry-options";
+
 /**
  * Browser error reports are small (no session replay). Anything bigger is
  * refused, so /monitoring can't be used to push large bodies through us.
@@ -19,7 +21,7 @@ export const MAX_ENVELOPE_BYTES = 1024 * 1024;
  * Guide: docs/technical/operations/error-tracking.md
  */
 export async function relayToSentry(request: Request): Promise<Response> {
-  if (!process.env.NEXT_PUBLIC_SENTRY_DSN?.trim()) return new Response(null, { status: 404 });
+  if (!sentryOptions(process.env)) return new Response(null, { status: 404 });
   if (Number(request.headers.get("content-length")) > MAX_ENVELOPE_BYTES) return tooLarge();
 
   const body = await readCapped(request);

@@ -93,3 +93,15 @@ test("with Sentry off, /monitoring is not there", async () => {
     process.env.NEXT_PUBLIC_SENTRY_DSN = dsn;
   }
 });
+
+test("with NEXT_PUBLIC_SENTRY_ENABLED=false, /monitoring is not there even with a DSN", async () => {
+  received.length = 0;
+  process.env.NEXT_PUBLIC_SENTRY_ENABLED = "false";
+  try {
+    const response = await relayToSentry(browserRequest(envelope()));
+    assert.equal(response.status, 404);
+    assert.equal(received.length, 0);
+  } finally {
+    delete process.env.NEXT_PUBLIC_SENTRY_ENABLED;
+  }
+});
