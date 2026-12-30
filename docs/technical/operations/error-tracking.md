@@ -1,6 +1,6 @@
 # Error tracking (Sentry)
 
-Unexpected errors, on the server and in the browser, are sent to Sentry so they're seen and fixed rather than lost in a log. Sentry is off unless `NEXT_PUBLIC_SENTRY_DSN` is set: a self-hosted install, or a build without it, sends nothing. Setup steps for the hosted site: [pre-production checklist](pre-production.md#error-tracking-sentry-guide). Design: [the spec](../design-records/specs/2026-12-30-sentry.md).
+Unexpected errors, on the server and in the browser, are sent to Sentry so they're seen and fixed rather than lost in a log. Sentry is off unless `NEXT_PUBLIC_SENTRY_DSN` is set, and off whenever `NEXT_PUBLIC_SENTRY_ENABLED=false`: a self-hosted install, or a build without a DSN, sends nothing. Setup steps for the hosted site: [pre-production checklist](pre-production.md#error-tracking-sentry-guide). Design: [the spec](../design-records/specs/2026-12-30-sentry.md).
 
 ## What is reported
 
@@ -47,12 +47,13 @@ Wherever a URL is kept, a Telegram bot token in its path (`/bot123:…`, which t
 | Variable | When | Secret |
 |---|---|---|
 | `NEXT_PUBLIC_SENTRY_DSN` | build time and runtime; unset means off | no: the browser needs it |
+| `NEXT_PUBLIC_SENTRY_ENABLED` | build time and runtime; `false` turns Sentry off even with a DSN, unset or `true` leaves it to the DSN, anything else stops the server at startup | no |
 | `SENTRY_ORG`, `SENTRY_PROJECT` | build time, for source maps | no |
 | `SENTRY_AUTH_TOKEN` | build time only, for source maps | yes |
 
 ## Tests
 
-- [`tests/unit/shared/observability/sentry-options.test.ts`](../../../tests/unit/shared/observability/sentry-options.test.ts): off without a DSN, the options, `dataCollection`, and every scrubbing rule.
+- [`tests/unit/shared/observability/sentry-options.test.ts`](../../../tests/unit/shared/observability/sentry-options.test.ts): off without a DSN or with the switch off, the options, `dataCollection`, and every scrubbing rule.
 - [`tests/unit/shared/observability/sentry-sdk-privacy.test.ts`](../../../tests/unit/shared/observability/sentry-sdk-privacy.test.ts): the real SDK end to end, as above.
 - [`tests/unit/backend/shared/http/with-error-handler.test.ts`](../../../tests/unit/backend/shared/http/with-error-handler.test.ts) and [`tests/unit/backend/mcp/lib/run-tool-reporting.test.ts`](../../../tests/unit/backend/mcp/lib/run-tool-reporting.test.ts): the real SDK, its events caught and a transport that sends nothing; one report per unexpected error with the route and user, none for a `BaseError`.
 - [`tests/unit/shared/observability/sentry-tunnel.test.ts`](../../../tests/unit/shared/observability/sentry-tunnel.test.ts): the relay against a local stand-in for Sentry: the envelope arrives, and no IP header, user agent, referer or cookie with it; too large is 413; off is 404.

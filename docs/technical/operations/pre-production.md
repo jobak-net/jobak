@@ -42,7 +42,7 @@ Each item says who can close it:
 ### Error tracking (Sentry) ([guide](error-tracking.md))
 
 - [ ] **config: the Sentry project, in the EU region.** At sentry.io, create an organization with its data stored in the EU (Frankfurt; it can't be moved later), then a Next.js project. Leave Session Replay off.
-- [ ] **config: on Vercel, for production and staging**: `NEXT_PUBLIC_SENTRY_DSN` (the project's DSN; set at build time, like every `NEXT_PUBLIC_*` value), `SENTRY_ORG`, `SENTRY_PROJECT`, and `SENTRY_AUTH_TOKEN` (an organization auth token; it only uploads source maps during the build and is never sent to the browser). Unset DSN means Sentry is off.
+- [ ] **config: on Vercel, for production and staging**: `NEXT_PUBLIC_SENTRY_DSN` (the project's DSN; set at build time, like every `NEXT_PUBLIC_*` value), `SENTRY_ORG`, `SENTRY_PROJECT`, and `SENTRY_AUTH_TOKEN` (an organization auth token; it only uploads source maps during the build and is never sent to the browser). Unset DSN, or `NEXT_PUBLIC_SENTRY_ENABLED=false`, means Sentry is off; leave the switch unset on Vercel.
 - [ ] **config: no IP addresses**: Sentry → Project Settings → Security & Privacy → turn on *Prevent Storing of IP Addresses*. The app already sends none; this keeps it so if that ever changes.
 - [ ] **config: an alert rule**: Sentry → Alerts → "a new issue is created", by email.
 - [ ] **check after deploy**: break something on purpose on staging (for example a page that throws) and see the issue arrive with a readable stack trace and no query string in its URL.

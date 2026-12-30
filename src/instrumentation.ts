@@ -2,7 +2,8 @@ import * as Sentry from "@sentry/nextjs";
 
 /**
  * Runs once when a server starts. Sets up Sentry for that runtime; without
- * `NEXT_PUBLIC_SENTRY_DSN` the config files do nothing.
+ * `NEXT_PUBLIC_SENTRY_DSN`, or with `NEXT_PUBLIC_SENTRY_ENABLED=false`, the
+ * config files do nothing.
  *
  * Guide: docs/technical/operations/error-tracking.md
  */

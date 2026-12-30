@@ -4,13 +4,14 @@ import { sentryOptions } from "@/shared/observability";
 
 /**
  * Sentry in the browser, before the app becomes interactive. Off without
- * `NEXT_PUBLIC_SENTRY_DSN`. No session replay: it records screens, and
+ * `NEXT_PUBLIC_SENTRY_DSN`, or with `NEXT_PUBLIC_SENTRY_ENABLED=false`. No session replay: it records screens, and
  * screens show CVs.
  *
  * Guide: docs/technical/operations/error-tracking.md
  */
 const options = sentryOptions({
   NEXT_PUBLIC_SENTRY_DSN: process.env.NEXT_PUBLIC_SENTRY_DSN,
+  NEXT_PUBLIC_SENTRY_ENABLED: process.env.NEXT_PUBLIC_SENTRY_ENABLED,
   NEXT_PUBLIC_APP_ENV: process.env.NEXT_PUBLIC_APP_ENV,
 });
 
