@@ -25,6 +25,6 @@ export const jobPreferenceSchema = z.object({
   jobTitles: list(text),
   keywords: list(text),
   jobTypes: list(z.enum(["full-time", "part-time", "contract", "freelance"])),
-  seniority: z.enum(["entry", "mid", "senior", "lead"]).nullable(),
+  seniorities: list(z.enum(["entry", "mid", "senior", "lead"])),
   field: text.nullable(),
 }) satisfies z.ZodType<JobPreferences>;

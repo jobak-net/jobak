@@ -58,7 +58,8 @@ export function readProgress(key: string): SavedProgress | null {
                 jobTitles: strings(d.jobTitles),
                 keywords: strings(d.keywords),
                 jobTypes: strings(d.jobTypes) as JobPreferences["jobTypes"],
-                seniority: typeof d.seniority === "string" ? (d.seniority as JobPreferences["seniority"]) : null,
+                // Saved before levels became a list: its one level.
+                seniorities: (typeof d.seniority === "string" ? [d.seniority] : strings(d.seniorities)) as JobPreferences["seniorities"],
                 field: typeof d.field === "string" ? d.field : null,
             }),
         };

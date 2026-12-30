@@ -82,7 +82,7 @@ export function SearchPreview({
     : draft.workModes.map((mode) => WORK_MODE_LABEL[mode]);
   const details = [
     ...draft.jobTypes.map((type) => JOB_TYPE_LABEL[type]),
-    ...(draft.seniority ? [SENIORITY_LABEL[draft.seniority]] : []),
+    ...draft.seniorities.map((level) => SENIORITY_LABEL[level]),
   ];
 
   return (

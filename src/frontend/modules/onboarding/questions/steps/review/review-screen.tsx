@@ -32,7 +32,7 @@ export function ReviewScreen({ draft, goTo }: StepScreenProps) {
         { label: "Job titles", value: list(draft.jobTitles, "Not set"), edit: "titles" },
         { label: "Keywords", value: list(draft.keywords, "None"), edit: "titles" },
         { label: "Contract type", value: list(draft.jobTypes.map((t) => JOB_TYPE_LABEL[t]), "Any"), edit: "details" },
-        { label: "Seniority", value: draft.seniority ? SENIORITY_LABEL[draft.seniority] : "Any level", edit: "details" },
+        { label: "Seniority", value: list(draft.seniorities.map((s) => SENIORITY_LABEL[s]), "Any level"), edit: "details" },
     ];
 
     return (

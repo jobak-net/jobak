@@ -18,8 +18,11 @@ import {
 /** The shapes and query limits are the API contract (`@/shared/contracts/job-catalogue`). */
 export { MAX_QUERY_LENGTH, MIN_QUERY_LENGTH, type JobField, type JobTitleMatch };
 
-/** Suggestions shown under a chosen field. Enough to scan, few enough to ship with the page. */
-export const SUGGESTIONS_PER_FIELD = 12;
+/**
+ * Suggestions shown under a chosen field. Enough to scan, few enough to ship
+ * with the page. 14 since 033 added Software Engineering's 13th and 14th.
+ */
+export const SUGGESTIONS_PER_FIELD = 14;
 
 /** Most results one search returns. */
 export const MAX_SEARCH_RESULTS = 8;

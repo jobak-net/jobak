@@ -30,16 +30,16 @@ export function DetailsScreen({ draft, update }: StepScreenProps) {
 
             <fieldset className="ob-rise" style={riseStyle(1)}>
                 <legend className="text-sm font-medium text-fg-secondary">Seniority</legend>
-                <p className="mt-0.5 text-[13px] text-fg-tertiary">The level you&apos;re aiming for.</p>
+                <p className="mt-0.5 text-[13px] text-fg-tertiary">The levels you&apos;re aiming for. Pick as many as fit.</p>
                 <div className="mt-3 flex flex-wrap gap-2">
-                    <FilterChip neutral selected={draft.seniority === null} onClick={() => update({ seniority: null })}>
+                    <FilterChip neutral selected={draft.seniorities.length === 0} onClick={() => update({ seniorities: [] })}>
                         Any level
                     </FilterChip>
                     {SENIORITIES.map((level) => (
                         <FilterChip
                             key={level}
-                            selected={draft.seniority === level}
-                            onClick={() => update({ seniority: level })}
+                            selected={draft.seniorities.includes(level)}
+                            onClick={() => update({ seniorities: toggle(draft.seniorities, level) })}
                         >
                             {SENIORITY_LABEL[level]}
                         </FilterChip>

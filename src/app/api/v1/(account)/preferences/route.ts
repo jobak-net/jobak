@@ -24,7 +24,7 @@ export const GET = withMiddlewares(
         jobTitles: stored.jobTitles,
         keywords: stored.keywords,
         jobTypes: stored.jobTypes,
-        seniority: stored.seniority,
+        seniorities: stored.seniorities,
         field: stored.field,
       },
     };

@@ -33,6 +33,7 @@ comment explains what it does and why; this table is just the map.
 | `024_ai_models.sql` | `user_preferences.ai_models`: the AI model each user picked, per provider (`{ provider: modelId }`, no entry = the default). Shape checked here; ids checked by the API. |
 | `025_applicant_cvs.sql` | `user_preferences.applicant_name` (the name on applications, kept apart from the Clerk-synced `users.full_name`) and `user_cvs`: the user's CVs as text, the 5 most recently used, one copy per text (hash). RLS on, browser roles revoked. |
 | `032_application_stages.sql` | `user_job_matches.application_stage` (applied / interviewing / offer / closed, or NULL for saved) and `stage_changed_at`, for the applications tracker; a partial index on the board's rows. |
+| `033_titles_and_seniorities.sql` | Forward Deployed Engineer and AI Automation Engineer under Software Engineering; `user_preferences.seniorities` (several levels, empty = any), backfilled from `seniority`, which stays in step for code that still reads it until a later migration drops it. |
 
 ## Requirements
 
