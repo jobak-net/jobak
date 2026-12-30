@@ -21,7 +21,7 @@ flowchart LR
 
 `Dependency review` needs the dependency graph: Settings → Advanced Security → **Dependency graph** on. Without it the check fails with "Forbidden".
 
-Also turn on Settings → Advanced Security → **Private vulnerability reporting**, which [CONTRIBUTING.md](../../../CONTRIBUTING.md) points security reports to.
+Also turn on Settings → Advanced Security → **Private vulnerability reporting**, which [SECURITY.md](../../../SECURITY.md) points security reports to.
 
 ## Ruleset: staging
 

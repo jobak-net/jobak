@@ -22,4 +22,4 @@ Read [AGENTS.md](AGENTS.md) first: it lists the project rules (no backend import
 
 ## Reporting a security problem
 
-Please don't open a public issue. Write to the maintainers privately through GitHub's *Report a vulnerability* (Security tab).
+Please don't open a public issue: see [SECURITY.md](SECURITY.md).
