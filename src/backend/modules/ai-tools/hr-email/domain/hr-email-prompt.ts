@@ -86,7 +86,7 @@ function profileLines(profile: ApplicantProfile): string {
   return [
     profile.targetTitles.length > 0 && `Roles they're looking for: ${profile.targetTitles.join(", ")}`,
     profile.skills.length > 0 && `Skills, tools and domains: ${profile.skills.join(", ")}`,
-    profile.seniority && `Level: ${profile.seniority}`,
+    profile.seniorities.length > 0 && `Level: ${profile.seniorities.join(" or ")}`,
   ]
     .filter(Boolean)
     .join("\n");

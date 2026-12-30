@@ -34,7 +34,7 @@ flowchart LR
         rulesS["validateForCompletion (same rules)<br/><i>src/shared/onboarding/steps</i>"]:::logic
         canon["ResolveTitlesUseCase → canonical titles<br/><i>job-catalogue</i>"]:::logic
     end
-    store[("user_preferences<br/>location JSONB, work_preference, job_titles,<br/>skills (keywords), job_types, seniority, field,<br/>onboarding_completed")]:::db
+    store[("user_preferences<br/>location JSONB, work_preference, job_titles,<br/>skills (keywords), job_types, seniorities, field,<br/>onboarding_completed")]:::db
     read1["ListUserJobsUseCase<br/>(titles, work modes, countries)"]:::logic
     read2["PreferencesProfileReader<br/>(AI tools' applicant profile)"]:::logic
     read3["RunSetupStepUseCase<br/>(funnel and source counts)"]:::logic

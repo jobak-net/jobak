@@ -10,7 +10,8 @@ export interface ApplicantProfile {
   skills: string[];
   /** The titles they search for, first is the main one. */
   targetTitles: string[];
-  seniority: "entry" | "mid" | "senior" | "lead" | null;
+  /** The levels they aim for, in the order of the scale; empty means any. */
+  seniorities: ("entry" | "mid" | "senior" | "lead")[];
   /** The catalogue field their titles come from, e.g. "Software Engineering". */
   field: string | null;
   /** Readable: country names, or "anywhere (remote)". */

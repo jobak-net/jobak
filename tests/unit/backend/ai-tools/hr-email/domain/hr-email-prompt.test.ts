@@ -16,7 +16,7 @@ const request: HrEmailRequest = {
   job: { company: "Acme", title: "Engineer", posting: "We build rockets and need a frontend engineer." },
   context: { theirMessage: "", draft: "", notes: "" },
 };
-const profile = { fullName: "Sam", skills: ["React"], targetTitles: [], seniority: null, field: null, locations: [], workModes: [] };
+const profile = { fullName: "Sam", skills: ["React"], targetTitles: [], seniorities: [] as ("entry" | "mid" | "senior" | "lead")[], field: null, locations: [], workModes: [] };
 const scans = { posting: scanJobPosting(request.job.posting), theirMessage: scanJobPosting("") };
 const pages = [{ url: "https://acme.com/about", title: "About", text: "Acme makes rockets for schools." }];
 
@@ -32,4 +32,13 @@ test("is unchanged without pages", () => {
   assert.deepEqual(buildHrEmailPrompt(request, profile, scans, []), base);
   assert.ok(!base.user.includes("<company_pages>"));
   assert.ok(!base.system.includes(COMPANY_PAGES_RULE));
+});
+
+test("names every level the applicant aims for", () => {
+  const { user } = buildHrEmailPrompt(request, { ...profile, seniorities: ["entry", "mid"] }, scans);
+  assert.ok(user.includes("Level: entry or mid"), user);
+});
+
+test("says nothing about level when none is set", () => {
+  assert.ok(!buildHrEmailPrompt(request, profile, scans).user.includes("Level:"));
 });

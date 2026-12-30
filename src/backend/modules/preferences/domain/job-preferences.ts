@@ -5,7 +5,7 @@ import type {
     Seniority,
     WorkMode,
 } from "@/shared/contracts/preferences";
-import { applySearchRules } from "@/shared/preferences/search-rules";
+import { applySearchRules, SENIORITIES } from "@/shared/preferences/search-rules";
 
 /*
  * The shapes are the API contract (`@/shared/contracts/preferences`) and the
@@ -50,7 +50,32 @@ export function parsePreferences(raw: unknown): JobPreferences {
         jobTitles: strings(input.jobTitles),
         keywords: strings(input.keywords),
         jobTypes: strings(input.jobTypes) as JobType[],
-        seniority: typeof input.seniority === "string" ? (input.seniority as Seniority) : null,
+        seniorities: strings(input.seniorities) as Seniority[],
         field: typeof input.field === "string" ? input.field : null,
     });
+}
+
+const isSeniority = (value: unknown): value is Seniority =>
+    typeof value === "string" && (SENIORITIES as readonly string[]).includes(value);
+
+/**
+ * The levels stored for a member, from the `seniorities` list and the old
+ * single `seniority` column (migration 033).
+ *
+ * Staging and production share one database, and the code from before the
+ * list reads and writes only the old column. This code writes both, the old
+ * column holding the list's first level (`legacySeniority`). So when the old
+ * column holds a level the list doesn't, or is empty while the list isn't,
+ * the old code changed it since, and it wins.
+ */
+export function storedSeniorities(legacy: string | null, list: readonly string[] | null): Seniority[] {
+    const levels = (list ?? []).filter(isSeniority);
+    if (legacy === null) return [];
+    if (!isSeniority(legacy)) return [];
+    return levels.includes(legacy) ? levels : [legacy];
+}
+
+/** What the old single `seniority` column gets: the list's first level, or null for any level. */
+export function legacySeniority(levels: readonly Seniority[]): Seniority | null {
+    return levels[0] ?? null;
 }

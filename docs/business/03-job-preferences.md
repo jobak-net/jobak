@@ -40,7 +40,7 @@ flowchart LR
 | 1 | "Where do you want to work?" | MENA countries, or anywhere in the world for remote roles | yes |
 | 2 | "How do you want to work?" | every arrangement they'd accept: on-site, hybrid, remote. **Skipped** when they chose anywhere in the world | yes, when shown |
 | 3 | "What roles are you looking for?" | job titles, picked from Jobak's catalogue as they type, plus keywords such as skills or tools to match in postings | at least one title |
-| 4 | "Any other preferences?" | contract type and seniority | no: empty means "show everything" |
+| 4 | "Any other preferences?" | contract types and seniority levels, as many of each as fit (Entry and Mid, say) | no: empty means "show everything" |
 | 5 | "Check your answers" | a summary, with Edit beside each answer | — |
 
 Pressing **Start my search** saves the answers and moves on to [connecting an AI](04-connecting-ai.md).

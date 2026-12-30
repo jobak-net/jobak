@@ -22,7 +22,8 @@ export interface ScoringProfile {
     field: string | null;
     jobTitles: string[];
     keywords: string[];
-    seniority: string | null;
+    /** The levels they aim for; empty means any. */
+    seniorities: string[];
     workModes: string[];
     countries: string[];
     worldwide: boolean;
@@ -53,7 +54,7 @@ export function toScoringProfile(preferences: JobPreferences): ScoringProfile {
         field: preferences.field,
         jobTitles: preferences.jobTitles,
         keywords: preferences.keywords,
-        seniority: preferences.seniority,
+        seniorities: preferences.seniorities,
         workModes: preferences.workModes,
         countries: preferences.location.countries,
         worldwide: preferences.location.worldwide,
@@ -75,7 +76,7 @@ export function buildScoringPrompt(profile: ScoringProfile, jobs: ScoringJob[]):
         `Field: ${profile.field || "n/a"}`,
         `Target titles: ${profile.jobTitles.join(", ") || "(any)"}`,
         `Keywords: ${profile.keywords.join(", ") || "(not given)"}`,
-        `Seniority: ${profile.seniority || "(not given)"}`,
+        `Seniority: ${profile.seniorities.length ? `${profile.seniorities.join(", ")} (any of these)` : "(not given)"}`,
         `Work preference: ${profile.workModes.join(", ") || "any"}`,
         `Location: ${location}`,
     ].join("\n");
@@ -98,6 +99,7 @@ export function buildScoringPrompt(profile: ScoringProfile, jobs: ScoringJob[]):
         '"seniority": "junior"|"mid"|"senior"|"lead"|null, "is_relevant": <bool>, ' +
         '"match_reason": "<max 20 words>"}\n\n' +
         "Scoring: 90-100 near-perfect; 70-89 good; 50-69 partial; 30-49 weak; 0-29 poor.\n" +
+        "A job clearly outside the candidate's seniority scores lower.\n" +
         "Set is_relevant false only for a completely unrelated field or recruiter spam.\n" +
         "Return an entry for every job, in order.";
 
