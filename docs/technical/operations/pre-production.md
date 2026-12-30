@@ -37,6 +37,14 @@ Each item says who can close it:
 
 - [ ] **config: `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` on the production deployment**: the same bot and chat as the collection alert. Each feedback submission is then sent to that chat as plain text (category, page, message, the reply address if one was given). Unset, feedback is only stored, which is right for self-hosted installs. Send one from `/feedback` to check it arrives. A failed alert is logged as `[feedback] stored, but the team alert failed` and the submission still succeeds.
 
+### Error tracking (Sentry) ([guide](error-tracking.md))
+
+- [ ] **config: the Sentry project, in the EU region.** At sentry.io, create an organization with its data stored in the EU (Frankfurt; it can't be moved later), then a Next.js project. Leave Session Replay off.
+- [ ] **config: on Vercel, for production and staging**: `NEXT_PUBLIC_SENTRY_DSN` (the project's DSN; set at build time, like every `NEXT_PUBLIC_*` value), `SENTRY_ORG`, `SENTRY_PROJECT`, and `SENTRY_AUTH_TOKEN` (an organization auth token; it only uploads source maps during the build and is never sent to the browser). Unset DSN means Sentry is off.
+- [ ] **config: no IP addresses**: Sentry → Project Settings → Security & Privacy → turn on *Prevent Storing of IP Addresses*. The app already sends none; this keeps it so if that ever changes.
+- [ ] **config: an alert rule**: Sentry → Alerts → "a new issue is created", by email.
+- [ ] **check after deploy**: break something on purpose on staging (for example a page that throws) and see the issue arrive with a readable stack trace and no query string in its URL.
+
 ### Sign-in (Clerk)
 
 - [ ] **config: the production instance**: `npx -y clerk@latest deploy --mode agent --domain jobak.net`.
@@ -56,7 +64,8 @@ Each item says who can close it:
       - saved CVs (`025_applicant_cvs.sql`), and what goes to the member's AI provider under their key;
       - "Tools that run in your browser": Apify (finding jobs elsewhere), Steel (company research) and LiveKit (interview practice), with keys kept in the browser;
       - Telegram as a fourth processor, for feedback;
-      - AI assistants connected over MCP.
+      - AI assistants connected over MCP;
+      - Sentry (EU) as a fifth processor, for error reports (30 December 2026).
 
       Review the whole page, not only the additions. It promises that material changes are emailed to account holders before they take effect: decide whether this draft is one. `/terms` is unchanged.
 - [ ] **decide: a cookie banner.** Clerk sets session cookies; check what the launch regions require.

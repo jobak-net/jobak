@@ -21,7 +21,10 @@ export const proxy = withAuthSession(
 
 export const config = {
   /*
-   * Every page and API route, minus Next internals and static files.
+   * Every page and API route, minus Next internals, static files and
+   * Sentry's tunnel (`/monitoring`, and `/sentry-tunnel`, the route the SDK
+   * writes on Vercel): browser error reports carry no session, and the sign-in
+   * step must not answer them with a redirect.
    *
    * API routes are included because `auth()` inside a route handler depends on
    * `clerkMiddleware()` having seen the request.
@@ -30,7 +33,7 @@ export const config = {
    * anything imported or computed.
    */
   matcher: [
-    "/((?!_next|flags/|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)",
+    "/((?!_next|flags/|monitoring(?:/|$)|sentry-tunnel(?:/|$)|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)",
     "/api(.*)",
   ],
 };

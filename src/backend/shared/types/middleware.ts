@@ -15,6 +15,13 @@ export interface RouteContext {
   body: unknown;
   /** Set by `withValidation` when the route has a `query` schema. */
   query: unknown;
+  /**
+   * What the error handler reports with a failure. One object for the whole
+   * request: each middleware passes a copy of the context to the next, so
+   * `user` set inside never reaches the error handler outside it, but this
+   * reference does. `withAuthentication` fills `userId`.
+   */
+  trace: { userId: string | null };
 }
 
 export type Next = (ctx: RouteContext) => Promise<Response>;

@@ -18,7 +18,7 @@ flowchart TD
     rethrow{"Next control flow?<br/>(redirect, notFound…)<br/>unstable_rethrow"}:::infra
     base{"instanceof BaseError?<br/><i>src/backend/shared/exceptions/base/base-error.ts</i>"}:::err
     known(["status = error.status, headers = error.headers (Retry-After)<br/>body { error: ERROR_MESSAGES[code], code, detail? }"]):::err
-    log["console.error('[api] <label> failed', error)"]:::err
+    log["console.error('[api] <label> failed', error)<br/>reportError → Sentry, tagged with the label and user id (when set up)"]:::err
     unknown(["503 { error: ERROR_MESSAGES['service-unavailable'], code: 'service-unavailable' }<br/>no stack, path or SQL reaches the client"]):::err
     passthrough(["rethrown to Next"]):::infra
 

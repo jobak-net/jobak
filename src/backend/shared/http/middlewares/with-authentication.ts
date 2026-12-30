@@ -20,6 +20,7 @@ export function withAuthentication(mode: AuthMode): Middleware {
     const user = await getAuthModule().getCurrentUser.execute();
     if (!user && mode === "required") throw new UnauthorizedError();
 
+    ctx.trace.userId = user?.id ?? null;
     return next({ ...ctx, user });
   };
 }

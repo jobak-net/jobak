@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import * as Sentry from "@sentry/nextjs";
 
 /**
  * The last line: shown when the root layout itself fails, which no other
@@ -23,6 +24,7 @@ const ACCENT = "#58e68c";
 export default function GlobalError({ error, retry }: { error: unknown; retry: () => void }) {
   useEffect(() => {
     console.error("[app] root layout failed", error);
+    Sentry.captureException(error);
   }, [error]);
 
   const digest =

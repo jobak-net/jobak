@@ -86,7 +86,9 @@ The error handler answers `{ error, code, detail? }`:
   (`new NotFoundError("Not a setup step")`, the fields Zod rejected). Users
   never see it.
 
-Anything else that's thrown is logged with the route's label and answered as
+Anything else that's thrown is logged with the route's label, reported to
+Sentry with the label and the user id when Sentry is set up
+([error tracking](../operations/error-tracking.md)), and answered as
 `service-unavailable` (503) — no paths, stack or database detail reach the
 client. 503, not 500, because the frontend reads it as "couldn't tell", never
 as "signed out". A failed user lookup is also a 503, never a 401: a 401 sends
