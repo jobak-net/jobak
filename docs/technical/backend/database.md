@@ -80,6 +80,7 @@ flowchart LR
 | `PgJobPoolRepository` | `job-search/infrastructure/pg-job-pool.repository.ts` | `jobs` ⨝ `sources`, `regions`; `user_job_matches` | — |
 | `PgSearchStatsRepository` | `job-search/infrastructure/pg-search-stats.repository.ts` | counts over `jobs`, `sources`, `regions` (mirrors `match_candidate_jobs` filters) | — |
 | `PgBookmarkRepository` | `job-search/infrastructure/pg-bookmark.repository.ts` | — | `user_job_matches` upsert `is_bookmarked` |
+| `PgApplicationRepository` | `applications/infrastructure/pg-application.repository.ts` | `user_job_matches` ⨝ `jobs` (active or not) | `user_job_matches` upsert `application_stage`, `is_applied`, `applied_at`, `stage_changed_at` (and `is_bookmarked` for Saved / removal) |
 | `PgMatchScoringRepository` | `job-search/infrastructure/pg-match-scoring.repository.ts` | `match_candidate_jobs()` | `user_job_matches` multi-row upsert of scores (never `is_bookmarked` / `is_applied`) |
 | `PgJobBoardRepository` | `job-board/infrastructure/pg-job-board.repository.ts` | `jobs` ⨝ `companies`, `sources`, `regions` (active, relevant, with slug); the feed: all jobs by `(updated_at, id)` ⨝ `sources`, `regions` | — |
 | `PgJobCatalogueRepository` | `job-catalogue/infrastructure/pg-job-catalogue.repository.ts` | `job_fields`, `job_titles` (trigram search) | — |
@@ -167,6 +168,8 @@ erDiagram
         timestamptz scored_at
         text match_reason
         boolean is_bookmarked "written by the app"
+        text application_stage "applied | interviewing | offer | closed (032)"
+        timestamptz stage_changed_at
     }
     referrals {
         uuid id PK

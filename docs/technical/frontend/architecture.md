@@ -268,7 +268,7 @@ convenience, not a control: the API still refuses the action without the key
 | `referrals` | the referral page, claiming a referral, ways to help | `ReferralsView`, `ReferralClaim`, `Contribute` |
 | `marketing` | the public site: home, about, FAQ, features, how it works, legal, support, nav, footer | one view per page, `Navigation`, `FooterSection`, `AudienceSwitch` |
 | `ai-tools` | cv-review, cv-tailor, cover-letter, interview-prep — one slice each, plus `shared/` | one view per tool |
-| `applications` | the applications tracker (preview) | `ApplicationsView` |
+| `applications` | the applications tracker | `ApplicationsView`, `STAGE_STYLES`, `countByStage`; `server`: `loadApplications` |
 | `settings` | the settings page (preview) | `SettingsView` |
 
 Dependencies between modules, all through public entries: preferences and

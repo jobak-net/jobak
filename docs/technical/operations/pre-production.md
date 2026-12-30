@@ -16,6 +16,7 @@ Each item says who can close it:
 - [ ] **config: bring production up to date.** Run `pnpm db:migrate supabase --dry-run` against it, read the list, then apply it.
       - **`017_clerk_auth.sql` is destructive**: it deletes every existing `users` row and everything that cascades from it. Check whether production has already run it before applying it.
       - **`026`–`030`**: `026` closes database-level public reads on `jobs`, `companies`, `sources` and `regions`. `027` adds the `jobak_collector` role. `028` stops `anon` and `authenticated` calling the older `SECURITY DEFINER` functions ([database](../backend/database.md)). `029` logs each source's count per run and adds the collection alert. `030` moves any Groq key still only in `groq_api_key_encrypted` into `ai_keys_encrypted` and drops the old column; deploy the app from this branch with it, since older code still reads that column.
+      - **`032`** adds `user_job_matches.application_stage` and `stage_changed_at` for the [applications tracker](../features/applications-tracker.md). Run it before deploying the app that reads them: without it, the tracker and the overview's applications summary show an empty board.
 - [ ] **config: after `028`**, check that the company enrichment and LinkedIn posting workflows, if you still run them outside this repo, work as `service_role`.
 - [ ] **config: turn off the Supabase Data API** on staging, then production, after checking that nothing reads through `/rest/v1/`.
 

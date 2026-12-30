@@ -140,34 +140,3 @@ export const MATCH_ACTIVITY: { day: string; matches: number; strong: number }[] 
     { day: "Sat", matches: 11, strong: 3 },
     { day: "Sun", matches: 14, strong: 4 },
 ];
-
-export type ApplicationStage = "saved" | "applied" | "interviewing" | "offer" | "rejected";
-
-export const APPLICATION_STAGES: { id: ApplicationStage; label: string; color: string }[] = [
-    { id: "saved", label: "Saved", color: "var(--fg-tertiary)" },
-    { id: "applied", label: "Applied", color: "var(--hue-1)" },
-    { id: "interviewing", label: "Interviewing", color: "var(--status-amber)" },
-    { id: "offer", label: "Offer", color: "var(--score-high)" },
-    { id: "rejected", label: "Closed", color: "var(--status-rose)" },
-];
-
-export interface Application {
-    id: string;
-    title: string;
-    company: string;
-    stage: ApplicationStage;
-    updated: string;
-    note?: string;
-}
-
-export const SAMPLE_APPLICATIONS: Application[] = [
-    { id: "a1", title: "Senior Frontend Engineer", company: "Talabat", stage: "interviewing", updated: "Today", note: "Technical round Thursday" },
-    { id: "a2", title: "Full-Stack Engineer", company: "Tabby", stage: "applied", updated: "Yesterday" },
-    { id: "a3", title: "React Developer", company: "Instabug", stage: "applied", updated: "2d ago" },
-    { id: "a4", title: "UI Engineer", company: "Careem", stage: "saved", updated: "2d ago" },
-    { id: "a5", title: "Frontend Developer", company: "Vezeeta", stage: "saved", updated: "3d ago" },
-    { id: "a6", title: "Product Engineer", company: "Paymob", stage: "offer", updated: "4d ago", note: "Reply by Sunday" },
-    { id: "a7", title: "Web Engineer", company: "Anghami", stage: "rejected", updated: "1w ago" },
-    { id: "a8", title: "Frontend Lead", company: "Noon", stage: "interviewing", updated: "3d ago", note: "Culture interview booked" },
-];
-

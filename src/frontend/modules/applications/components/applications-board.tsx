@@ -1,44 +1,69 @@
 "use client";
 
-import { useState } from "react";
-import { ChevronRight, StickyNote } from "lucide-react";
+import Link from "next/link";
+import { use } from "react";
+import { X } from "lucide-react";
 
-import {
-    APPLICATION_STAGES,
-    type Application,
-    type ApplicationStage,
-} from "@/frontend/shared/mocks/dashboard";
+import { Button } from "@/frontend/shared/ui";
+import type { Application } from "@/shared/contracts/applications";
+
+import { STAGE_STYLES } from "../config/stages";
+import { useApplicationsBoard } from "../hooks/use-applications-board";
+import { ApplicationCard } from "./application-card";
 
 /**
- * The application tracker as columns.
- *
- * Moving a card is local state only — there is no applications table yet — so
- * the board behaves the way it will, and forgets on reload.
+ * The tracker as five columns, Saved to Closed. The cards come from the
+ * server (`loadApplications`, started by the page); moves are stored as they
+ * happen (`useApplicationsBoard`).
  */
-export function ApplicationsBoard({ initial }: { initial: Application[] }) {
-    const [applications, setApplications] = useState(initial);
+export function ApplicationsBoard({ applications }: { applications: Promise<Application[]> }) {
+    const { cards, error, dismissError, move, remove } = useApplicationsBoard(use(applications));
 
-    function advance(id: string) {
-        setApplications((list) =>
-            list.map((application) => {
-                if (application.id !== id) return application;
-                const order = APPLICATION_STAGES.map((s) => s.id);
-                const next = order[Math.min(order.indexOf(application.stage) + 1, order.length - 1)] as ApplicationStage;
-                return { ...application, stage: next, updated: "Just now" };
-            }),
-        );
-    }
+    if (cards.length === 0) return <EmptyBoard />;
 
+    return (
+        <div className="space-y-3">
+            {error && (
+                <p role="alert" className="flex items-start justify-between gap-3 rounded-control border border-border-subtle px-3 py-2 text-[13px] text-fg-secondary">
+                    {error}
+                    <button type="button" onClick={dismissError} aria-label="Dismiss" className="text-fg-quaternary hover:text-fg-primary">
+                        <X className="size-3.5" />
+                    </button>
+                </p>
+            )}
+            <Columns>
+                {(stage) =>
+                    cards
+                        .filter((card) => card.stage === stage)
+                        .map((card) => (
+                            <ApplicationCard
+                                key={card.jobId}
+                                application={card}
+                                onMove={(to) => move(card.jobId, to)}
+                                onRemove={() => remove(card.jobId)}
+                            />
+                        ))
+                }
+            </Columns>
+        </div>
+    );
+}
+
+/** The columns with no cards, while the board loads. */
+export function BoardSkeleton() {
+    return <Columns>{() => []}</Columns>;
+}
+
+function Columns({ children }: { children: (stage: Application["stage"]) => React.ReactNode[] }) {
     return (
         <div className="-mx-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
             <div className="grid min-w-[960px] grid-cols-5 gap-4">
-                {APPLICATION_STAGES.map((stage, column) => {
-                    const cards = applications.filter((application) => application.stage === stage.id);
-                    const isLast = column === APPLICATION_STAGES.length - 1;
-
+                {STAGE_STYLES.map((stage, column) => {
+                    const cards = children(stage.id);
                     return (
                         <section
                             key={stage.id}
+                            aria-label={stage.label}
                             className="dash-enter rounded-card border border-border-subtle bg-white/1.5 p-3"
                             style={{ "--dash-delay": `${column * 60}ms` } as React.CSSProperties}
                         >
@@ -49,35 +74,8 @@ export function ApplicationsBoard({ initial }: { initial: Application[] }) {
                                 </h2>
                                 <span className="font-mono text-[11px] text-fg-quaternary">{cards.length}</span>
                             </header>
-
                             <ul className="space-y-2">
-                                {cards.map((application) => (
-                                    <li
-                                        key={application.id}
-                                        className="group rounded-control border border-border-subtle bg-(image:--surface-2) p-3 transition-colors hover:border-border-strong"
-                                    >
-                                        <p className="text-[13px] font-medium leading-snug text-fg-primary">{application.title}</p>
-                                        <p className="mt-0.5 text-xs text-fg-tertiary">{application.company}</p>
-                                        {application.note && (
-                                            <p className="mt-2 flex items-start gap-1.5 text-[11.5px] text-fg-secondary">
-                                                <StickyNote className="mt-px size-3 shrink-0 text-fg-quaternary" />
-                                                {application.note}
-                                            </p>
-                                        )}
-                                        <div className="mt-3 flex items-center justify-between">
-                                            <span className="font-mono text-[10px] text-fg-quaternary">{application.updated}</span>
-                                            {!isLast && (
-                                                <button
-                                                    type="button"
-                                                    onClick={() => advance(application.id)}
-                                                    className="flex items-center gap-0.5 rounded-chip px-1.5 py-0.5 text-[11px] text-fg-tertiary opacity-0 transition-opacity hover:bg-white/5 hover:text-fg-primary focus-visible:opacity-100 group-hover:opacity-100"
-                                                >
-                                                    Move on <ChevronRight className="size-3" />
-                                                </button>
-                                            )}
-                                        </div>
-                                    </li>
-                                ))}
+                                {cards}
                                 {cards.length === 0 && (
                                     <li className="rounded-control border border-dashed border-border-standard px-3 py-6 text-center text-xs text-fg-quaternary">
                                         Nothing here
@@ -88,6 +86,20 @@ export function ApplicationsBoard({ initial }: { initial: Application[] }) {
                     );
                 })}
             </div>
+        </div>
+    );
+}
+
+function EmptyBoard() {
+    return (
+        <div className="dash-enter rounded-card border border-dashed border-border-standard px-6 py-12 text-center">
+            <h2 className="text-[15px] font-semibold text-fg-primary">No jobs on your board yet</h2>
+            <p className="mx-auto mt-2 max-w-md text-sm text-fg-tertiary">
+                Bookmark a job in your matches and it appears here under Saved. Move it along as you apply, interview and hear back.
+            </p>
+            <Button variant="primary" size="sm" asChild className="mt-5">
+                <Link href="/dashboard/matches">Review matches</Link>
+            </Button>
         </div>
     );
 }
