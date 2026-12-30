@@ -22,13 +22,15 @@ Each item says who can close it:
 
 ### Job pipeline ([guide](../features/job-pipeline.md))
 
-- [ ] **config: login users**: `jobak_n8n` (`IN ROLE jobak_collector`), plus n8n's own user for its `n8n` schema.
-- [ ] **config: the scraper on Vercel** (private repo `jobak-net/jobak-scraper`), with `SCRAPER_SECRET`.
+- [ ] **config: the login user** `jobak_n8n` (`IN ROLE jobak_collector`) in Jobak's database. It is the only n8n login there: n8n's own data lives in a separate Supabase project.
+- [ ] **config: clean up, if they exist**: an `n8n_app` role or `n8n` schema created earlier in Jobak's staging database are unused leftovers from before n8n got its own project. Drop them.
+- [ ] **config: the scraper on Vercel** (private repo `jobak-net/jobak-scraper`), with `SCRAPER_SECRET`, `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` (a bot from @BotFather and your chat id; the scraper sends the collection alert, because Hugging Face blocks `api.telegram.org`).
 - [ ] **config: n8n on the Hugging Face Space**:
+      - n8n's own database: a Supabase project of its own, with the login `n8n_app` confined to its `n8n` schema, and the Space's `DB_POSTGRESDB_*` secrets pointing at it (steps in the scraper repo's `n8n/README.md`);
       - `N8N_ENCRYPTION_KEY` on the Space;
       - the credentials "Jobak collector (Postgres)" and "Jobak scraper (secret header)", the second with `SCRAPER_SECRET`;
-      - the scraper repo's four workflows (`n8n/`), with the scraper's URL in both collect workflows' Set Config;
-      - **the alert** (`n8n/alert.json`): a Telegram bot from @BotFather, its token in the credential "Jobak alerts (Telegram)", your chat id in the alert's Set Config. Run it once by hand to check a message arrives;
+      - the scraper repo's four workflows (`n8n/`), with the scraper's URL in the Set Config of both collect workflows and the alert;
+      - **the alert** (`n8n/alert.json`): no Telegram credential in n8n; it posts to the scraper's `/api/alert` with the scraper credential. Delete any old "Jobak alerts (Telegram)" credential. Run it once by hand to check it ends at "Anything to report?" (healthy) or that a message arrives;
       - an uptime ping every 5 minutes, so the Space doesn't sleep.
 - [ ] **config: `JOBS_FEED_ENABLED=true` on jobak.net only.** Unset, the feed answers 404, the right default for self-hosted installs.
 - [ ] **config: first run on staging.** One collection run puts jobs on the board, the dashboard's Refresh scores them with your own key, and the `refresh_job_matches` MCP tool works.
