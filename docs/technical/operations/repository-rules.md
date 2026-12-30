@@ -16,7 +16,7 @@ flowchart LR
 | Check (as GitHub lists it) | From | What it runs |
 |---|---|---|
 | `Build & test` | `.github/workflows/ci.yml` | lint, unit and architecture tests, integration tests on Postgres, the production build, the e2e smoke journey |
-| `Branch flow` | `.github/workflows/ci.yml` | fails a pull request into `main` that doesn't come from this repository's `staging` |
+| `Branch flow` | `.github/workflows/branch-flow.yml` | runs only on pull requests into `main`, and again when a pull request's base changes; fails unless it comes from this repository's `staging` |
 | `CodeQL`, `Secret scan`, `Dependency review` | `.github/workflows/security.yml` | static analysis, gitleaks, and new dependencies with known high or critical vulnerabilities |
 
 `Dependency review` needs the dependency graph: Settings → Advanced Security → **Dependency graph** on. Without it the check fails with "Forbidden".
