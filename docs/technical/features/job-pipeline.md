@@ -66,6 +66,7 @@ flowchart LR
 | `026_close_public_job_reads.sql` | Drops the `anon` / `authenticated` read policies on `jobs`, `companies`, `sources` and `regions`, revokes those roles' grants, and keeps RLS on. Listings are public only through Jobak's own endpoints (the public board, the feed). |
 | `027_job_collector.sql` | Adds the `jobak_collector` role, `jobs.updated_at` with its trigger and index, `expire_stale_jobs(days)`, the feed cursor (`feed_cursor`, `get_feed_cursor()`, `set_feed_cursor(ts, id)`), and the `workable_jobs` source. |
 | `029_collection_alert.sql` | Adds `collection_runs.sources` (each source's `source`, `ok` and `count` per run), lets `jobak_collector` read `collection_runs`, and adds `collection_alert(now)`. |
+| `031_ats_sources.sql` | Adds the `lever` and `smartrecruiters` sources, the two company-board systems the scraper added on 2026-12-30. |
 
 **`jobak_collector`** has no login of its own. A login user is created per n8n instance, `IN ROLE jobak_collector`. It can:
 
