@@ -39,7 +39,7 @@ docs/
 │   ├── backend/            architecture, API, auth, proxy, rate limits, AI providers, call chains, database
 │   ├── frontend/           architecture, data fetching, design system, onboarding
 │   ├── features/           one guide per feature (AI tools, job collection, job pipeline, applications tracker, MCP server)
-│   ├── operations/         quick start, scripts, testing, migrations, self-hosting, error tracking, pre-production checklist
+│   ├── operations/         quick start, scripts, testing, migrations, self-hosting, error tracking, pre-production checklist, repository rules
 │   ├── design-records/     specs and plans written before a feature was built
 │   └── archive/            superseded documents, kept for history
 └── site/                   what the portal runs on: data, vendored libraries, build tools
