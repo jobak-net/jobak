@@ -17,7 +17,8 @@ const options = sentryOptions({
 if (options) {
   Sentry.init({
     ...options,
-    // Reports go to our own /monitoring, which the server forwards, so ad blockers don't drop them.
+    // Reports go to our own /monitoring (src/app/monitoring/route.ts), which forwards
+    // only the report itself, so ad blockers don't drop them.
     tunnel: { path: "/monitoring" },
   });
 }

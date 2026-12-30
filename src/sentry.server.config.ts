@@ -15,7 +15,13 @@ const options = sentryOptions({
 if (options) {
   Sentry.init({
     ...options,
-    // Forwards the browser's reports, which go to /monitoring so ad blockers keep them.
-    integrations: [Sentry.serveTunnelIntegration({ path: "/monitoring" })],
+    // Browser reports reach Sentry through our own /monitoring route
+    // (`relayToSentry`), not the SDK's serveTunnelIntegration, which would
+    // pass the visitor's IP address on to Sentry.
+    integrations: [
+      // Telegram's API takes the bot token in the URL: never trace those
+      // calls (the scrubbers also mask the token wherever a URL is kept).
+      Sentry.nativeNodeFetchIntegration({ ignoreOutgoingRequests: (url) => url.startsWith("https://api.telegram.org/") }),
+    ],
   });
 }

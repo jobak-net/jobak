@@ -15,6 +15,13 @@ const options = sentryOptions({ NEXT_PUBLIC_SENTRY_DSN: "https://public@o0.inges
 assert.ok(options);
 
 const sent: string[] = [];
+
+/*
+ * A fake bot token, built from parts: the SDK sends a few source lines around
+ * each stack frame, and a literal here would be found there rather than in
+ * what the app sent. (In the app that line reads `bot${token}`.)
+ */
+const BOT_TOKEN = ["AAH", "secret_Token"].join("-");
 Sentry.init({
   ...options,
   tracesSampleRate: 1,
@@ -28,13 +35,16 @@ Sentry.init({
   }),
 });
 
-test("a request's body, IP address and query string never reach Sentry", async () => {
+test("a request's body, IP address, query string and outgoing URL secrets never reach Sentry", async () => {
   // Loaded after init, so the SDK's HTTP instrumentation sees the server.
   const http = await import("node:http");
   const server = http.createServer((request, response) => {
+    // Stands in for Telegram, whose API takes the bot token in the path.
+    if (request.url?.startsWith("/bot")) return void response.end("{}");
     let body = "";
     request.on("data", (chunk) => (body += chunk));
-    request.on("end", () => {
+    request.on("end", async () => {
+      await fetch(`http://127.0.0.1:${port}/bot123456789:${BOT_TOKEN}/sendMessage`, { method: "POST" });
       Sentry.captureException(new Error("saving the key failed"));
       response.end("ok");
     });
@@ -54,7 +64,7 @@ test("a request's body, IP address and query string never reach Sentry", async (
   assert.ok(sent.some((envelope) => envelope.includes("saving the key failed")), "the error was sent");
   assert.ok(sent.some((envelope) => envelope.includes("\"type\":\"span\"")), "the request's span was sent");
   const everything = sent.join("\n");
-  for (const secret of ["sk-SECRET-123", "MY CV TEXT", "203.0.113.7", "secret-term", "session=abc"]) {
+  for (const secret of ["sk-SECRET-123", "MY CV TEXT", "203.0.113.7", "secret-term", "session=abc", BOT_TOKEN]) {
     assert.equal(everything.includes(secret), false, `${secret} would have been sent`);
   }
 });

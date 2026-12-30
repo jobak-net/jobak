@@ -162,3 +162,19 @@ test("scrubEvent drops the query string from the Next.js request path", () => {
   const event = scrubEvent({ type: undefined, contexts: { nextjs: { request_path: "/jobs?q=cv", router_kind: "App Router" } } });
   assert.deepEqual(event.contexts?.nextjs, { request_path: "/jobs", router_kind: "App Router" });
 });
+
+test("a Telegram bot token in a URL is masked in spans, breadcrumbs and error messages", () => {
+  const url = "https://api.telegram.org/bot123456789:AAH-secret_Token/sendMessage";
+  const encoded = "https://api.telegram.org/bot123456789%3AAAH-secret_Token/sendMessage";
+
+  const span = scrubSpan({
+    name: `POST ${url}`,
+    attributes: { "url.full": url, "http.url": encoded, "url.path": "/bot123456789:AAH-secret_Token/sendMessage" },
+  } as unknown as Parameters<typeof scrubSpan>[0]);
+  const breadcrumb = scrubBreadcrumb({ category: "fetch", data: { method: "POST", url } });
+  const event = scrubEvent({ exception: { values: [{ type: "Error", value: `request to ${url} failed` }] } } as Parameters<typeof scrubEvent>[0]);
+
+  const everything = JSON.stringify([span, breadcrumb, event]);
+  assert.equal(everything.includes("AAH-secret_Token"), false, everything);
+  assert.ok(everything.includes("/bot[redacted]/sendMessage"), "the rest of the URL stays readable");
+});

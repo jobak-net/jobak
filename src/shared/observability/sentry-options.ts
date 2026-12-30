@@ -117,8 +117,15 @@ export function scrubEvent<E extends ErrorEvent>(event: E): E {
  */
 const QUERY_STRING = /\?[^\s#"'=?&]+=[^\s#"']*/g;
 
+/**
+ * A Telegram bot token, which its API takes in the path: "/bot123:AAH…/sendMessage"
+ * (the colon may arrive encoded). The feedback notifier calls it from the server.
+ */
+const BOT_TOKEN = /\/bot\d+(?::|%3A)[\w-]+/gi;
+
+/** Drops query strings and masks secrets carried in URL paths. */
 function stripQuery(text: string): string {
-  return text.replace(QUERY_STRING, "");
+  return text.replace(QUERY_STRING, "").replace(BOT_TOKEN, "/bot[redacted]");
 }
 
 /**
