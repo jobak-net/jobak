@@ -26,6 +26,11 @@ import { cvBlock } from "../../shared/domain/cv-writing";
 const NOT_ANSWERED = "The AI didn't answer this one.";
 const NOT_IN_MATERIAL = "Not in your CV or saved answers.";
 
+/** The user message's own blocks: text inside one must not be able to close it or open another. */
+const BLOCK_TAG = /<(?=\s*\/?\s*(?:job_posting|job|cv|saved_answers|questions)\b)/gi;
+/** Text for a block, with the prompt's own tags kept as text (`&lt;/job_posting>`), so a posting can't forge saved answers. */
+const inert = (text: string) => text.replace(BLOCK_TAG, "&lt;");
+
 /** The system prompt and user message for one form. */
 export function buildApplicationQuestionsPrompt(
   request: ApplicationQuestionsRequest,
@@ -56,20 +61,20 @@ BASIS: <where it came from: cv, saved, posting; comma-separated>
 NEEDS YOU: <what's missing, in one line>`;
 
   const job = [
-    request.job.company.trim() && `Company: ${request.job.company.trim()}`,
-    request.job.title.trim() && `Position: ${request.job.title.trim()}`,
+    request.job.company.trim() && `Company: ${inert(request.job.company.trim())}`,
+    request.job.title.trim() && `Position: ${inert(request.job.title.trim())}`,
   ]
     .filter(Boolean)
     .join("\n");
-  const saved = savedAnswers.length ? savedAnswers.map((s) => `- ${s.label}: ${s.answer}`).join("\n") : "(none)";
+  const saved = savedAnswers.length ? savedAnswers.map((s) => inert(`- ${s.label}: ${s.answer}`)).join("\n") : "(none)";
   const questions = request.questions
-    .map((q, i) => `${i + 1}. ${q.text.trim()}${q.wordLimit ? ` (at most ${q.wordLimit} words)` : ""}`)
+    .map((q, i) => `${i + 1}. ${inert(q.text.trim())}${q.wordLimit ? ` (at most ${q.wordLimit} words)` : ""}`)
     .join("\n");
 
   const blocks = [
     job && `<job>\n${job}\n</job>`,
-    `<job_posting>\n${scan.cleaned.trim()}\n</job_posting>`,
-    cvBlock(request.cv),
+    `<job_posting>\n${inert(scan.cleaned.trim())}\n</job_posting>`,
+    cvBlock({ ...request.cv, text: inert(request.cv.text) }),
     `<saved_answers>\n${saved}\n</saved_answers>`,
     `<questions>\n${questions}\n</questions>`,
   ].filter(Boolean);
