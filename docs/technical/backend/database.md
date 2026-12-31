@@ -26,6 +26,7 @@ flowchart LR
         refs["referrals · PgReferralRepository"]:::db
         fb["feedback · PgFeedbackRepository"]:::db
         tal["talent · PgPublicTalentRepository"]:::db
+        notif["notifications · PgNotificationRepository"]:::db
         rl["shared/rate-limit · PgRateLimitStore"]:::infra
     end
     helpers["query · queryOne · transaction<br/><i>src/backend/shared/database/client.ts</i><br/>getPool() — globalThis, max 10, TLS via ssl.ts"]:::infra
@@ -43,6 +44,7 @@ flowchart LR
     rf[("referrals")]:::db
     fbt[("feedback")]:::db
     pt[("public_talent (view)")]:::db
+    ns[("notification_settings")]:::db
     rlt[("rate_limits via consume_rate_limit()")]:::db
 
     mods --> helpers
@@ -65,6 +67,8 @@ flowchart LR
     refs --> users
     fb --> fbt
     tal --> pt
+    notif --> ns
+    notif --> jobs
     rl --> rlt
 
     classDef db fill:#dcfce7,stroke:#16a34a,color:#14532d
@@ -87,19 +91,21 @@ flowchart LR
 | `PgReferralRepository` | `referrals/infrastructure/referral.repository.ts` | `referrals` ⨝ `users` | `INSERT … SELECT … ON CONFLICT (referred_id) DO NOTHING` |
 | `PgFeedbackRepository` | `feedback/infrastructure/pg-feedback.repository.ts` | — | `feedback` insert |
 | `PgPublicTalentRepository` | `talent/infrastructure/pg-public-talent.repository.ts` | `public_talent` view | — |
+| `PgNotificationRepository` | `notifications/infrastructure/pg-notification.repository.ts` | `notification_settings`; `new_matching_jobs()` (count and newest) | `notification_settings` upsert `new_matches`, `seen_at` |
 | `PgRateLimitStore` | `backend/shared/rate-limit/pg-rate-limit.store.ts` | — | `consume_rate_limit()`, `sweep_rate_limits()` |
 
 ---
 
 ## G2. Tables and relationships
 
-**What it shows:** the tables the application reads or writes, with the columns that matter to it. Tables that only outside workflows use (`collection_runs`, `collection_cursor`, `feed_cursor`, `search_requests`, `user_marketing`, `waitlist`, `linkedin_post_cursor`) are left out. **Source:** migrations `001`–`030` (later `ALTER`s folded in).
+**What it shows:** the tables the application reads or writes, with the columns that matter to it. Tables that only outside workflows use (`collection_runs`, `collection_cursor`, `feed_cursor`, `search_requests`, `user_marketing`, `waitlist`, `linkedin_post_cursor`) are left out. **Source:** migrations `001`–`034` (later `ALTER`s folded in).
 
 <!-- diagram: db-erd -->
 ```mermaid
 erDiagram
     users ||--o| user_preferences : "user_id (cascade)"
     users ||--o{ user_cvs : "user_id (cascade)"
+    users ||--o| notification_settings : "user_id (cascade)"
     users ||--o{ user_job_matches : "user_id (cascade)"
     users ||--o| user_profiles : "user_id (cascade)"
     users ||--o{ referrals : "referrer_id (cascade)"
@@ -137,6 +143,11 @@ erDiagram
         jsonb ai_models "provider → model id"
         text applicant_name
         text apify_key_encrypted "unused by src/"
+    }
+    notification_settings {
+        uuid user_id PK "FK users (034)"
+        boolean new_matches "the bell's switch, default true"
+        timestamptz seen_at "last opened the bell; null until the first visit"
     }
     user_cvs {
         uuid id PK
@@ -279,6 +290,7 @@ There is no Redis or other external cache. All caching is in-process memory or i
 | triggers `*_updated_at` → `set_updated_at()` | `001`, `006`, `010`, `014` | `users`, `user_preferences`, `companies`, `user_profiles` |
 | trigger `jobs_touch_updated_at`, index `idx_jobs_updated_at_id` | `027` | keeps `jobs.updated_at`, which the jobs feed orders and pages by |
 | `match_candidate_jobs(user, limit)` | `001`/`012` | `ScoreMatchesUseCase`'s candidates (`PgSearchStatsRepository` also copies its filters) |
+| `new_matching_jobs(user, since)` | `034` | the bell's count: `match_candidate_jobs`' filter for jobs first seen (`created_at`) after `since` and not in the member's `user_job_matches`. The twin of 012: change one, change both (`tests/integration/database/notifications.test.ts` holds them to the same answer) |
 | view `public_talent` (`security_barrier`) | `010` | the talent directory: published profiles only, each field gated by its own toggle |
 | `CHECK` constraints | `020`, `021`, `024`, `025` | location shape, worldwide implies remote, `ai_models` shape, applicant name and CV bounds |
 

@@ -1,6 +1,6 @@
 # 18. Settings and account
 
-Where a member manages what Jobak connects to on their behalf, and their account itself. Settings has six tabs. Two keep things on Jobak's server, three keep them only in this browser, and one is a preview.
+Where a member manages what Jobak connects to on their behalf, and their account itself. Settings has six tabs. Three keep things on Jobak's server, and three keep them only in this browser.
 
 **Previous:** [17. Feedback and support](17-feedback-and-support.md) · **Next:** [19. AI assistants](19-ai-assistants.md) · [All flows](README.md)
 
@@ -14,17 +14,16 @@ flowchart LR
     subgraph server["Kept by Jobak"]
         ai["AI<br/>keys (encrypted) ·<br/>preferred provider · model"]:::db
         acct["Account<br/>name · email · sign-in<br/>(through Clerk)"]:::db
+        notif["Notifications<br/>new matching jobs: on / off"]:::db
     end
     subgraph browser["Kept only in this browser"]
         apify["Job collection<br/>Apify token"]:::ext
         lk["Interview practice<br/>LiveKit ID + agent"]:::ext
         steel["Web research<br/>Steel key"]:::ext
     end
-    notif["Notifications<br/>preview: not saved"]:::err
 
     classDef db fill:#dcfce7,stroke:#16a34a,color:#14532d
     classDef ext fill:#ffedd5,stroke:#ea580c,color:#7c2d12
-    classDef err fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
 ```
 
 ## The tabs
@@ -35,7 +34,7 @@ flowchart LR
 | **Job collection** | add, replace or remove the Apify token. See [14](14-find-jobs-elsewhere.md) | this browser |
 | **Interview practice** | the LiveKit setup wizard. See [13](13-interview-practice.md) | this browser |
 | **Web research** | save, test or remove the Steel key. See [12](12-company-research.md) | this browser |
-| **Notifications** | switches for new strong matches, a weekly digest and application reminders | **nowhere yet** |
+| **Notifications** | one switch, **New matching jobs** (on by default): the bell at the top of the dashboard shows jobs matching the member that arrived since they last opened it. See [05](05-job-matches.md#the-bell) | Jobak's database |
 | **Account** | who's signed in; email, sign-in methods, password and two-step verification are under **Manage account** in the avatar menu | Clerk |
 
 Job preferences are changed on their own page, **Preferences** ([03](03-job-preferences.md)).
@@ -75,7 +74,7 @@ When sign-in is turned off (a single person running their own copy), the Account
 
 | Gap | Detail |
 |---|---|
-| Notifications aren't saved | the switches are on-screen only, and Jobak sends no emails |
+| Notifications are in-app only | the bell is the only place they show: Jobak sends no emails, digests or reminders |
 | The AI tab mentions match scoring | it says matches are ranked with the member's key; scoring runs outside the app ([05](05-job-matches.md#gaps-worth-knowing)) |
 | Browser-only keys need re-entering per device | by design: Jobak never holds them |
 
