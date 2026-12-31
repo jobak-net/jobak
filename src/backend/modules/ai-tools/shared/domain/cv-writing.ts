@@ -1,6 +1,8 @@
 import { AI_TELL_WORDS } from "@/shared/ai-tools";
 import type { CvInput } from "@/shared/contracts/cv-review";
 
+import { inertTags } from "./prompt-text";
+
 /**
  * What every CV the tools rewrite (CV review's improved CV, CV tailoring's
  * tailored CV) must follow, in the prompts' words. Each rule is here because
@@ -38,10 +40,10 @@ const SOURCE: Record<CvInput["source"], string> = {
 /** Where the CV's text came from, for a prompt. */
 export const cvSourceNote = (cv: CvInput) => SOURCE[cv.source];
 
-/** The CV for a prompt, marked as the applicant's document. */
+/** The CV for a prompt, marked as the applicant's document; its text can't close the block (`inertTags`). */
 export function cvBlock(cv: CvInput): string {
   const pages = cv.pages ? `, ${cv.pages} page${cv.pages === 1 ? "" : "s"}` : "";
   return `<cv source="${cv.source}${pages}">
-${cv.text.trim()}
+${inertTags(cv.text.trim())}
 </cv>`;
 }

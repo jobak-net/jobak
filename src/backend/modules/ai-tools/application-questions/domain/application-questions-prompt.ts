@@ -9,6 +9,7 @@ import {
 } from "@/shared/contracts/application-questions";
 
 import { cvBlock } from "../../shared/domain/cv-writing";
+import { inertTags as inert } from "../../shared/domain/prompt-text";
 
 /**
  * The prompt of the Application questions tool, built on its skill
@@ -25,11 +26,6 @@ import { cvBlock } from "../../shared/domain/cv-writing";
 
 const NOT_ANSWERED = "The AI didn't answer this one.";
 const NOT_IN_MATERIAL = "Not in your CV or saved answers.";
-
-/** The user message's own blocks: text inside one must not be able to close it or open another. */
-const BLOCK_TAG = /<(?=\s*\/?\s*(?:job_posting|job|cv|saved_answers|questions)\b)/gi;
-/** Text for a block, with the prompt's own tags kept as text (`&lt;/job_posting>`), so a posting can't forge saved answers. */
-const inert = (text: string) => text.replace(BLOCK_TAG, "&lt;");
 
 /** The system prompt and user message for one form. */
 export function buildApplicationQuestionsPrompt(
@@ -74,7 +70,7 @@ NEEDS YOU: <what's missing, in one line>`;
   const blocks = [
     job && `<job>\n${job}\n</job>`,
     `<job_posting>\n${inert(scan.cleaned.trim())}\n</job_posting>`,
-    cvBlock({ ...request.cv, text: inert(request.cv.text) }),
+    cvBlock(request.cv),
     `<saved_answers>\n${saved}\n</saved_answers>`,
     `<questions>\n${questions}\n</questions>`,
   ].filter(Boolean);
