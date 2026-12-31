@@ -71,6 +71,9 @@ jobs:
       - name: Unit and architecture tests
         run: pnpm run test
 
+      - name: Docs portal tests
+        run: pnpm run test:docs
+
       - name: Integration tests
         run: pnpm run test:integration
 
