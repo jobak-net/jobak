@@ -55,7 +55,7 @@ export default function RootLayout({
         ) : (
           app
         )}
-        {/* Every page, until this browser dismisses it. Not a consent prompt: only essential cookies are set. */}
+        {/* Every page but onboarding, until this browser dismisses it. Not a consent prompt: only essential cookies are set. */}
         <CookieNotice />
       </body>
     </html>
