@@ -2,12 +2,13 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Bell, Menu, Search } from "lucide-react";
+import { Menu, Search } from "lucide-react";
 import { UserButton } from "@clerk/nextjs";
 
 import { useAuthEnabled } from "@/frontend/shared/providers";
 import { cn } from "@/frontend/shared/lib";
 import { JobakLogo } from "@/frontend/shared/ui";
+import { NotificationBell } from "@/frontend/modules/notifications";
 
 interface TopbarProps {
     onMenuClick: () => void;
@@ -27,14 +28,13 @@ interface TopbarProps {
  * one inch apart was redundant.
  *
  * Search goes to Job matches with the query in the URL, so a result list can be
- * shared and survives a reload. The bell is a placeholder until job alerts
- * exist — it opens a panel that says so rather than pretending.
+ * shared and survives a reload. The bell (the notifications module) shows the
+ * jobs matching the member that arrived since they last opened it.
  */
 export function Topbar({ onMenuClick, userInitials }: TopbarProps) {
     const router = useRouter();
     const authEnabled = useAuthEnabled();
     const [query, setQuery] = useState("");
-    const [alertsOpen, setAlertsOpen] = useState(false);
 
     function submitSearch(event: React.FormEvent) {
         event.preventDefault();
@@ -72,26 +72,7 @@ export function Topbar({ onMenuClick, userInitials }: TopbarProps) {
 
             <div className="flex items-center gap-2 sm:gap-3">
 
-                <div className="relative">
-                    <button
-                        type="button"
-                        onClick={() => setAlertsOpen((open) => !open)}
-                        aria-label="Notifications"
-                        aria-expanded={alertsOpen}
-                        className="relative flex size-9 items-center justify-center rounded-control text-fg-tertiary transition-colors hover:bg-white/4 hover:text-fg-primary"
-                    >
-                        <Bell className="size-[18px]" />
-                        <span className="absolute right-2 top-2 size-1.5 rounded-full bg-accent" />
-                    </button>
-                    {alertsOpen && (
-                        <div className="absolute right-0 top-11 w-72 rounded-card border border-border-standard bg-bg-panel p-4 shadow-2xl">
-                            <p className="text-sm font-medium text-fg-primary">Job alerts are coming</p>
-                            <p className="mt-1 text-[13px] leading-relaxed text-fg-tertiary">
-                                You&apos;ll be told here when strong new matches land. Until then, check Job matches.
-                            </p>
-                        </div>
-                    )}
-                </div>
+                <NotificationBell />
 
                 {authEnabled ? (
                     <UserButton />
