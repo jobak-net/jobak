@@ -10,9 +10,11 @@ const SUMMARIES: Record<string, string> = {
   cv_review_skill: "Jobak's method for scoring and improving your CV.",
   cv_tailor_skill: "Jobak's method for fitting your CV to one job.",
   hr_email_skill: "Jobak's method for an email to HR or a recruiter.",
+  application_questions_skill: "Jobak's method for answering an application form's questions.",
   get_job_preferences: "The roles, places and job types you're looking for.",
   list_saved_cvs: "Your saved CVs, and the name you apply with.",
   get_saved_cv: "The full text of one saved CV.",
+  list_saved_answers: "Your saved answers for forms: salary, notice period and the like.",
   list_job_matches: "Your job matches, best first.",
   refresh_job_matches: "Scores new jobs against your profile, with your own AI key.",
   bookmark_job: "Saves a job to your bookmarks, or removes it.",
@@ -63,6 +65,13 @@ export const EXAMPLE_REQUESTS: readonly ExampleRequest[] = [
     prompt: "Write a short email to the recruiter at …",
     tools: ["hr_email_skill", "list_saved_cvs", "get_saved_cv"],
     reply: "Here's a short email with a clear subject line, ready to send with your CV attached.",
+  },
+  {
+    id: "questions",
+    label: "Answer form questions",
+    prompt: "Answer these application questions for this job: …",
+    tools: ["application_questions_skill", "list_saved_answers", "list_saved_cvs", "get_saved_cv"],
+    reply: "Here are your answers within each word limit. Two need a fact only you have: your notice period and your start date.",
   },
 ];
 

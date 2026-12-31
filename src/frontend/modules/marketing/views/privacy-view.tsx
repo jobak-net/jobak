@@ -17,6 +17,7 @@ import { LegalProse, LegalSection, LegalUpdated } from "../components/legal-pros
  *  - the opt-in public profile            010_public_profiles.sql
  *  - referrals and what a referrer sees   019_referrals.sql, modules/referrals
  *  - the name and CVs kept for the tools  025_applicant_cvs.sql (5 per user)
+ *  - saved answers for forms             037_applicant_saved_answers.sql (20 per user)
  *  - text sent to the member's AI         modules/integrations/ai (their key)
  *  - Apify, Steel, LiveKit in the browser job-collection/lib/token-store.ts,
  *                                         ai-tools/shared/lib/steel-key-store.ts,
@@ -112,7 +113,11 @@ export function PrivacyView() {
               </strong>{" "}
               — so the AI tools don&apos;t ask for them every time. A CV is
               read in your browser and only its text is sent to us; we keep the
-              five you used most recently, and you can delete any of them.
+              five you used most recently, and you can delete any of them. The
+              same goes for the saved answers you keep for application forms,
+              such as your expected salary or notice period: up to twenty, edited
+              on the Application questions page, and sent only to your own AI
+              with the questions you ask it to answer.
             </li>
             <li>
               <strong className="text-foreground">Who referred you</strong> — if
@@ -280,7 +285,8 @@ export function PrivacyView() {
             When you connect an AI provider&apos;s key, what a request needs is
             sent to that provider under your key, as you asked: the jobs being
             ranked and the titles you want, and when you use an AI tool, the CV
-            and job details you gave it. Each service is bound to use the data
+            and job details you gave it, and your saved answers for application
+            questions. Each service is bound to use the data
             only to provide that service. We will also disclose data where the
             law requires it.
           </p>
@@ -289,7 +295,7 @@ export function PrivacyView() {
             <Link href="/dashboard/mcp" className="text-accent-text underline underline-offset-2">
               MCP page
             </Link>
-            ), it can read your preferences, matches and saved CVs, and bookmark
+            ), it can read your preferences, matches, saved CVs and saved answers, and bookmark
             jobs or refresh your matches for you, after you sign in to approve
             it. Your agreement
             with that assistant covers what it does with them.
@@ -299,7 +305,7 @@ export function PrivacyView() {
         <LegalSection id="how-long" heading="How long we keep it">
           <p>
             For as long as your account exists. Deleting it removes your
-            preferences, matches, keys, saved CVs and profile from our database. Feedback
+            preferences, matches, keys, saved CVs and answers, and profile from our database. Feedback
             you sent through the site is kept, with nothing left linking it to
             you.
           </p>

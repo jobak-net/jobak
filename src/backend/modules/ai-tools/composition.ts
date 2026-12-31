@@ -1,7 +1,9 @@
 import "server-only";
 
+import { getApplicantModule } from "@/backend/modules/applicant";
 import { getIntegrationsModule, type AiProviderId } from "@/backend/modules/integrations";
 
+import { AnswerApplicationQuestionsUseCase } from "./application-questions/application/answer-application-questions.use-case";
 import { WriteCoverLetterUseCase } from "./cover-letter/application/write-cover-letter.use-case";
 import { ImproveCvUseCase } from "./cv-review/application/improve-cv.use-case";
 import { ReviewCvUseCase } from "./cv-review/application/review-cv.use-case";
@@ -14,11 +16,13 @@ import { GitHubSkillRepository } from "./skills/infrastructure/github-skill.repo
 
 /**
  * The AI tools module's composition root: one use case per tool, each in its
- * own folder (`cover-letter/`, `cv-review/`, `cv-tailor/`, `hr-email/`). Every tool
- * gets its AI the same way — `clientForUser` from the integrations module —
- * so none of them knows which provider it runs on.
+ * own folder (`application-questions/`, `cover-letter/`, `cv-review/`, `cv-tailor/`,
+ * `hr-email/`). Every tool gets its AI the same way — `clientForUser` from the
+ * integrations module — so none of them knows which provider it runs on.
  */
 export interface AiToolsModule {
+  /** `POST /api/v1/ai-tools/application-questions`. */
+  applicationQuestions: AnswerApplicationQuestionsUseCase;
   /** `POST /api/v1/ai-tools/cover-letter`. */
   coverLetter: WriteCoverLetterUseCase;
   cvReview: {
@@ -44,7 +48,7 @@ export interface AiToolsModule {
   };
 }
 
-const VERSION = 9;
+const VERSION = 10;
 
 const globalForAiTools = globalThis as unknown as {
   aiToolsModule?: AiToolsModule;
@@ -57,7 +61,10 @@ export function getAiToolsModule(): AiToolsModule {
     const skills = new GitHubSkillRepository();
     const profiles = new PreferencesProfileReader();
     const aiFor = (userId: string, provider: AiProviderId) => integrations.ai.clientForUser.execute(userId, { provider });
+    // The member's saved answers belong to the applicant module; this tool only reads them.
+    const savedAnswers = { forUser: (userId: string) => getApplicantModule().savedAnswers.execute(userId) };
     globalForAiTools.aiToolsModule = {
+      applicationQuestions: new AnswerApplicationQuestionsUseCase(savedAnswers, aiFor),
       coverLetter: new WriteCoverLetterUseCase(profiles, aiFor),
       cvReview: { review: new ReviewCvUseCase(profiles, aiFor), improve: new ImproveCvUseCase(profiles, aiFor) },
       cvTailor: { analyze: new AnalyzeCvFitUseCase(aiFor), tailor: new TailorCvUseCase(aiFor) },

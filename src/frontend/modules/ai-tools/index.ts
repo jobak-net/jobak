@@ -6,10 +6,12 @@
  *
  * Live: cover letter (docs/technical/features/cover-letter.md), CV review
  * (docs/technical/features/cv-review.md), CV tailoring (docs/technical/features/cv-tailor.md),
- * email to HR (docs/technical/features/hr-email.md).
+ * email to HR (docs/technical/features/hr-email.md), application questions
+ * (docs/technical/features/application-questions.md).
  * Still a preview on sample data: interview prep.
  */
 export { AiToolGate } from "./shared/components/ai-tool-gate";
+export { ApplicationQuestionsView } from "./application-questions/views/application-questions-view";
 export { CoverLetterView } from "./cover-letter/views/cover-letter-view";
 export { CvReviewView } from "./cv-review/views/cv-review-view";
 export { CvTailorView } from "./cv-tailor/views/cv-tailor-view";

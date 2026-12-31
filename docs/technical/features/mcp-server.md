@@ -94,10 +94,12 @@ Clerk's MCP reporting is on, as Clerk sets it up by default:
 | `get_job_preferences` | — | the saved preferences, or `null` and a note | no |
 | `list_saved_cvs` | — | the applicant's name and each CV's id, label, source, pages and dates, without the text | no |
 | `get_saved_cv` | `id` | one of the caller's CVs, with its text. Another user's id is "not found" | no |
+| `list_saved_answers` | — | the facts the caller keeps for application forms (expected salary, notice period…), as `{ label, answer }` in their order | no |
 | `cover_letter_skill` | — | Jobak's cover-letter method (skill `cover-letter`) | no |
 | `cv_review_skill` | — | Jobak's CV-review method (skill `cv-review`) | no |
 | `cv_tailor_skill` | — | Jobak's CV-tailoring method (skill `cv-tailor`) | no |
 | `hr_email_skill` | — | Jobak's method for an email to HR (skill `email-hr`) | no |
+| `application_questions_skill` | — | Jobak's method for answering an application form's extra questions (skill `application-questions`) | no |
 
 Each tool is one file in `src/backend/modules/mcp/tools/`, listed in
 `tools/index.ts`. Each also has a `group` (`writing`, `profile` or `jobs`),
@@ -105,7 +107,7 @@ which the guide page uses to sort the list.
 
 ### The skill tools
 
-The four writing tools hand the assistant Jobak's method instead of calling a
+The five writing tools hand the assistant Jobak's method instead of calling a
 second AI: the assistant is already the AI, so it writes, with the member's
 data from the other tools.
 
@@ -119,8 +121,8 @@ data from the other tools.
   - `instructions` is the skill's `SKILL.md`.
   - `jobak` is one fixed note (`SKILL_TOOL_NOTE` in `tools/skill-tool.ts`):
     take the CV from `list_saved_cvs` and `get_saved_cv` instead of asking for
-    an upload, take the target roles from `get_job_preferences`, use the
-    applicant name from `list_saved_cvs`, and write the result in the
+    an upload, take the target roles from `get_job_preferences` and the facts
+    kept for forms from `list_saved_answers`, use the applicant name from `list_saved_cvs`, and write the result in the
     conversation, because Jobak doesn't save it.
 - **No input**, so nothing in a call can change which method or whose data.
 - **When GitHub fails:** a missing skill is "not found"; GitHub down is the
@@ -322,7 +324,7 @@ The `mcp-tools` architecture rule fails on:
 | `src/backend/modules/mcp/lib/caller.ts` | `resolveCaller`: who the call runs as |
 | `src/backend/modules/mcp/lib/run-tool.ts` | `runTool`: caller → rate limit → tool → result or error |
 | `src/backend/modules/mcp/tools/` | one file per tool, and `index.ts`, the list |
-| `src/backend/modules/mcp/tools/skill-tool.ts` | `defineSkillTool`, `readSkill` and `SKILL_TOOL_NOTE`, shared by the four skill tools |
+| `src/backend/modules/mcp/tools/skill-tool.ts` | `defineSkillTool`, `readSkill` and `SKILL_TOOL_NOTE`, shared by the five skill tools |
 | `src/backend/modules/mcp/lib/assistants-info.ts` | `buildAssistantsInfo`: what the guide page shows |
 | `src/app/api/v1/(ai-tools)/ai-assistants/route.ts` | `GET /api/v1/ai-assistants` |
 | `src/shared/contracts/ai-assistants.ts` | `AiAssistantsInfo`, `AiAssistantTool`, the tool groups |
