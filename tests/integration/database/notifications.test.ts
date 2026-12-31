@@ -91,6 +91,15 @@ describe("notifications (034)", () => {
         assert.deepEqual(await newIds(stranger, "-infinity"), []);
     });
 
+    test("jobs has a plain created_at index for the bell's since filter", async () => {
+        // 009's created_at index is partial (the LinkedIn queue's unposted jobs),
+        // so without this one every bell check would scan the whole pool.
+        const result = await getPool().query<{ indexdef: string }>(
+            "SELECT indexdef FROM pg_indexes WHERE tablename = 'jobs' AND indexdef LIKE '%(created_at%' AND indexdef NOT LIKE '% WHERE %'",
+        );
+        assert.equal(result.rows.length, 1, "one unconditional index on jobs(created_at)");
+    });
+
     test("the settings table is out of the browser roles' reach", async () => {
         const result = await getPool().query<{ anon: boolean; authenticated: boolean }>(
             `SELECT has_table_privilege('anon', 'notification_settings', 'SELECT') AS anon,

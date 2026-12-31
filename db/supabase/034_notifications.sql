@@ -30,6 +30,11 @@ CREATE TABLE IF NOT EXISTS notification_settings (
 ALTER TABLE notification_settings ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON notification_settings FROM anon, authenticated;
 
+-- The bell asks "what arrived after this time?" every few minutes per open
+-- dashboard. 009's created_at index only covers the LinkedIn queue's
+-- unposted jobs, so this is the one that answers it.
+CREATE INDEX IF NOT EXISTS idx_jobs_created_at ON jobs (created_at DESC);
+
 -- ── new_matching_jobs ────────────────────────────────────────
 -- The twin of match_candidate_jobs (012): the same preference parsing and the
 -- same filter (titles both ways, geography, work type, active and relevant),
