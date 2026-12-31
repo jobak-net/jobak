@@ -376,18 +376,21 @@
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
-  // ── Headings: GitHub's ids. Keep in step with slug() in site/tools/build.mjs. ──
-  function stripHtmlToText(input) {
-    const t = document.createElement("template");
-    t.innerHTML = String(input);
-    return t.content.textContent || "";
-  }
+  // ── Headings: GitHub's ids. The same as headingText() in site/tools/bundle.mjs
+  // (site/tools/heading-text.test.mjs runs both). ──
   function headingText(raw) {
-    return stripHtmlToText(
-      raw
-        .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
-        .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
-    )
+    let text = raw
+      .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
+      .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1");
+
+    let prev;
+    do {
+      prev = text;
+      text = text.replace(/<[^<>]*>/g, "");
+    } while (text !== prev);
+
+    return text
+      .replace(/[<>]/g, "") // remove any bracket left after iterative tag stripping
       .replace(/[`*]/g, "")
       .trim();
   }
