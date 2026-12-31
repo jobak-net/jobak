@@ -82,8 +82,8 @@ jobs:
         env:
           BACKEND_BASE_URL: https://placeholder.example.com
           NEXT_PUBLIC_BASE_URL: https://placeholder.example.com
-          NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_Y2kuY2xlcmsuYWNjb3VudHMuZGV2JA
-          CLERK_SECRET_KEY: sk_test_placeholder
+          NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_Y2kuY2xlcmsuYWNjb3VudHMuZGV2JA # gitleaks:allow
+          CLERK_SECRET_KEY: sk_test_placeholder # gitleaks:allow
 
       - name: Install Playwright browser
         run: pnpm exec playwright install --with-deps chromium
