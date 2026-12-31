@@ -4,7 +4,7 @@ import type { AiSettingsResponse } from "@/shared/contracts/ai-settings";
 import { SettingsPanels } from "../components/settings-panels";
 import type { SettingsTabId } from "../lib/tabs";
 
-/** /dashboard/settings — the AI and job-collection tabs are saved; notifications are still a preview. */
+/** /dashboard/settings — the AI, job collection, interview practice, web research, notifications and account tabs. */
 export function SettingsView({
   accountId,
   email,
@@ -23,9 +23,8 @@ export function SettingsView({
   return (
     <>
       <PageHeader
-        preview="Preview. Notifications aren't saved yet."
         title="Settings"
-        description="Your AI, job collection, emails and account."
+        description="Your AI, job collection, notifications and account."
       />
       <SettingsPanels accountId={accountId} email={email} fullName={fullName} aiSettings={aiSettings} initialTab={initialTab} />
     </>

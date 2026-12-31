@@ -70,7 +70,7 @@ Keys for AI are stored **encrypted** on Jobak's server. The Apify, LiveKit and S
 | Public job board and talent directory | live; the talent directory can't be joined from inside the app yet ([07](07-talent-directory.md)) |
 | Referrals, feedback | live |
 | Application tracker | live: bookmarked jobs through five stored stages ([15](15-application-tracker.md)) |
-| Notification settings | **preview**: the switches aren't saved and nothing is sent ([18](18-settings-and-account.md)) |
+| Notifications | live, in the app: the bell shows new jobs matching the member, with one switch in Settings ([05](05-job-matches.md#the-bell), [18](18-settings-and-account.md)) |
 | Dashboard charts | match activity is sample data; the applications summary is real |
 
 ## Where the jobs come from
