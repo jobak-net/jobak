@@ -55,3 +55,14 @@ test("a posting date is read from ISO or from relative text", () => {
 test("a job the site says is over a month old is dropped", () => {
     assert.equal(keepable(job({ postedAt: "2 months ago" }), "Full Stack Engineer", now), false);
 });
+
+test("a posting date in the future is treated as undated", () => {
+    assert.equal(postedDate("2027-06-01T00:00:00Z", now), null);
+    assert.equal(postedDate("2031-01-01", now), null);
+    // A few hours ahead is clock skew between time zones, not a lie.
+    assert.equal(postedDate("2026-12-31T20:00:00Z", now)?.toISOString(), "2026-12-31T20:00:00.000Z");
+});
+
+test("a job claiming a future date is kept, as undated", () => {
+    assert.equal(keepable(job({ postedAt: "2030-01-01T00:00:00Z" }), "Full Stack Engineer", now), true);
+});

@@ -12,7 +12,9 @@ import type { JobContributionsRepository, NewMemberJob } from "../domain/job-con
  *    035) in the same country (null = null) under another link is already in
  *    the pool, collected or contributed. The same link is left to ON CONFLICT.
  *  - ON CONFLICT: the link is already in the pool. A collected job is never
- *    touched (the WHERE); a member job is kept alive.
+ *    touched, nor a member job that was removed (`is_relevant = false`, see
+ *    docs/technical/operations/member-contributions.md); any other member job
+ *    is kept alive.
  *  - `xmax = 0` is true only on a newly inserted row.
  */
 const INSERT = `
@@ -31,7 +33,7 @@ const INSERT = `
    )
   ON CONFLICT (apply_url) DO UPDATE
      SET scraped_at = now(), is_active = true
-   WHERE jobs.origin = 'member'
+   WHERE jobs.origin = 'member' AND jobs.is_relevant
   RETURNING (xmax = 0) AS inserted`;
 
 export class PgJobContributionsRepository implements JobContributionsRepository {

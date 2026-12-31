@@ -122,6 +122,29 @@ describe("job contributions", () => {
         assert.ok(Date.now() - saved!.scraped_at.getTime() < 60_000, "scraped_at moved to now");
     });
 
+    test("a removed job stays removed when it is sent again", async () => {
+        const removed = job();
+        await send([removed]);
+        // The removal procedure (docs/technical/operations/member-contributions.md).
+        await getPool().query(
+            "UPDATE jobs SET is_active = false, is_relevant = false WHERE apply_url = $1 AND origin = 'member'",
+            [removed.url],
+        );
+        const response = await send([removed]);
+        assert.equal(response.body.added, 0);
+        assert.equal((await row(removed.url))?.is_active, false);
+    });
+
+    test("a future posting date is stored as unknown", async () => {
+        const future = job({ postedAt: "2099-01-01T00:00:00Z" });
+        await send([future]);
+        const { rows } = await getPool().query<{ posted_at_source: Date | null }>(
+            "SELECT posted_at_source FROM jobs WHERE apply_url = $1",
+            [future.url],
+        );
+        assert.equal(rows[0]?.posted_at_source, null);
+    });
+
     test("a copy of an open collected job under another link is dropped", async () => {
         await seedCollected("Full-Stack Developer", "Rawaj Inc.", "https://example.com/collected/2");
         const response = await send([job({ title: "Full Stack Developer", company: "Rawaj" })]);

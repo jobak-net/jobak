@@ -15,18 +15,25 @@ const UNIT_MS: Record<string, number> = {
     year: 365 * DAY_MS,
 };
 
+/** Time zones put a fresh posting up to a day "ahead"; anything later is not a real date. */
+const MAX_AHEAD_MS = DAY_MS;
+
 /**
  * When the job was posted, from an ISO date or the relative text some sites
- * give ("4 days ago", "30+ days ago"). Null when it can't be read: the job is
- * then undated, which is kept.
+ * give ("4 days ago", "30+ days ago"). Null when it can't be read, or when it
+ * claims to be more than a day in the future (a typo, or a listing trying to
+ * stay "new"): the job is then undated, which is kept.
  */
 export function postedDate(text: string | null, now: Date): Date | null {
     if (!text?.trim()) return null;
     const relative = /^(\d+)\+?\s*(minute|hour|day|week|month|year)s?\s+ago$/i.exec(text.trim());
-    if (relative) return new Date(now.getTime() - Number(relative[1]) * UNIT_MS[relative[2]!.toLowerCase()]!);
-    if (!/^\d{4}-\d{2}-\d{2}/.test(text.trim())) return null;
-    const date = new Date(text);
-    return Number.isNaN(date.getTime()) ? null : date;
+    const date = relative
+        ? new Date(now.getTime() - Number(relative[1]) * UNIT_MS[relative[2]!.toLowerCase()]!)
+        : /^\d{4}-\d{2}-\d{2}/.test(text.trim())
+          ? new Date(text)
+          : null;
+    if (!date || Number.isNaN(date.getTime())) return null;
+    return date.getTime() - now.getTime() > MAX_AHEAD_MS ? null : date;
 }
 
 /**
