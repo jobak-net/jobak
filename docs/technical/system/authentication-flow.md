@@ -97,6 +97,7 @@ sequenceDiagram
 
 - Whichever arrives first creates the row; the other updates it, or does nothing when nothing changed (`WHERE … IS DISTINCT FROM`). The webhook is **not required** for sign-up to work. It matters for updates and, above all, deletions.
 - With auth disabled there's no sign-up: the `local:owner` row is provisioned on the first request.
+- **Email-link verification finishes in another tab.** The link opens a new tab, which completes sign-up and goes on to the app. The tab where the user started is signed in too, but Clerk's form draws nothing there. `LeaveWhenSignedIn` (`src/frontend/modules/auth/components/`, mounted by `AuthShell` on `/login` and `/register`) waits 1.5s, so Clerk's own redirect goes first in the usual same-tab flow, then sends a signed-in visitor to `redirect_url` (only a path on this site that isn't sign-in or sign-up) or `/dashboard`.
 
 ---
 

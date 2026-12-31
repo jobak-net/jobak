@@ -2,6 +2,7 @@ import { ClerkProvider } from "@clerk/nextjs";
 
 // Providers
 import { RootProvider } from "@/frontend/shared/providers";
+import { CookieNotice } from "@/frontend/modules/cookie-notice";
 
 // AUTH
 import { clerkPublishableKey, isAuthEnabled } from "@/shared/auth";
@@ -54,6 +55,8 @@ export default function RootLayout({
         ) : (
           app
         )}
+        {/* Every page, until this browser dismisses it. Not a consent prompt: only essential cookies are set. */}
+        <CookieNotice />
       </body>
     </html>
   );
