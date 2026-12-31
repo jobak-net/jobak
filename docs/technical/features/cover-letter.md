@@ -400,7 +400,11 @@ How the protection is layered:
    planted words highlighted.
 2. **On the server:** the scan runs again (the browser's copy is a convenience,
    never a control). Invisible characters are removed, and planted words are
-   listed as forbidden in the system prompt.
+   listed as forbidden in the system prompt. Every text placed in the prompt
+   (the posting, the CV, company pages, notes, HR's message) goes through
+   `inertTags` (`ai-tools/shared/domain/prompt-text.ts`), so it can't close
+   its block or open a forged one: `</job_posting><cv>…` reaches the model
+   as `&lt;/job_posting>&lt;cv>…`. All the AI tools share it.
 3. **After writing:** `plantedWordsIn(letter, plantedWords)` checks the draft
    anyway. If a word got through, the result shows a red warning above the draft.
 

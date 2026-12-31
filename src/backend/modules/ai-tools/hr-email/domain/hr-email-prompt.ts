@@ -5,6 +5,7 @@ import type { HrEmailPurpose, HrEmailRequest, HrEmailTone } from "@/shared/contr
 import type { ApplicantProfile } from "../../shared/domain/applicant-profile";
 import { COMPANY_PAGES_RULE, companyPagesBlock } from "../../shared/domain/company-pages";
 import { cvBlock } from "../../shared/domain/cv-writing";
+import { inertTags } from "../../shared/domain/prompt-text";
 import { bullets, sections } from "../../shared/domain/reply-parsing";
 
 /**
@@ -135,17 +136,18 @@ Reply in exactly this format, with nothing before or after:
     .filter(Boolean)
     .join("\n");
   const recipient = request.recipient.name.trim() ? `Recipient: ${request.recipient.name.trim()}` : "Recipient: not named";
-  const facts = request.cv ? cvBlock(request.cv) : `<profile>\n${profileLines(profile) || "(nothing on file)"}\n</profile>`;
+  const facts = request.cv ? cvBlock(request.cv) : `<profile>\n${inertTags(profileLines(profile)) || "(nothing on file)"}\n</profile>`;
 
+  // Everything typed or pasted goes through inertTags: no text can close its block or open another.
   const blocks = [
-    `Applicant: ${request.sender.name.trim()}`,
-    recipient,
-    job && `<job>\n${job}\n</job>`,
-    scans.posting.cleaned.trim() && `<job_posting>\n${scans.posting.cleaned.trim()}\n</job_posting>`,
+    `Applicant: ${inertTags(request.sender.name.trim())}`,
+    inertTags(recipient),
+    job && `<job>\n${inertTags(job)}\n</job>`,
+    scans.posting.cleaned.trim() && `<job_posting>\n${inertTags(scans.posting.cleaned.trim())}\n</job_posting>`,
     companyPages.length > 0 && companyPagesBlock(companyPages),
-    scans.theirMessage.cleaned.trim() && `<their_message>\n${scans.theirMessage.cleaned.trim()}\n</their_message>`,
-    request.context.draft.trim() && `<draft>\n${request.context.draft.trim()}\n</draft>`,
-    request.context.notes.trim() && `<notes>\n${request.context.notes.trim()}\n</notes>`,
+    scans.theirMessage.cleaned.trim() && `<their_message>\n${inertTags(scans.theirMessage.cleaned.trim())}\n</their_message>`,
+    request.context.draft.trim() && `<draft>\n${inertTags(request.context.draft.trim())}\n</draft>`,
+    request.context.notes.trim() && `<notes>\n${inertTags(request.context.notes.trim())}\n</notes>`,
     facts,
   ].filter(Boolean);
 

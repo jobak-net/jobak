@@ -4,6 +4,7 @@ import type { PostingScan } from "@/shared/ai-tools";
 
 import { AI_TELL_WORDS, normalizeTypography } from "@/shared/ai-tools";
 import { COMPANY_PAGES_RULE, companyPagesBlock } from "../../shared/domain/company-pages";
+import { inertTags } from "../../shared/domain/prompt-text";
 import type { ApplicantProfile } from "../../shared/domain/applicant-profile";
 
 /** Everything the prompt is built from. */
@@ -156,16 +157,16 @@ ${REPLY}`;
   ].filter(Boolean);
 
   const user = `<applicant>
-${lines.join("\n")}
+${inertTags(lines.join("\n"))}
 </applicant>
-${experience ? `\n<in_their_own_words>\n${experience}\n</in_their_own_words>\n` : ""}
+${experience ? `\n<in_their_own_words>\n${inertTags(experience)}\n</in_their_own_words>\n` : ""}
 <job>
-Company: ${job.company}
-Role: ${job.title}
+Company: ${inertTags(job.company)}
+Role: ${inertTags(job.title)}
 </job>
 
 <job_posting>
-${scan.cleaned.trim()}
+${inertTags(scan.cleaned.trim())}
 </job_posting>
 ${companyPages.length ? `\n${companyPagesBlock(companyPages)}\n` : ""}
 Write the cover letter.`;
