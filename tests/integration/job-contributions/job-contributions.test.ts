@@ -9,6 +9,7 @@ import type { ContributedJob, JobContributionRequest, JobContributionResult } fr
 
 import { useTestDatabase } from "../../support/database";
 import { call } from "../../support/http";
+import { createUser } from "../../support/users";
 
 /**
  * POST /api/v1/job-contributions: a member's search results into the shared
@@ -149,6 +150,31 @@ describe("job contributions", () => {
             "Gone Co",
         ]);
         assert.equal(rows.length, 1);
+    });
+
+    test("a removed job stays removed when its sender also changes the place", async () => {
+        const removed = job({ company: "Moved Co" });
+        await send([removed]);
+        await getPool().query(
+            "UPDATE jobs SET is_active = false, is_relevant = false WHERE apply_url = $1 AND origin = 'member'",
+            [removed.url],
+        );
+        const response = await send([
+            job({ company: "Moved Co", location: "Riyadh, Saudi Arabia", url: "https://example.com/elsewhere/moved-co" }),
+        ]);
+        assert.equal(response.body.added, 0);
+    });
+
+    test("another member's removed job blocks only its own link", async () => {
+        const other = await createUser(`removed-member-${Date.now()}`);
+        const removedUrl = "https://example.com/removed/real-co";
+        await getPool().query(
+            `INSERT INTO jobs (title, company, apply_url, country_code, origin, contributed_by, is_active, is_relevant)
+             VALUES ('Full Stack Developer', 'Real Co', $1, 'EG', 'member', $2, false, false)`,
+            [removedUrl, other],
+        );
+        assert.equal((await send([job({ company: "Real Co", url: removedUrl })])).body.added, 0);
+        assert.equal((await send([job({ company: "Real Co" })])).body.added, 1);
     });
 
     test("a job that expired on its own can come back under another link", async () => {

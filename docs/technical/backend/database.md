@@ -87,7 +87,7 @@ flowchart LR
 | `PgApplicationRepository` | `applications/infrastructure/pg-application.repository.ts` | `user_job_matches` ⨝ `jobs` (active or not) | `user_job_matches` upsert `application_stage`, `is_applied`, `applied_at`, `stage_changed_at` (and `is_bookmarked` for Saved / removal) |
 | `PgMatchScoringRepository` | `job-search/infrastructure/pg-match-scoring.repository.ts` | `match_candidate_jobs()` | `user_job_matches` multi-row upsert of scores (never `is_bookmarked` / `is_applied`) |
 | `PgJobBoardRepository` | `job-board/infrastructure/pg-job-board.repository.ts` | `jobs` ⨝ `companies`, `sources`, `regions` (active, relevant, with slug; `origin = 'member'` only signed in); the feed: collected jobs by `(updated_at, id)` ⨝ `sources`, `regions` | — |
-| `PgJobContributionsRepository` | `job-contributions/infrastructure/pg-job-contributions.repository.ts` | `regions`, `sources` (ids by code and name); open `jobs`, and removed member jobs, by `dedupe_key` + `country_code` | `jobs` insert `origin = 'member'`, one statement per job **in a transaction**; `ON CONFLICT (apply_url)` refreshes member rows only |
+| `PgJobContributionsRepository` | `job-contributions/infrastructure/pg-job-contributions.repository.ts` | `regions`, `sources` (ids by code and name); open `jobs` by `dedupe_key` + `country_code`, and the sender's own removed jobs by `dedupe_key` | `jobs` insert `origin = 'member'`, one statement per job **in a transaction**; `ON CONFLICT (apply_url)` refreshes member rows only |
 | `PgJobCatalogueRepository` | `job-catalogue/infrastructure/pg-job-catalogue.repository.ts` | `job_fields`, `job_titles` (trigram search) | — |
 | `PgReferralRepository` | `referrals/infrastructure/referral.repository.ts` | `referrals` ⨝ `users` | `INSERT … SELECT … ON CONFLICT (referred_id) DO NOTHING` |
 | `PgFeedbackRepository` | `feedback/infrastructure/pg-feedback.repository.ts` | — | `feedback` insert |
@@ -293,7 +293,7 @@ There is no Redis or other external cache. All caching is in-process memory or i
 | generated column `users.referral_code` | `019` | the referral claim joins on it; the app computes the same value with `referralCodeFor()` |
 | trigger `jobs_public_slug` → `set_job_public_slug()` | `009` | gives jobs the slugs the public board serves |
 | generated column `jobs.dedupe_key` → `job_dedupe_key(title, company)` | `035` | the contributions insert skips a job already open in the same country under another link; computed for collected rows too, with no change to the collectors |
-| index `idx_jobs_dedupe_removed_member` on removed member jobs (`origin = 'member' AND NOT is_relevant`) | `036` | a removed member job counts as a duplicate, so it can't be sent back in under another link |
+| index `idx_jobs_dedupe_removed_member` on `(contributed_by, dedupe_key)` for removed member jobs (`origin = 'member' AND NOT is_relevant`) | `036` | a removed member job counts as a duplicate for the member who sent it, so they can't send it back in under another link or place; other members are blocked from its exact link only |
 | `next_linkedin_posts(batch, max_age)` | `009`/`022`/`035` | not called by `src/`: the LinkedIn workflow's picks. Since 035, collected jobs only |
 | triggers `*_updated_at` → `set_updated_at()` | `001`, `006`, `010`, `014` | `users`, `user_preferences`, `companies`, `user_profiles` |
 | trigger `jobs_touch_updated_at`, index `idx_jobs_updated_at_id` | `027` | keeps `jobs.updated_at`, which the jobs feed orders and pages by |

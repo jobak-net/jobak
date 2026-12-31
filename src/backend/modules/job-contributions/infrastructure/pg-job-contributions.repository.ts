@@ -10,10 +10,13 @@ import type { JobContributionsRepository, NewMemberJob } from "../domain/job-con
  *
  *  - NOT EXISTS: an open job with the same title and company (`job_dedupe_key`,
  *    035) in the same country (null = null) under another link is already in
- *    the pool, collected or contributed. So is a member job that was removed
- *    (`origin = 'member' AND NOT is_relevant`, indexed in 036): it can't come
- *    back under another link. A job that only expired can. The same link is
- *    left to ON CONFLICT.
+ *    the pool, collected or contributed. A member job that was removed
+ *    (`origin = 'member' AND NOT is_relevant`, indexed in 036) also counts,
+ *    in any country, but only for the member who sent it: they can't bring it
+ *    back under another link or place, and it never blocks another member who
+ *    finds the real listing (only its exact link stays blocked, by ON
+ *    CONFLICT). A job that only expired can come back. The same link is left
+ *    to ON CONFLICT.
  *  - ON CONFLICT: the link is already in the pool. A collected job is never
  *    touched, nor a member job that was removed (`is_relevant = false`, see
  *    docs/technical/operations/member-contributions.md); any other member job
@@ -29,10 +32,10 @@ const INSERT = `
          'member', $10, true, true, now()
    WHERE NOT EXISTS (
      SELECT 1 FROM jobs e
-      WHERE (e.is_active OR (e.origin = 'member' AND NOT e.is_relevant))
-        AND e.dedupe_key = job_dedupe_key($1, $2)
-        AND e.country_code IS NOT DISTINCT FROM $7
+      WHERE e.dedupe_key = job_dedupe_key($1, $2)
         AND e.apply_url <> $4
+        AND (   (e.is_active AND e.country_code IS NOT DISTINCT FROM $7)
+             OR (e.origin = 'member' AND NOT e.is_relevant AND e.contributed_by = $10))
    )
   ON CONFLICT (apply_url) DO UPDATE
      SET scraped_at = now(), is_active = true
