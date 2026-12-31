@@ -3,6 +3,7 @@ import {
   APPLICANT_LIMITS,
   type ApplicantResponse,
   type SaveCvRequest,
+  type SavedAnswer,
   type SavedCv,
 } from "@/shared/contracts/applicant";
 
@@ -19,13 +20,17 @@ const toSavedCv = (cv: SavedCvRecord): SavedCv => ({
   lastUsedAt: cv.lastUsedAt.toISOString(),
 });
 
-/** `GET /api/v1/applicant`: the name and the CVs, most recently used first. */
+/** `GET /api/v1/applicant`: the name, the CVs (most recently used first) and the saved answers. */
 export class GetApplicantUseCase {
   constructor(private readonly repository: ApplicantRepository) {}
 
   async execute(userId: string): Promise<ApplicantResponse> {
-    const [name, cvs] = await Promise.all([this.repository.name(userId), this.repository.listCvs(userId)]);
-    return { name, cvs: cvs.map(toSavedCv) };
+    const [name, cvs, savedAnswers] = await Promise.all([
+      this.repository.name(userId),
+      this.repository.listCvs(userId),
+      this.repository.savedAnswers(userId),
+    ]);
+    return { name, cvs: cvs.map(toSavedCv), savedAnswers };
   }
 }
 
@@ -72,5 +77,34 @@ export class DeleteCvUseCase {
   async execute(userId: string, id: string): Promise<{ deleted: true }> {
     if (!(await this.repository.deleteCv(userId, id))) throw new NotFoundError("No such CV");
     return { deleted: true };
+  }
+}
+
+/**
+ * The saved answers alone, for the Application questions tool's AI call and
+ * the MCP `list_saved_answers` tool: read on the server, never sent by the browser.
+ */
+export class GetSavedAnswersUseCase {
+  constructor(private readonly repository: ApplicantRepository) {}
+
+  execute(userId: string): Promise<SavedAnswer[]> {
+    return this.repository.savedAnswers(userId);
+  }
+}
+
+/**
+ * `PUT /api/v1/applicant/saved-answers`: replaces the list. Labels and answers
+ * are trimmed and an entry with an empty answer is dropped (a suggestion the
+ * member didn't fill in). A 404 before onboarding, like the name.
+ */
+export class UpdateSavedAnswersUseCase {
+  constructor(private readonly repository: ApplicantRepository) {}
+
+  async execute(userId: string, answers: SavedAnswer[]): Promise<{ savedAnswers: SavedAnswer[] }> {
+    const kept = answers
+      .map(({ label, answer }) => ({ label: label.trim(), answer: answer.trim() }))
+      .filter(({ label, answer }) => label && answer);
+    if (!(await this.repository.setSavedAnswers(userId, kept))) throw new NotFoundError("Finish onboarding first");
+    return { savedAnswers: kept };
   }
 }

@@ -1,8 +1,11 @@
+import type { SavedAnswer } from "@/shared/contracts/applicant";
+
 import type { NewCv, SavedCvRecord } from "./saved-cv";
 
 /**
- * Where the applicant's name and CVs are kept: Postgres today
- * (`PgApplicantRepository`: `user_preferences.applicant_name`, `user_cvs`).
+ * Where the applicant's name, CVs and saved answers are kept: Postgres today
+ * (`PgApplicantRepository`: `user_preferences.applicant_name` and
+ * `.applicant_answers`, `user_cvs`).
  */
 export interface ApplicantRepository {
   /** The name they write on applications; null when they haven't given one. */
@@ -19,4 +22,8 @@ export interface ApplicantRepository {
   saveCv(userId: string, cv: NewCv, keep: number): Promise<SavedCvRecord>;
   /** Deletes one of their CVs. False when there's no such CV of theirs. */
   deleteCv(userId: string, id: string): Promise<boolean>;
+  /** Their saved answers, in their order; empty before onboarding. */
+  savedAnswers(userId: string): Promise<SavedAnswer[]>;
+  /** Replaces the list. False when the user has no preferences row yet. */
+  setSavedAnswers(userId: string, answers: SavedAnswer[]): Promise<boolean>;
 }

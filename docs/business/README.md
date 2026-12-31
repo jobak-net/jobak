@@ -27,6 +27,7 @@ For how it is built, see the [technical documentation](../technical/README.md). 
 | 17 | [Feedback and support](17-feedback-and-support.md) | reporting problems, helping the project | Live |
 | 18 | [Settings and account](18-settings-and-account.md) | keys, notifications, leaving | Live, notifications preview |
 | 19 | [AI assistants](19-ai-assistants.md) | using Jobak from Claude, Cursor and other assistants | New |
+| 20 | [Application questions](20-application-questions.md) | answers to a form's extra questions, with saved answers | New |
 
 ## The journey at a glance
 

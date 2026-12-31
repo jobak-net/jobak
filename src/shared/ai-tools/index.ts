@@ -16,3 +16,4 @@ export {
   type PostingScan,
 } from "./posting-scan";
 export { fitCompanyPages } from "./fit-company-pages";
+export { countWords } from "./word-count";
