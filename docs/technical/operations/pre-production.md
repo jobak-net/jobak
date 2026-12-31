@@ -67,10 +67,11 @@ Each item says who can close it:
       - "Tools that run in your browser": Apify (finding jobs elsewhere), Steel (company research) and LiveKit (interview practice), with keys kept in the browser;
       - Telegram as a fourth processor, for feedback;
       - AI assistants connected over MCP;
-      - Sentry (EU) as a fifth processor, for error reports (30 December 2026).
+      - Sentry (EU) as a fifth processor, for error reports (30 December 2026);
+      - "Cookies and browser storage": Clerk's sign-in cookies, `jobak_ref`, and what stays in the browser's own storage (31 December 2026).
 
       Review the whole page, not only the additions. It promises that material changes are emailed to account holders before they take effect: decide whether this draft is one. `/terms` is unchanged.
-- [ ] **decide: a cookie banner.** Clerk sets session cookies; check what the launch regions require.
+- [x] **decide: a cookie banner.** Decided 31 December 2026: a one-line notice, not a consent prompt, because only essential cookies are set (Clerk's sign-in cookies and `jobak_ref`). It links to the policy's Cookies section and is remembered per browser (`src/frontend/modules/cookie-notice/`). Adding any analytics or tracking cookie means a consent prompt first, and raising `NOTICE_VERSION`.
 
 ## 2. Product decisions
 

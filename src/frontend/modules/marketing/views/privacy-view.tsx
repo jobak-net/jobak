@@ -24,6 +24,11 @@ import { LegalProse, LegalSection, LegalUpdated } from "../components/legal-pros
  *  - feedback sent to the team's Telegram backend feedback module (notifier)
  *  - error reports to Sentry (EU)         shared/observability (scrubbing),
  *                                         instrumentation*.ts, sentry.*.config.ts
+ *  - cookies and browser storage          Clerk; proxy/referral-capture.ts (jobak_ref,
+ *                                         deleted by referrals/claim); the
+ *                                         localStorage/sessionStorage keys of
+ *                                         cookie-notice, dashboard shell, onboarding,
+ *                                         the browser tools and research-cache.ts
  *
  * If any of those change, this page is part of the change. The 2026-12-27
  * additions (CVs, the AI tools, the browser tools, Telegram, AI assistants)
@@ -46,7 +51,7 @@ export function PrivacyView() {
         lead="What Jobak holds about you when you create an account and use it, who else handles it, and how to have it deleted."
       />
 
-      <LegalUpdated date="30 December 2026" />
+      <LegalUpdated date="31 December 2026" />
 
       <LegalProse>
         <LegalSection id="who-we-are" heading="Who we are">
@@ -134,7 +139,47 @@ export function PrivacyView() {
             address.
           </p>
           <p>
-            We do not use analytics, advertising or tracking cookies.
+            We do not use analytics, advertising or tracking cookies. Every
+            cookie we set is listed{" "}
+            <a href="#cookies" className="text-accent-text underline underline-offset-2">
+              below
+            </a>
+            .
+          </p>
+        </LegalSection>
+
+        <LegalSection id="cookies" heading="Cookies and browser storage">
+          <p>Jobak sets two kinds of cookie, both needed for something you asked for:</p>
+          <ul className="list-disc pl-5 space-y-1.5">
+            <li>
+              <strong className="text-foreground">Signing in.</strong> Clerk&apos;s
+              cookies (names such as <code>__session</code> and{" "}
+              <code>__client_uat</code>) keep you signed in. Without them an
+              account can&apos;t work.
+            </li>
+            <li>
+              <strong className="text-foreground">Referrals.</strong>{" "}
+              <code>jobak_ref</code> is set only when you open a friend&apos;s
+              referral link to the sign-up page. It holds their referral code
+              so they are credited when you create your account, and it is
+              deleted once that is done, or after 30 days.
+            </li>
+          </ul>
+          <p>
+            There are no analytics, advertising or third-party tracking
+            cookies, so there is nothing to opt out of.
+          </p>
+          <p>
+            Some settings are kept in your browser&apos;s own storage instead.
+            They stay on your device and are not sent to us: that you dismissed
+            the cookie notice, whether the dashboard sidebar is collapsed, your
+            onboarding answers until you finish, the keys for the tools that
+            run in your browser (sent only to that service), and company
+            research results for as long as the tab is open.
+          </p>
+          <p>
+            You can clear cookies and site data in your browser&apos;s
+            settings at any time. Clearing the sign-in cookies signs you out.
           </p>
         </LegalSection>
 
