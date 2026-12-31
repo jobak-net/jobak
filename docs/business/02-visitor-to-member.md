@@ -57,7 +57,7 @@ flowchart TD
 
 - **The dashboard requires an account.** Visiting `/dashboard` signed out goes to sign-in.
 - **Old addresses keep working.** Pages that moved send the visitor to their new address.
-- **One cookie notice, once.** Every page shows a one-line notice until the visitor presses OK: Jobak only sets the cookies it needs (signing in, and a friend's referral), and the notice links to the Cookies section of the privacy policy. Nothing to accept or refuse, because nothing tracks.
+- **One cookie notice, once.** Every page shows a one-line notice until the visitor presses OK (except onboarding, where it would cover the step's buttons; it waits for the next page): Jobak only sets the cookies it needs (signing in, and a friend's referral), and the notice links to the Cookies section of the privacy policy. Nothing to accept or refuse, because nothing tracks.
 - **A deleted Clerk account is a deleted member.** Deleting the account at Clerk removes the member's record and, with it, everything stored for them ([18](18-settings-and-account.md#leaving-jobak)).
 
 ## When something goes wrong

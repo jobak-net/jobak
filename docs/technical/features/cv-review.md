@@ -217,8 +217,19 @@ user and share one rate limit (`ai-tools.cv-review`, 6 a minute per user).
   (`globalThis.pdfjsWorker`) rather than run as a separate worker file. A
   two-page CV parses in about 0.3 s, and nothing depends on how a bundler
   handles worker URLs.
+- **Links keep their addresses.** pdf.js's text is only what's printed, so a
+  CV's "Portfolio" or "GitHub" would lose the address behind it, and the AI
+  tools, which rewrite the CV from this text, would drop it. Each page's link
+  annotations are read too (`pdf-text.ts`): linked words are followed by
+  their address in brackets, "Portfolio (https://hamdy.dev/)" (an email or
+  phone link shows the address without `mailto:`), unless the text already
+  shows it. A link over no words (an icon) goes on its own line at the end
+  of the page. pdf.js gives no per-letter positions, so letters are spread
+  evenly across each text item and every link is widened to whole words.
+  Only web, email and phone links are kept.
 - **mammoth** is CommonJS, so a dynamic import returns it under `default` in
-  some bundlers. The code takes either.
+  some bundlers. The code takes either. Its raw text has no link addresses:
+  a Word file's links still lose theirs.
 - **Over 5 MB** is refused before reading.
 
 ## Scoring

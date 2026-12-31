@@ -9,7 +9,10 @@
  *    worker is loaded into the page itself
  *    (`globalThis.pdfjsWorker`), not as a separate worker file: a two-page CV
  *    is quick to parse, and it works the same under any bundler. A PDF over
- *    `maxPages` is refused before any text is read.
+ *    `maxPages` is refused before any text is read. Links keep their
+ *    addresses ("Portfolio (https://…)", `pdf-text.ts`): the AI tools
+ *    rewrite the CV from this text, so a link left out here is gone from
+ *    what they write.
  *  - Word (.docx): mammoth's raw text. Word files don't record a page count
  *    reliably, so their length is bounded by the text limit instead.
  *
@@ -18,6 +21,8 @@
  */
 
 import { CV_REVIEW_LIMITS as L } from "@/shared/contracts/cv-review";
+
+import { pageText, type PdfLink, type PdfTextItem } from "./pdf-text";
 
 export type CvFileKind = "pdf" | "docx";
 
@@ -43,19 +48,16 @@ function kindOf(file: File): CvFileKind | "doc" | null {
   return null;
 }
 
-/** Lines back from pdf.js's text items: a new line where the text says so or moves down the page. */
-function pageText(items: { str?: string; hasEOL?: boolean; transform?: number[] }[]): string {
-  let out = "";
-  let lastY: number | null = null;
-  for (const item of items) {
-    if (typeof item.str !== "string") continue;
-    const y = item.transform?.[5] ?? null;
-    if (lastY !== null && y !== null && Math.abs(y - lastY) > 2 && !out.endsWith("\n")) out += "\n";
-    out += item.str;
-    if (item.hasEOL) out += "\n";
-    if (y !== null) lastY = y;
-  }
-  return out;
+/** Web, email and phone links from a page's annotations; anything else (jumps within the document) is ignored. */
+function linksOf(annotations: { subtype?: string; url?: string; rect?: number[] }[]): PdfLink[] {
+  return annotations.flatMap((annotation) =>
+    annotation.subtype === "Link" &&
+    typeof annotation.url === "string" &&
+    /^(https?:|mailto:|tel:)/i.test(annotation.url) &&
+    Array.isArray(annotation.rect)
+      ? [{ url: annotation.url, rect: annotation.rect }]
+      : [],
+  );
 }
 
 async function readPdf(data: ArrayBuffer): Promise<CvFileText> {
@@ -87,8 +89,8 @@ async function readPdf(data: ArrayBuffer): Promise<CvFileText> {
     const pages: string[] = [];
     for (let n = 1; n <= doc.numPages; n++) {
       const page = await doc.getPage(n);
-      const content = await page.getTextContent();
-      pages.push(pageText(content.items as { str?: string; hasEOL?: boolean; transform?: number[] }[]));
+      const [content, annotations] = await Promise.all([page.getTextContent(), page.getAnnotations()]);
+      pages.push(pageText(content.items as PdfTextItem[], linksOf(annotations)));
     }
     return { kind: "pdf", text: tidy(pages.join("\n\n")), pages: doc.numPages };
   } finally {
