@@ -377,11 +377,17 @@
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
   // ── Headings: GitHub's ids. Keep in step with slug() in site/tools/build.mjs. ──
+  function stripHtmlToText(input) {
+    const t = document.createElement("template");
+    t.innerHTML = String(input);
+    return t.content.textContent || "";
+  }
   function headingText(raw) {
-    return raw
-      .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
-      .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
-      .replace(/<[^<>]*>/g, "").replace(/[<>]/g, "") // tags, then any bracket left: no tag survives a nested one
+    return stripHtmlToText(
+      raw
+        .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
+        .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+    )
       .replace(/[`*]/g, "")
       .trim();
   }
