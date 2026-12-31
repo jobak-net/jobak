@@ -31,7 +31,7 @@ export function ApifyGate({ accountId, children }: { accountId: string; children
             locked
             feature="job collection"
             requirement="your Apify token"
-            description="Searches run on your own Apify account, straight from this browser. Jobak never sees your token or the jobs you find."
+            description="Searches run on your own Apify account, straight from this browser, and Jobak never sees your token. The jobs you find are added to Jobak's shared job pool, so other members see them too."
             action={{
                 content:
                     apify.status === "blocked" ? (

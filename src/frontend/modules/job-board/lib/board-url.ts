@@ -5,6 +5,7 @@ import {
   type WorkplaceFilter,
 } from "@/shared/contracts/job-board";
 import { JOB_CATEGORIES } from "@/shared/job-categories";
+import { SIGN_IN_HREF } from "@/shared/routes";
 
 /*
  * The board's URL: what each filter can be, reading it back from
@@ -114,3 +115,14 @@ export function readBoardView(params: BoardSearchParams): BoardView {
 
 /** Where a link to a job that has closed or was taken down sends the visitor. */
 export const CLOSED_JOB_HREF = "/jobs?closed=1";
+
+/** Sign in, then come back to `back` (a path on this site, e.g. the same filtered board). */
+export function signInHref(back: string): string {
+  return `${SIGN_IN_HREF}?redirect_url=${encodeURIComponent(back)}`;
+}
+
+/** The signed-out board's line about the jobs members found, or null when there are none. */
+export function hiddenJobsNote(count: number): string | null {
+  if (count <= 0) return null;
+  return `Members have found ${count} more job${count === 1 ? "" : "s"}.`;
+}

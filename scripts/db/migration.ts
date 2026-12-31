@@ -31,6 +31,7 @@ import { Client } from "pg";
  * copy of the rule is one that drifts.
  */
 import { resolveSslConfig } from "../../src/backend/shared/database/ssl";
+import { loadDotEnv } from "./env";
 
 // Each entry maps a picker label to the folder under db/ and the env var
 // holding its Postgres connection string. Add a new DB by adding a row here —
@@ -54,38 +55,6 @@ const TARGETS = [
 
 type Target = (typeof TARGETS)[number];
 export type TargetKey = Target["key"];
-
-// Next's own precedence: .env.local wins over .env, and a real environment
-// variable wins over both. Reading only .env — as this did — meant a developer
-// who put SUPABASE_DB_URL where Next reads it got "SUPABASE_DB_URL is not set"
-// from the migrator while the app connected fine.
-const ENV_FILES = [".env.local", ".env"] as const;
-
-function loadDotEnv() {
-    for (const file of ENV_FILES) {
-        let content: string;
-
-        try {
-            content = readFileSync(join(process.cwd(), file), "utf-8");
-        } catch {
-            continue; // Not present — try the next, then fall back to the real environment.
-        }
-
-        for (const line of content.split("\n")) {
-            const trimmed = line.trim();
-            if (!trimmed || trimmed.startsWith("#")) continue;
-
-            const [key, ...rest] = trimmed.split("=");
-            if (!key || rest.length === 0) continue;
-
-            // First writer wins, which is what gives .env.local its precedence
-            // over .env and gives the real environment precedence over both.
-            if (!process.env[key.trim()]) {
-                process.env[key.trim()] = rest.join("=").trim();
-            }
-        }
-    }
-}
 
 function askQuestion(rl: readline.Interface, question: string): Promise<string> {
     return new Promise((resolve) => rl.question(question, (answer) => resolve(answer.trim())));

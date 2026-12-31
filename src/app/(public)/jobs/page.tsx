@@ -15,7 +15,7 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
 
 export default async function PublicJobsPage({ searchParams }: PageProps) {
   const view = readBoardView(await searchParams);
-  const { jobs, total } = await loadJobBoard({
+  const { jobs, total, hiddenMemberJobs } = await loadJobBoard({
     region: view.region,
     workplace: view.workplace,
     q: view.search,
@@ -24,5 +24,5 @@ export default async function PublicJobsPage({ searchParams }: PageProps) {
     page: view.page,
   });
 
-  return <JobBoardView view={view} jobs={jobs} total={total} />;
+  return <JobBoardView view={view} jobs={jobs} total={total} hiddenMemberJobs={hiddenMemberJobs} />;
 }

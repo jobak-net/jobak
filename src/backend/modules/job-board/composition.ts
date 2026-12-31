@@ -19,7 +19,7 @@ export interface JobBoardModule {
     feed: ListJobsFeedUseCase;
 }
 
-const VERSION = 2;
+const VERSION = 3;
 
 const globalForJobBoard = globalThis as unknown as {
     jobBoardModule?: JobBoardModule;

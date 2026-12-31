@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { COUNTRY_CODES, countryLabel } from "@/frontend/modules/job-collection/config/country-codes";
+import { COUNTRY_CODES, countryLabel } from "@/shared/countries";
 import { firstText, isoDate, safeUrl } from "@/frontend/modules/job-collection/lib/read-fields";
 
 test("safeUrl keeps http(s) and drops everything else", () => {

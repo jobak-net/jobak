@@ -7,6 +7,7 @@
  * them through this file, which is why it exports more than its own pages need.
  */
 export { useConnectAiKey } from "./api/ai-key.mutations";
+export { useJobTitleSearch } from "./api/job-catalogue.queries";
 export { AiProviderMark } from "./ai/ai-provider-marks";
 export { AiSetupFlow } from "./ai/orchestrator/ai-setup-flow";
 export { ConnectionPanel, type ConnectionStatus } from "./ai/orchestrator/connection-panel";
@@ -19,4 +20,5 @@ export { OnboardingFlow } from "./questions/orchestrator/onboarding-flow";
 export { createStep, createSteps } from "./questions/orchestrator/step-factory";
 export { WORK_MODE_LABEL } from "./shared/labels";
 export { SearchPreview } from "./shared/search-preview";
+export { OnetCredit } from "./questions/steps/titles/title-search/onet-credit";
 export { type AiProvider } from "./types/onboarding.types";
