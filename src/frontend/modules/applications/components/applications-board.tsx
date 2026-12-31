@@ -49,14 +49,22 @@ export function ApplicationsBoard({ applications }: { applications: Promise<Appl
     );
 }
 
-/** The columns with no cards, while the board loads. */
+/**
+ * The board while its cards load: the five columns with pulsing placeholders,
+ * and no counts or "Nothing here", so it never passes for an empty board.
+ */
 export function BoardSkeleton() {
-    return <Columns>{() => []}</Columns>;
+    return (
+        <div aria-busy="true">
+            <span className="sr-only">Loading your applications</span>
+            <Columns loading>{() => []}</Columns>
+        </div>
+    );
 }
 
-function Columns({ children }: { children: (stage: Application["stage"]) => React.ReactNode[] }) {
+function Columns({ children, loading = false }: { children: (stage: Application["stage"]) => React.ReactNode[]; loading?: boolean }) {
     return (
-        <div className="-mx-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
+        <div aria-hidden={loading || undefined} className="-mx-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
             <div className="grid min-w-[960px] grid-cols-5 gap-4">
                 {STAGE_STYLES.map((stage, column) => {
                     const cards = children(stage.id);
@@ -64,19 +72,20 @@ function Columns({ children }: { children: (stage: Application["stage"]) => Reac
                         <section
                             key={stage.id}
                             aria-label={stage.label}
-                            className="dash-enter rounded-card border border-border-subtle bg-white/1.5 p-3"
-                            style={{ "--dash-delay": `${column * 60}ms` } as React.CSSProperties}
+                            className={loading ? "rounded-card border border-border-subtle bg-white/1.5 p-3" : "dash-enter rounded-card border border-border-subtle bg-white/1.5 p-3"}
+                            style={loading ? undefined : ({ "--dash-delay": `${column * 60}ms` } as React.CSSProperties)}
                         >
                             <header className="mb-3 flex items-center justify-between px-1">
                                 <h2 className="flex items-center gap-2 text-[13px] font-medium text-fg-secondary">
                                     <i aria-hidden="true" className="size-2 rounded-full" style={{ background: stage.color }} />
                                     {stage.label}
                                 </h2>
-                                <span className="font-mono text-[11px] text-fg-quaternary">{cards.length}</span>
+                                {!loading && <span className="font-mono text-[11px] text-fg-quaternary">{cards.length}</span>}
                             </header>
                             <ul className="space-y-2">
                                 {cards}
-                                {cards.length === 0 && (
+                                {loading && <CardPlaceholders count={column === 0 ? 2 : 1} />}
+                                {!loading && cards.length === 0 && (
                                     <li className="rounded-control border border-dashed border-border-standard px-3 py-6 text-center text-xs text-fg-quaternary">
                                         Nothing here
                                     </li>
@@ -88,6 +97,15 @@ function Columns({ children }: { children: (stage: Application["stage"]) => Reac
             </div>
         </div>
     );
+}
+
+function CardPlaceholders({ count }: { count: number }) {
+    return Array.from({ length: count }, (_, i) => (
+        <li key={i} className="space-y-2 rounded-control border border-border-subtle px-3 py-3">
+            <div className="h-3.5 w-3/4 animate-pulse rounded bg-white/6" />
+            <div className="h-3 w-1/2 animate-pulse rounded bg-white/4" />
+        </li>
+    ));
 }
 
 function EmptyBoard() {
