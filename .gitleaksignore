@@ -1,0 +1,8 @@
+# Findings gitleaks reports that aren't secrets, one fingerprint each
+# (commit:file:rule:line). Keep it to exact findings, never a folder.
+#
+# The placeholder Clerk keys the CI build runs with, as first committed:
+# the publishable key is base64 of ci.clerk.accounts.dev$ (no such domain),
+# the secret key a plain word. Their current lines carry gitleaks:allow.
+2a8b346db95b603e565dbd3921d496f77bc81599:.github/workflows/ci.yml:generic-api-key:105
+2a8b346db95b603e565dbd3921d496f77bc81599:.github/workflows/ci.yml:stripe-access-token:106

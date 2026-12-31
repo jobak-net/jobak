@@ -25,6 +25,8 @@ jobs:
   build-test:
     name: Build & test
     runs-on: ubuntu-latest
+    # A stuck step fails the run instead of holding it open (and blocking merges) for hours.
+    timeout-minutes: 30
 
     # The database the integration and e2e tests run against: the same
     # Postgres as compose.yaml's postgres-test, on the same port.
@@ -72,12 +74,16 @@ jobs:
       - name: Integration tests
         run: pnpm run test:integration
 
-      # The production build, in Clerk mode, as it is deployed.
+      # The production build, in Clerk mode, as it is deployed. The root
+      # layout needs a publishable key to prerender; nothing calls Clerk during
+      # the build, so a well-formed placeholder will do (forks get no secrets).
       - name: Build
         run: pnpm run build
         env:
           BACKEND_BASE_URL: https://placeholder.example.com
           NEXT_PUBLIC_BASE_URL: https://placeholder.example.com
+          NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_Y2kuY2xlcmsuYWNjb3VudHMuZGV2JA # gitleaks:allow
+          CLERK_SECRET_KEY: sk_test_placeholder # gitleaks:allow
 
       - name: Install Playwright browser
         run: pnpm exec playwright install --with-deps chromium
