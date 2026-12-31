@@ -3,6 +3,7 @@ import type { JobContributionRequest, JobContributionResult } from "@/shared/con
 
 import { keepable, postedDate, workplaceOf } from "../domain/contribution-rules";
 import { countryFromLocation } from "../domain/country";
+import { cleanLink } from "../domain/link";
 import type { JobContributionsRepository, NewMemberJob, TitleCatalogue } from "../domain/job-contributions.repository";
 
 /**
@@ -12,7 +13,8 @@ import type { JobContributionsRepository, NewMemberJob, TitleCatalogue } from ".
  * The search title must be a catalogue title (the page only offers those, but
  * a request can be sent without the page). Jobs that don't belong are dropped
  * without failing the request: no company, posted over 30 days ago, or not
- * about the search. Duplicates are left to the repository.
+ * about the search. Links are stored clean (`cleanLink`); duplicates are left
+ * to the repository.
  */
 export class ContributeJobsUseCase {
     constructor(
@@ -34,7 +36,7 @@ export class ContributeJobsUseCase {
                 title: job.title,
                 company: job.company!.trim(),
                 location: job.location || null,
-                url: job.url,
+                url: cleanLink(job.url),
                 postedAt: postedDate(job.postedAt, now),
                 salary: job.salary || null,
                 countryCode: countryFromLocation(job.location, search.country),

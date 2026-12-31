@@ -135,6 +135,41 @@ describe("job contributions", () => {
         assert.equal((await row(removed.url))?.is_active, false);
     });
 
+    test("a removed job stays removed when it is sent under another link", async () => {
+        const removed = job({ company: "Gone Co" });
+        await send([removed]);
+        await getPool().query(
+            "UPDATE jobs SET is_active = false, is_relevant = false WHERE apply_url = $1 AND origin = 'member'",
+            [removed.url],
+        );
+        const response = await send([job({ company: "Gone Co", url: "https://example.com/elsewhere/gone-co" })]);
+        assert.equal(response.body.added, 0);
+        const { rows } = await getPool().query("SELECT 1 FROM jobs WHERE dedupe_key = job_dedupe_key($1, $2)", [
+            removed.title,
+            "Gone Co",
+        ]);
+        assert.equal(rows.length, 1);
+    });
+
+    test("a job that expired on its own can come back under another link", async () => {
+        const expired = job({ company: "Back Co" });
+        await send([expired]);
+        await getPool().query("UPDATE jobs SET is_active = false WHERE apply_url = $1", [expired.url]);
+        const response = await send([job({ company: "Back Co", url: "https://example.com/elsewhere/back-co" })]);
+        assert.equal(response.body.added, 1);
+    });
+
+    test("links are stored clean, so tracking variations of one link are the same job", async () => {
+        const first = await send([job({ company: "Clean Co", url: "https://Example.com/jobs/clean?utm_source=x#apply" })]);
+        assert.equal(first.body.added, 1);
+        assert.equal((await row("https://example.com/jobs/clean"))?.origin, "member");
+
+        const again = await send([job({ company: "Clean Co", url: "https://example.com/jobs/clean?trk=feed" })]);
+        assert.equal(again.body.added, 0);
+        const { rows } = await getPool().query("SELECT apply_url FROM jobs WHERE apply_url LIKE '%/jobs/clean%'");
+        assert.deepEqual(rows, [{ apply_url: "https://example.com/jobs/clean" }]);
+    });
+
     test("a future posting date is stored as unknown", async () => {
         const future = job({ postedAt: "2099-01-01T00:00:00Z" });
         await send([future]);

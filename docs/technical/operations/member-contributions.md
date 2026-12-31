@@ -11,7 +11,7 @@ UPDATE jobs SET is_active = false, is_relevant = false
  WHERE contributed_by = '<users.id>' AND origin = 'member';
 ```
 
-Every reader already hides inactive jobs. `is_relevant = false` is what keeps them removed: sending the same link again refreshes a member job only while it is still relevant, so an expired job comes back and a removed one doesn't. A single job: the same, `WHERE apply_url = '<link>' AND origin = 'member'`. Deleting would fail on any job someone bookmarked or was scored on: `user_job_matches.job_id` has no `ON DELETE CASCADE`. A job a collector also found has become `origin = 'collector'` and is left alone.
+Every reader already hides inactive jobs. `is_relevant = false` is what keeps them removed: sending the same link again refreshes a member job only while it is still relevant, so an expired job comes back and a removed one doesn't. Nor can a removed job come back under another link: the same title and company in the same country counts as a duplicate of it (index from migration 036), and links are stored without tracking parameters or a `#part`, so dressing one up differently doesn't help. A single job: the same, `WHERE apply_url = '<link>' AND origin = 'member'`. Deleting would fail on any job someone bookmarked or was scored on: `user_job_matches.job_id` has no `ON DELETE CASCADE`. A job a collector also found has become `origin = 'collector'` and is left alone.
 
 The member's id is in `users` (by email or Clerk id). Deleting the account keeps their jobs and sets `contributed_by` to null, so remove them first if that's the reason.
 
