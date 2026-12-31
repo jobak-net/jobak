@@ -132,7 +132,7 @@ flowchart TD
     rootErr["src/app/error.tsx<br/>logs '[app] page failed' → 'Something went wrong',<br/>Try again (retry) · Go to homepage · digest reference"]:::err
     layoutErr(["root layout itself throws"]):::err
     global["src/app/global-error.tsx<br/>own html and body, inline styles (can't rely on the app),<br/>logs '[app] root layout failed'"]:::err
-    nf["src/app/not-found.tsx — notFound() and unknown pages<br/>e.g. /jobs/[slug] when loadJobBoardJob returns null"]:::fe
+    nf["src/app/not-found.tsx — notFound() and unknown pages<br/>e.g. /jobs/[slug] when the job API is unreachable (a 404 job goes to /jobs?closed=1)"]:::fe
     api404["src/app/api/[[...slug]]/route.ts<br/>unknown /api/* → JSON 404 (not the HTML page)"]:::infra
 
     render --> dash
@@ -165,6 +165,7 @@ Several paths catch an error on purpose and carry on. They're all intentional an
 | `WriteCoverLetterUseCase.revise` (and the other tools' polish passes) | the second AI pass | the draft is kept | `[cover-letter] …` |
 | `completeWithRetry` | provider 429 with a short wait | one retry after the wait | `[<tool>] … throttled the call` |
 | `loadJobs` (frontend) | `/api/v1/jobs` failed **or empty** | `SAMPLE_JOBS`, `sample: true` (the UI shows a preview notice) | `[server-fetch]` (failures only) |
+| `loadJobBoardJob` (frontend) | `/api/v1/job-board/<slug>` answers 404 (the job is gone) | a 307 redirect to `/jobs?closed=1`, which says the job has closed | — |
 | `loadAiSettings` → tool loaders | `/api/v1/ai-settings` failed | tools treated as **unlocked** (`ai === null \|\| …`); the API still refuses with `ai-not-connected` | `[server-fetch]` |
 | `ReferralClaim` (frontend) | the claim request | ignored: `useClaimReferral().mutate()` just settles with the error; the cookie stays, so the next visit retries | — |
 | `pool.on("error")` | an idle pg client dies | logged; the pool discards the client | `[db] idle client error` |
@@ -179,7 +180,7 @@ There is no logging library or request id. Everything goes to `console.error` / 
 | Prefix | Source |
 |---|---|
 | `[api] <label> failed` | `with-error-handler.ts`: every unexpected route error, with the route's `label` (e.g. `preferences.update`) |
-| `[server-fetch]` | `server-fetch.ts`: backend unreachable, non-2xx, non-JSON (from the frontend's server) |
+| `[server-fetch]` | `server-fetch.ts`: backend unreachable, non-2xx other than 404, non-JSON (from the frontend's server). A 404 is an answer, not a fault, so it isn't logged |
 | `[db]` | pool idle errors, rollback failures, missing CA certificate |
 | `[rate-limit]` | store failures, sweep failures, ignored env overrides |
 | `[ai]` | undecryptable keys, a provider refusing a request (with its body, never the key), retired models, models no longer on the list |

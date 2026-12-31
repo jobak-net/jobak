@@ -11,6 +11,8 @@ import {
   type PublicJob,
 } from "@/shared/contracts/job-board";
 
+import { jobLookupFrom, type JobLookup } from "../lib/job-lookup";
+
 /**
  * One page of the public board for `/jobs` (`GET /api/v1/job-board`).
  *
@@ -29,13 +31,12 @@ export async function loadJobBoard(query: JobBoardQuery): Promise<JobBoardPage> 
 }
 
 /**
- * One public job for `/jobs/[slug]` (`GET /api/v1/job-board/{slug}`), or null —
- * the page then answers 404, as before, for a failure as well as a missing job.
+ * One public job for `/jobs/[slug]` (`GET /api/v1/job-board/{slug}`): found,
+ * gone (the API answered 404) or unavailable (`jobLookupFrom`).
  *
  * `cache`d for the request: `generateMetadata` and the page both ask for it,
  * and should cost one API call, not two.
  */
-export const loadJobBoardJob = cache(async (slug: string): Promise<PublicJob | null> => {
-  const result = await serverFetch<PublicJob>(jobBoardJobApiPath(slug));
-  return result.kind === "ok" ? result.data : null;
-});
+export const loadJobBoardJob = cache(async (slug: string): Promise<JobLookup> =>
+  jobLookupFrom(await serverFetch<PublicJob>(jobBoardJobApiPath(slug))),
+);

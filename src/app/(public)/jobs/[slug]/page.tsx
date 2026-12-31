@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
-import { JobDetailView, jobPageMetadata } from "@/frontend/modules/job-board";
+import { CLOSED_JOB_HREF, JobDetailView, jobPageMetadata } from "@/frontend/modules/job-board";
 import { loadJobBoardJob } from "@/frontend/modules/job-board/server";
 
 /** One job, readable by anyone: the page the LinkedIn posts point at. */
@@ -22,14 +22,19 @@ interface PageProps {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
-  return jobPageMetadata(await loadJobBoardJob(slug));
+  const lookup = await loadJobBoardJob(slug);
+  return jobPageMetadata(lookup.kind === "found" ? lookup.job : null);
 }
 
 export default async function PublicJobPage({ params }: PageProps) {
   const { slug } = await params;
-  const job = await loadJobBoardJob(slug);
+  const lookup = await loadJobBoardJob(slug);
 
-  if (!job) notFound();
+  // A job that closed or was taken down: old links (search results, LinkedIn
+  // posts) land on the board with a note, not on a bare "not found". A
+  // temporary redirect, since a re-collected job comes back under its slug.
+  if (lookup.kind === "gone") redirect(CLOSED_JOB_HREF);
+  if (lookup.kind === "unavailable") notFound();
 
-  return <JobDetailView job={job} />;
+  return <JobDetailView job={lookup.job} />;
 }

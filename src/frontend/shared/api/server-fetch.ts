@@ -2,7 +2,7 @@ import "server-only";
 
 import { headers } from "next/headers";
 
-import { failureFrom, malformedSuccess, networkFailure, type FetchOptions, type FetchResult } from "./fetch-result";
+import { failureFrom, isWorthLogging, malformedSuccess, networkFailure, type FetchOptions, type FetchResult } from "./fetch-result";
 
 /**
  * The frontend's one way to call the backend from the server (server
@@ -72,7 +72,7 @@ export async function serverFetch<T>(
 
   if (!response.ok) {
     const failure = await failureFrom(response);
-    if (failure.kind === "failed") console.error(`[server-fetch] ${method} ${path}: ${response.status} ${failure.code}`);
+    if (failure.kind === "failed" && isWorthLogging(failure)) console.error(`[server-fetch] ${method} ${path}: ${response.status} ${failure.code}`);
     return failure;
   }
 
