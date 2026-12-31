@@ -25,3 +25,9 @@ test("a redirect_url back to sign-in or sign-up is ignored, so the page can't lo
     assert.equal(from("?redirect_url=" + encodeURIComponent("https://jobak.net/login")), "/dashboard");
     assert.equal(from("?redirect_url=" + encodeURIComponent("/register/verify-email-address")), "/dashboard");
 });
+
+test("a path that would be read as another site (//host) is ignored", () => {
+    assert.equal(from("?redirect_url=" + encodeURIComponent("https://jobak.net//evil.example/phish")), "/dashboard");
+    assert.equal(from("?redirect_url=" + encodeURIComponent("/.//evil.example/phish")), "/dashboard");
+    assert.equal(from("?redirect_url=" + encodeURIComponent("/\\evil.example/phish")), "/dashboard");
+});

@@ -25,5 +25,15 @@ export function afterAuthDestination(search: string, origin: string): string {
     }
     if (url.origin !== origin) return DASHBOARD_HREF;
     if (isUnder(url.pathname, SIGN_IN_HREF) || isUnder(url.pathname, SIGN_UP_HREF)) return DASHBOARD_HREF;
-    return `${url.pathname}${url.search}${url.hash}`;
+
+    // `https://jobak.net//evil.example` has the path `//evil.example`, which a
+    // browser reads as another site. Check the path the way it will be read.
+    const path = `${url.pathname}${url.search}${url.hash}`;
+    if (!path.startsWith("/") || path.startsWith("//")) return DASHBOARD_HREF;
+    try {
+        if (new URL(path, origin).origin !== origin) return DASHBOARD_HREF;
+    } catch {
+        return DASHBOARD_HREF;
+    }
+    return path;
 }
