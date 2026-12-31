@@ -126,15 +126,25 @@ jobs:
             }' > payload.json
           echo "Payload size: $(wc -c < payload.json) bytes"
 
+      - name: Summary
+        if: steps.detect.outputs.manager != 'none'
+        run: |
+          {
+            echo "### Dependency audit"
+            echo
+            jq -r '.metadata.vulnerabilities // {} | to_entries | map("- \(.key): \(.value)") | if length == 0 then "No vulnerability counts in the audit output." else .[] end' audit.json
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Send to n8n webhook
         if: steps.detect.outputs.manager != 'none'
         env:
           N8N_WEBHOOK_URL: ${{ secrets.N8N_AUDIT_WEBHOOK_URL }}
           N8N_AUDIT_SECRET: ${{ secrets.N8N_AUDIT_SECRET }}
         run: |
+          # Optional: without both secrets the counts stay in the run's summary.
           if [ -z "$N8N_WEBHOOK_URL" ] || [ -z "$N8N_AUDIT_SECRET" ]; then
-            echo "::error::Missing N8N_AUDIT_WEBHOOK_URL or N8N_AUDIT_SECRET secret"
-            exit 1
+            echo "::notice::N8N_AUDIT_WEBHOOK_URL or N8N_AUDIT_SECRET isn't set: not sending to n8n"
+            exit 0
           fi
           HTTP_CODE=$(curl -sS -o response.txt -w "%{http_code}" \
             -X POST "$N8N_WEBHOOK_URL" \

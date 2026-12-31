@@ -8,3 +8,8 @@ useDefault = true
 description = "Xing's search_tracking_token in a recorded actor response (test fixture): an analytics id, not a credential"
 regexTarget = "line"
 regexes = ['''"search_tracking_token"\s*:''']
+
+[[allowlists]]
+description = "The placeholder Clerk keys the CI build runs with (.github/workflows/ci.yml): the publishable key is base64 of ci.clerk.accounts.dev$, a domain that doesn't exist, and the secret key is a plain word"
+regexTarget = "line"
+regexes = ['''pk_test_Y2kuY2xlcmsuYWNjb3VudHMuZGV2JA''', '''CLERK_SECRET_KEY:\s*sk_test_placeholder''']
