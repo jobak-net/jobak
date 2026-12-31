@@ -4,6 +4,7 @@ import { ArrowLeft } from "lucide-react";
 import { JobakLogo } from "@/frontend/shared/ui";
 
 import { AuthShowcase } from "../components/auth-showcase";
+import { LeaveWhenSignedIn } from "../components/leave-when-signed-in";
 
 /**
  * Shell for /login and /register.
@@ -19,6 +20,8 @@ import { AuthShowcase } from "../components/auth-showcase";
 export function AuthShell({ children }: { children: React.ReactNode }) {
   return (
     <main className="min-h-dvh bg-(--bg-canvas) p-3 sm:p-4">
+      {/* A tab left signed in with nothing to do (email-link verification) moves on. */}
+      <LeaveWhenSignedIn />
       <div className="grid min-h-[calc(100dvh-1.5rem)] gap-4 sm:min-h-[calc(100dvh-2rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
         <section className="flex flex-col px-3 py-3 sm:px-8 sm:py-4 lg:px-12">
           <header className="flex items-center justify-between gap-4">
