@@ -86,6 +86,8 @@ export interface BoardSearchParams {
   q?: string;
   category?: string;
   page?: string;
+  /** `1` when an old job link sent the visitor here (`CLOSED_JOB_HREF`). */
+  closed?: string;
 }
 
 /** What a board URL selects, read back and bounded. */
@@ -95,6 +97,8 @@ export interface BoardView {
   category: string;
   search: string;
   page: number;
+  /** Show the "that job has closed" note. `hrefFor` never carries it on. */
+  closed: boolean;
 }
 
 export function readBoardView(params: BoardSearchParams): BoardView {
@@ -104,5 +108,9 @@ export function readBoardView(params: BoardSearchParams): BoardView {
     category: readCategory(params.category),
     search: (params.q ?? "").slice(0, JOB_BOARD_SEARCH_MAX),
     page: readPage(params.page),
+    closed: params.closed === "1",
   };
 }
+
+/** Where a link to a job that has closed or was taken down sends the visitor. */
+export const CLOSED_JOB_HREF = "/jobs?closed=1";

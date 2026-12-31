@@ -53,6 +53,15 @@ export async function failureFrom(response: Response): Promise<Exclude<FetchResu
 }
 
 /** The failure result when there was no response at all. */
+/**
+ * Whether a failed answer belongs in the server's error log. A 404 is the
+ * backend answering "no such thing" (an old job link, say), which the caller
+ * handles; logging it as an error buries the real failures.
+ */
+export function isWorthLogging(failure: Extract<FetchResult<never>, { kind: "failed" }>): boolean {
+  return failure.status !== 404;
+}
+
 export function networkFailure(): Extract<FetchResult<never>, { kind: "failed" }> {
   return { kind: "failed", status: null, code: "network", message: ERROR_MESSAGES.network };
 }

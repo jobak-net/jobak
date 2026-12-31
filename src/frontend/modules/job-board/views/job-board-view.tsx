@@ -56,8 +56,19 @@ export function JobBoardView({
         lead="Collected from job platforms, remote job boards and companies' own career pages. Sign in to have them scored against your profile."
       />
 
+      {/*
+        Someone followed a link to a job that has since been taken down (an old
+        LinkedIn post, a search result). The job page sends them here rather
+        than to a bare 404, and says why.
+      */}
+      {view.closed && (
+        <p role="status" className="mt-10 max-w-xl text-sm text-muted-foreground">
+          That job has closed or was taken down. Here are the jobs open now.
+        </p>
+      )}
+
       {/* ── Search ──────────────────────────────────────── */}
-      <div className="mt-12">
+      <div className={view.closed ? "mt-4" : "mt-12"}>
         <JobSearch
           value={search}
           region={region}
