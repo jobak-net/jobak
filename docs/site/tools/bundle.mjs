@@ -48,10 +48,18 @@ function proseLines(text) {
  * hyphens. A repeated id gets -1, -2… Keep in step with slug() in index.html.
  */
 function headingText(raw) {
-  return raw
+  let text = raw
     .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
-    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
-    .replace(/<[^<>]*>/g, "").replace(/[<>]/g, "") // tags, then any bracket left: no tag survives a nested one
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1");
+
+  let prev;
+  do {
+    prev = text;
+    text = text.replace(/<[^<>]*>/g, "");
+  } while (text !== prev);
+
+  return text
+    .replace(/[<>]/g, "") // remove any bracket left after iterative tag stripping
     .replace(/[`*]/g, "")
     .trim();
 }
