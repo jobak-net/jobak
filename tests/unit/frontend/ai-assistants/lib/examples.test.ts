@@ -31,6 +31,12 @@ test("a call to a tool the server doesn't offer is left out", () => {
     assert.deepEqual(exampleCalls(review, [tool("get_saved_cv", "Read a saved CV")]), ["Read a saved CV"]);
 });
 
+test("the form-questions example reads the saved answers and the CV", () => {
+    const questions = EXAMPLE_REQUESTS.find((e) => e.id === "questions")!;
+    assert.deepEqual(questions.tools, ["application_questions_skill", "list_saved_answers", "list_saved_cvs", "get_saved_cv"]);
+    assert.equal(toolSummary(tool("list_saved_answers", "List saved answers", "For the assistant.")), "Your saved answers for forms: salary, notice period and the like.");
+});
+
 test("every example uses a writing method, the tools that work today", () => {
     for (const example of EXAMPLE_REQUESTS) assert.match(example.tools[0]!, /_skill$/, example.id);
 });

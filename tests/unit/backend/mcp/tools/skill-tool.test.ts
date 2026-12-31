@@ -40,7 +40,7 @@ test("readSkill lets a NotFoundError through", async () => {
 });
 
 test("the note sends the assistant to the saved CV and preferences", () => {
-    for (const name of ["list_saved_cvs", "get_saved_cv", "get_job_preferences"]) {
+    for (const name of ["list_saved_cvs", "get_saved_cv", "get_job_preferences", "list_saved_answers"]) {
         assert.ok(SKILL_TOOL_NOTE.includes(name), name);
     }
 });

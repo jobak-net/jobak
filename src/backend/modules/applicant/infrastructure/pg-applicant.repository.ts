@@ -1,6 +1,7 @@
 import "server-only";
 
 import { query, queryOne, transaction } from "@/backend/shared/database";
+import type { SavedAnswer } from "@/shared/contracts/applicant";
 import type { CvSource } from "@/shared/contracts/cv-review";
 
 import type { ApplicantRepository } from "../domain/applicant.repository";
@@ -28,7 +29,10 @@ const toRecord = (row: CvRow): SavedCvRecord => ({
   lastUsedAt: row.last_used_at,
 });
 
-/** `user_preferences.applicant_name` and `user_cvs` (migration 025). Every query is scoped to the user. */
+/**
+ * `user_preferences.applicant_name` and `user_cvs` (migration 025), and
+ * `user_preferences.applicant_answers` (037). Every query is scoped to the user.
+ */
 export class PgApplicantRepository implements ApplicantRepository {
   async name(userId: string): Promise<string | null> {
     const row = await queryOne<{ applicant_name: string | null }>(
@@ -81,6 +85,23 @@ export class PgApplicantRepository implements ApplicantRepository {
 
   async deleteCv(userId: string, id: string): Promise<boolean> {
     const rows = await query<{ id: string }>("DELETE FROM user_cvs WHERE id = $1 AND user_id = $2 RETURNING id", [id, userId]);
+    return rows.length > 0;
+  }
+
+  async savedAnswers(userId: string): Promise<SavedAnswer[]> {
+    const row = await queryOne<{ applicant_answers: SavedAnswer[] }>(
+      "SELECT applicant_answers FROM user_preferences WHERE user_id = $1",
+      [userId],
+    );
+    return row?.applicant_answers ?? [];
+  }
+
+  /** UPDATE, never INSERT, like the name: the preferences row comes from onboarding. */
+  async setSavedAnswers(userId: string, answers: SavedAnswer[]): Promise<boolean> {
+    const rows = await query<{ user_id: string }>(
+      "UPDATE user_preferences SET applicant_answers = $2::jsonb WHERE user_id = $1 RETURNING user_id",
+      [userId, JSON.stringify(answers)],
+    );
     return rows.length > 0;
   }
 }

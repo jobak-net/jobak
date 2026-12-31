@@ -3,7 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useSyncExternalStore } from "react";
 
-import { showsNoticeOn } from "../lib/notice-placement";
+import { noticeSide, showsNoticeOn } from "../lib/notice-placement";
 import { createNoticeStore } from "../lib/notice-store";
 import { CookieNoticeBar } from "./cookie-notice-bar";
 
@@ -21,5 +21,5 @@ export function CookieNotice() {
     const pathname = usePathname();
     const dismissed = useSyncExternalStore(store.subscribe, store.isDismissed, dismissedOnServer);
     if (dismissed || !showsNoticeOn(pathname)) return null;
-    return <CookieNoticeBar onDismiss={store.dismiss} />;
+    return <CookieNoticeBar onDismiss={store.dismiss} side={noticeSide(pathname)} />;
 }

@@ -14,6 +14,7 @@ import {
 
 import { COMPANY_PAGES_RULE, companyPagesBlock } from "../../shared/domain/company-pages";
 import { CV_FACT_RULES, CV_FORMAT_RULES, PLAIN_LANGUAGE, cvBlock, cvSourceNote } from "../../shared/domain/cv-writing";
+import { inertTags } from "../../shared/domain/prompt-text";
 import {
   bullets,
   extractJson,
@@ -45,8 +46,8 @@ function jobBlock(job: { company: string; title: string }, scan: PostingScan): s
   const known = [job.company.trim() && `Company: ${job.company.trim()}`, job.title.trim() && `Role: ${job.title.trim()}`]
     .filter(Boolean)
     .join("\n");
-  return `${known ? `<job>\n${known}\n</job>\n\n` : ""}<job_posting>
-${scan.cleaned.trim()}
+  return `${known ? `<job>\n${inertTags(known)}\n</job>\n\n` : ""}<job_posting>
+${inertTags(scan.cleaned.trim())}
 </job_posting>`;
 }
 
@@ -206,7 +207,7 @@ ${FIT_CATEGORIES.map((c) => `${c.id}: <score out of ${c.max}> | <one line>`).joi
   const user = `The analysis's scores for the original: ${baseline}.
 
 What the analysis found:
-${focus.map((item) => `- ${item}`).join("\n") || "- (nothing specific)"}
+${focus.map((item) => `- ${inertTags(item)}`).join("\n") || "- (nothing specific)"}
 
 ${cvBlock(cv)}
 

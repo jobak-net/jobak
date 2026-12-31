@@ -19,6 +19,7 @@ export const SKILL_TOOL_NOTE =
   "The user's CVs are saved in Jobak: call list_saved_cvs, then get_saved_cv, instead of asking for an upload. " +
   "Ask for a CV only when none is saved or the user wants a different one. " +
   "Their target roles and other preferences come from get_job_preferences. " +
+  "Facts they keep for application forms (expected salary, notice period…) come from list_saved_answers. " +
   "The name for applications is the name field of list_saved_cvs; when it is null, use the name on the CV. " +
   "Follow the instructions below and write the result in this conversation: Jobak doesn't save it.";
 

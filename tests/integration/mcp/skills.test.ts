@@ -13,6 +13,7 @@ import { startGitHubSkillsStub } from "../../support/github-skills";
 import { callTool } from "../../support/mcp";
 
 const SKILLS = {
+    "application-questions": { title: "Application questions", latest: "1.0.0", content: "# Application questions\nAnswer them like this." },
     "cover-letter": { title: "Cover letter", latest: "1.0.0", content: "# Cover letter\nWrite it like this." },
     "cv-review": { title: "CV review", latest: "1.0.0", content: "# CV review\nReview it like this." },
     "cv-tailor": { title: "CV tailor", latest: "1.0.0", content: "# CV tailor\nTailor it like this." },
@@ -20,6 +21,7 @@ const SKILLS = {
 };
 
 const TOOLS: Array<[tool: string, skill: keyof typeof SKILLS]> = [
+    ["application_questions_skill", "application-questions"],
     ["cover_letter_skill", "cover-letter"],
     ["cv_review_skill", "cv-review"],
     ["cv_tailor_skill", "cv-tailor"],

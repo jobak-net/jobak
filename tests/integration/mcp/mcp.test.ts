@@ -5,6 +5,7 @@ import { POST as mcp } from "@/app/api/mcp/route";
 import { PUT as savePreferences } from "@/app/api/v1/(account)/preferences/route";
 import { GET as listJobs } from "@/app/api/v1/(jobs)/jobs/route";
 import { POST as saveCv } from "@/app/api/v1/(account)/applicant/cvs/route";
+import { PUT as setSavedAnswers } from "@/app/api/v1/(account)/applicant/saved-answers/route";
 import { getApplicantModule } from "@/backend/modules/applicant";
 import type { SavedCv } from "@/shared/contracts/applicant";
 import type { Job } from "@/shared/contracts/jobs";
@@ -25,13 +26,14 @@ const preferences = () => call(savePreferences, { method: "PUT", path: "/api/v1/
 describe("mcp", () => {
     useTestDatabase();
 
-    test("tools/list names the ten tools, and none takes a user id", async () => {
+    test("tools/list names the twelve tools, and none takes a user id", async () => {
         const { status, result } = await mcpRequest(mcp, "tools/list");
         assert.equal(status, 200);
         const tools = result.tools as Array<{ name: string; inputSchema: { properties?: Record<string, unknown> } }>;
         assert.deepEqual(tools.map((t) => t.name).sort(), [
-            "bookmark_job", "cover_letter_skill", "cv_review_skill", "cv_tailor_skill", "get_job_preferences",
-            "get_saved_cv", "hr_email_skill", "list_job_matches", "list_saved_cvs", "refresh_job_matches",
+            "application_questions_skill", "bookmark_job", "cover_letter_skill", "cv_review_skill", "cv_tailor_skill",
+            "get_job_preferences", "get_saved_cv", "hr_email_skill", "list_job_matches", "list_saved_answers",
+            "list_saved_cvs", "refresh_job_matches",
         ]);
         for (const tool of tools) {
             const keys = Object.keys(tool.inputSchema.properties ?? {});
@@ -44,7 +46,13 @@ describe("mcp", () => {
         const byName = new Map(
             (result.tools as Array<{ name: string; inputSchema: { properties?: object }; annotations: object }>).map((t) => [t.name, t]),
         );
-        for (const name of ["cover_letter_skill", "cv_review_skill", "cv_tailor_skill", "hr_email_skill"]) {
+        for (const name of [
+            "application_questions_skill",
+            "cover_letter_skill",
+            "cv_review_skill",
+            "cv_tailor_skill",
+            "hr_email_skill",
+        ]) {
             const tool = byName.get(name);
             assert.ok(tool, name);
             assert.deepEqual(Object.keys(tool.inputSchema.properties ?? {}), [], name);
@@ -58,7 +66,7 @@ describe("mcp", () => {
             (result.tools as Array<{ name: string; annotations: Record<string, boolean> }>).map((t) => [t.name, t.annotations]),
         );
         assert.deepEqual(hints.bookmark_job, { readOnlyHint: false, destructiveHint: false, idempotentHint: true });
-        for (const name of ["list_job_matches", "get_job_preferences", "list_saved_cvs", "get_saved_cv"]) {
+        for (const name of ["list_job_matches", "get_job_preferences", "list_saved_cvs", "get_saved_cv", "list_saved_answers"]) {
             assert.equal(hints[name]?.readOnlyHint, true, name);
         }
     });
@@ -136,6 +144,19 @@ describe("mcp", () => {
 
         const one = await callTool(mcp, "get_saved_cv", { id: saved.body.id });
         assert.equal(one.data.text, CV_TEXT);
+    });
+
+    test("list_saved_answers returns the saved answers, in order", async () => {
+        await preferences();
+        const savedAnswers = [
+            { label: "Expected salary", answer: "30,000 EGP a month" },
+            { label: "Notice period", answer: "One month" },
+        ];
+        await call(setSavedAnswers, { method: "PUT", path: "/api/v1/applicant/saved-answers", body: { savedAnswers } });
+
+        const result = await callTool(mcp, "list_saved_answers");
+        assert.equal(result.refused, false);
+        assert.deepEqual(result.data, { savedAnswers });
     });
 
     test("get_saved_cv with another user's CV id is not found", async () => {

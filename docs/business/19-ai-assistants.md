@@ -1,8 +1,8 @@
 # 19. AI assistants
 
-A member can use Jobak from inside the AI assistant they already work in, such as Claude, ChatGPT or Cursor. The **MCP** page in the dashboard shows them how: the address, the steps for each assistant, an example of what the assistant does with Jobak, and what it can use. They add Jobak once and sign in with their Jobak account. After that they ask for a cover letter, a CV review, a tailored CV or an email to HR, and the assistant writes it in the conversation, following Jobak's own method with their saved CV and preferences. It can also read and bookmark their job matches.
+A member can use Jobak from inside the AI assistant they already work in, such as Claude, ChatGPT or Cursor. The **MCP** page in the dashboard shows them how: the address, the steps for each assistant, an example of what the assistant does with Jobak, and what it can use. They add Jobak once and sign in with their Jobak account. After that they ask for a cover letter, a CV review, a tailored CV, an email to HR or answers to a form's questions, and the assistant writes it in the conversation, following Jobak's own method with their saved CV and preferences. It can also read and bookmark their job matches.
 
-**Previous:** [18. Settings and account](18-settings-and-account.md) · [All flows](README.md)
+**Previous:** [18. Settings and account](18-settings-and-account.md) · **Next:** [20. Application questions](20-application-questions.md) · [All flows](README.md)
 
 ---
 
@@ -35,11 +35,12 @@ flowchart TD
 
 | The member asks for | What Jobak gives the assistant |
 |---|---|
-| a cover letter, a CV review, a tailored CV or an email to HR | Jobak's method for that piece of writing, the same one the web app's AI tools follow, and a reminder to use the saved CV instead of asking for an upload |
+| a cover letter, a CV review, a tailored CV, an email to HR or answers to a form's questions | Jobak's method for that piece of writing, the same one the web app's AI tools follow, and a reminder to use the saved CV instead of asking for an upload |
 | their job matches | the best matches first, up to 50 at a time, with title, company, place, salary, score and link |
 | a bookmark, or to remove one | the bookmark, saved straight away. It shows in **Saved** in the app |
 | what they're looking for | their saved job preferences |
 | their CV | the list of saved CVs, then the text of the one they pick |
+| their saved answers | the facts they keep for forms, such as expected salary or notice period |
 
 The assistant writes with its own AI, so the member's AI key in Jobak isn't used, and nothing it writes is saved in Jobak.
 

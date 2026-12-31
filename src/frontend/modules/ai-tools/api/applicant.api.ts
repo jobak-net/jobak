@@ -2,8 +2,10 @@ import { clientFetch, unwrap } from "@/frontend/shared/api";
 import {
   APPLICANT_CVS_API_PATH,
   APPLICANT_NAME_API_PATH,
+  APPLICANT_SAVED_ANSWERS_API_PATH,
   applicantCvApiPath,
   type SaveCvRequest,
+  type SavedAnswer,
   type SavedCv,
 } from "@/shared/contracts/applicant";
 
@@ -22,4 +24,11 @@ export async function deleteCv(id: string): Promise<{ deleted: true }> {
 /** The name the user writes on applications: `PUT /api/v1/applicant/name`. Throws an `ApiError`. */
 export async function saveApplicantName(name: string): Promise<{ name: string }> {
   return unwrap(await clientFetch<{ name: string }>(APPLICANT_NAME_API_PATH, { method: "PUT", body: { name } }));
+}
+
+/** Replaces the saved answers for forms with this list: `PUT /api/v1/applicant/saved-answers`. Throws an `ApiError`. */
+export async function saveSavedAnswers(savedAnswers: SavedAnswer[]): Promise<{ savedAnswers: SavedAnswer[] }> {
+  return unwrap(
+    await clientFetch<{ savedAnswers: SavedAnswer[] }>(APPLICANT_SAVED_ANSWERS_API_PATH, { method: "PUT", body: { savedAnswers } }),
+  );
 }

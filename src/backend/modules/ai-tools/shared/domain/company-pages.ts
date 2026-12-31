@@ -1,6 +1,8 @@
 import { scanJobPosting } from "@/shared/ai-tools";
 import type { CompanyPage, CompanyPageFinding, CompanyResearch } from "@/shared/contracts/company-research";
 
+import { inertTags } from "./prompt-text";
+
 export interface ScannedCompany {
   pages: CompanyPage[];
   findings: CompanyPageFinding[];
@@ -22,16 +24,13 @@ export function scanCompanyPages(company: CompanyResearch | undefined): ScannedC
 const escapeAttribute = (value: string) =>
   value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 
-/** Stops page text closing the block early: only `</page` and `</company_pages` lose their `<`. */
-const neutraliseClosingTags = (text: string) => text.replace(/<(?=\s*\/\s*(?:page|company_pages))/gi, "&lt;");
-
 /** The pages as one block for a prompt; "" when there are none. */
 export function companyPagesBlock(pages: CompanyPage[]): string {
   if (pages.length === 0) return "";
   const body = pages
     .map(
       (page) =>
-        `<page url="${escapeAttribute(page.url)}" title="${escapeAttribute(page.title)}">\n${neutraliseClosingTags(page.text)}\n</page>`,
+        `<page url="${escapeAttribute(page.url)}" title="${escapeAttribute(page.title)}">\n${inertTags(page.text)}\n</page>`,
     )
     .join("\n");
   return `<company_pages>\n${body}\n</company_pages>`;

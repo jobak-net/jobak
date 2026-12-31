@@ -55,6 +55,9 @@ export const RATE_LIMIT_POLICIES = {
     /** Writing an email to HR: a short AI call on the user's key. A few drafts a minute is plenty. */
     "ai-tools.hr-email": { limit: 10, windowSeconds: 60, by: "user" },
 
+    /** Answering a form's questions: one full AI call on the user's key for up to fifteen answers. */
+    "ai-tools.application-questions": { limit: 6, windowSeconds: 60, by: "user" },
+
     /** Saving the name or a CV, deleting a CV: a few per tool run. Bounds a loop, not a person. */
     applicant: { limit: 30, windowSeconds: 60, by: "user" },
 
