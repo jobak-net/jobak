@@ -6,4 +6,5 @@ export { JobBoardView } from "./views/job-board-view";
 export { JobDetailView } from "./views/job-detail-view";
 export { jobBoardMetadata } from "./lib/job-board-metadata";
 export { jobPageMetadata } from "./lib/job-page-metadata";
-export { PAGE_SIZE, readBoardView, type BoardSearchParams } from "./lib/board-url";
+export { CLOSED_JOB_HREF, PAGE_SIZE, readBoardView, type BoardSearchParams } from "./lib/board-url";
+export type { JobLookup } from "./lib/job-lookup";

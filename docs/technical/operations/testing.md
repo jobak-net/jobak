@@ -11,8 +11,9 @@ short is in [AGENTS.md](../../../AGENTS.md) ("Tests"); this page is the full gui
 | **E2E** | the built app in Chromium: home → onboarding → dashboard → saved preferences | the test Postgres | `pnpm test:e2e`, before a release or a big UI change |
 
 CI ([`ci.yml`](../../../.github/workflows/ci.yml)) runs all four on every pull
-request and push to `staging` and `main`, after lint. Security scanning is a
-separate workflow ([below](#security-checks)).
+request and push to `staging` and `main`, after lint, along with the docs
+portal's own tests (`pnpm test:docs`). Security scanning is a separate
+workflow ([below](#security-checks)).
 
 ## The folders
 

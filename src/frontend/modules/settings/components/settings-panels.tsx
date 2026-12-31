@@ -4,9 +4,9 @@ import { useState, type CSSProperties, type ReactNode } from "react";
 import {
     ArrowLeft,
     ArrowRight,
+    Bell,
     BellRing,
     CircleAlert,
-    CalendarDays,
     Check,
     Loader2,
     Globe,
@@ -14,13 +14,13 @@ import {
     Server,
     ShieldCheck,
     Sparkles,
-    Target,
     UserRound,
 } from "lucide-react";
 
 import { StepTabs, stepTabId, useSlideDirection, JobakMark, Button } from "@/frontend/shared/ui";
 import { LiveKitSettingsPanel, SteelSettingsPanel, useLiveKitSettings } from "@/frontend/modules/ai-tools";
 import { ApifyTokenPanel, useApifyToken } from "@/frontend/modules/job-collection";
+import { useNotifications, useSaveNotificationSettings } from "@/frontend/modules/notifications";
 import { ConnectionPanel, ChooseScreen, KeyScreen, PROVIDER_INFO } from "@/frontend/modules/onboarding";
 import { cn } from "@/frontend/shared/lib";
 import { useAuthEnabled } from "@/frontend/shared/providers";
@@ -43,32 +43,6 @@ const TAB_LABEL: Record<TabId, string> = {
     account: "Account",
 };
 
-const NOTIFICATIONS = [
-    {
-        id: "strong",
-        label: "New strong matches",
-        hint: "When a job scores 80 or more for you.",
-        icon: Target,
-        example: { title: "3 new strong matches", body: "Frontend Engineer, Dubai · 92" },
-    },
-    {
-        id: "digest",
-        label: "Weekly digest",
-        hint: "A Monday summary of the week's best matches.",
-        icon: CalendarDays,
-        example: { title: "Your week in jobs", body: "41 new matches, 6 above 80" },
-    },
-    {
-        id: "status",
-        label: "Application reminders",
-        hint: "Nudges to follow up on applications that have gone quiet.",
-        icon: BellRing,
-        example: { title: "Time to follow up?", body: "No reply from Careem in 10 days" },
-    },
-] as const;
-
-type NotificationId = (typeof NOTIFICATIONS)[number]["id"];
-
 /**
  * Settings, in the onboarding's shape: numbered tabs across the top, the
  * open one as a large panel with a live companion beside it.
@@ -79,7 +53,8 @@ type NotificationId = (typeof NOTIFICATIONS)[number]["id"];
  *
  * The AI tab is real, in this order: the saved keys (switch, remove), the
  * provider, its model, its key, and one Save for the model and key together
- * (`useAiConnection`). Notifications are still a PREVIEW, kept in this page's state.
+ * (`useAiConnection`). Notifications is one saved switch, "New matching jobs"
+ * (the notifications module's hooks), shared with the bell.
  */
 export function SettingsPanels({
     accountId,
@@ -109,8 +84,12 @@ export function SettingsPanels({
     const { provider } = ai;
 
     // ── Notifications ──
-    const [notify, setNotify] = useState<Record<NotificationId, boolean>>({ strong: true, digest: true, status: false });
-    const onCount = Object.values(notify).filter(Boolean).length;
+    const notifications = useNotifications();
+    const saveNotifications = useSaveNotificationSettings();
+    // While a save is on its way, show what was asked for.
+    const newMatchesOn = saveNotifications.isPending
+        ? saveNotifications.variables.newMatches
+        : (notifications.data?.newMatches.enabled ?? true);
 
     const name = fullName ?? (authEnabled ? "Your account" : "Local owner");
 
@@ -133,7 +112,7 @@ export function SettingsPanels({
         },
         notifications: {
             title: "What should Jobak tell you about?",
-            description: "Pick the updates worth an email. Everything else stays on your dashboard.",
+            description: "Updates show on the bell at the top of your dashboard.",
         },
         account: {
             title: "Your account",
@@ -189,7 +168,7 @@ export function SettingsPanels({
                                     : "Optional",
                     },
                     { id: "web-research", label: TAB_LABEL["web-research"], summary: "Optional" },
-                    { id: "notifications", label: TAB_LABEL.notifications, summary: `${onCount} of ${NOTIFICATIONS.length} on` },
+                    { id: "notifications", label: TAB_LABEL.notifications, summary: notifications.data ? (newMatchesOn ? "On" : "Off") : "…" },
                     { id: "account", label: TAB_LABEL.account, summary: authEnabled ? (email ?? name) : "Local owner" },
                 ]}
             />
@@ -339,40 +318,39 @@ export function SettingsPanels({
                             {active === "web-research" && <SteelSettingsPanel accountId={accountId} />}
 
                             {active === "notifications" && (
-                                <ul className="space-y-3">
-                                    {NOTIFICATIONS.map((item, i) => {
-                                        const on = notify[item.id];
-                                        const Icon = item.icon;
-                                        return (
-                                            <li key={item.id} className="ob-rise" style={{ "--i": i } as CSSProperties}>
-                                                <label
-                                                    className={cn(
-                                                        "flex cursor-pointer items-center gap-4 rounded-card border p-4 transition-[background-color,border-color] duration-300",
-                                                        on ? "border-accent/45 bg-accent/6" : "border-border-standard bg-white/2 hover:border-border-strong",
-                                                    )}
-                                                >
-                                                    <span
-                                                        className={cn(
-                                                            "flex size-10 shrink-0 items-center justify-center rounded-control transition-colors duration-300",
-                                                            on ? "bg-accent/15 text-accent" : "bg-white/5 text-fg-tertiary",
-                                                        )}
-                                                    >
-                                                        <Icon className="size-5" />
-                                                    </span>
-                                                    <span className="min-w-0 flex-1">
-                                                        <span className="block text-[15px] font-medium text-fg-primary">{item.label}</span>
-                                                        <span className="mt-0.5 block text-[13px] leading-relaxed text-fg-tertiary">{item.hint}</span>
-                                                    </span>
-                                                    <Toggle
-                                                        label={item.label}
-                                                        on={on}
-                                                        onChange={(value) => setNotify((all) => ({ ...all, [item.id]: value }))}
-                                                    />
-                                                </label>
-                                            </li>
-                                        );
-                                    })}
-                                </ul>
+                                <div className="space-y-3">
+                                    <label
+                                        className={cn(
+                                            "ob-rise flex cursor-pointer items-center gap-4 rounded-card border p-4 transition-[background-color,border-color] duration-300",
+                                            newMatchesOn ? "border-accent/45 bg-accent/6" : "border-border-standard bg-white/2 hover:border-border-strong",
+                                        )}
+                                    >
+                                        <span
+                                            className={cn(
+                                                "flex size-10 shrink-0 items-center justify-center rounded-control transition-colors duration-300",
+                                                newMatchesOn ? "bg-accent/15 text-accent" : "bg-white/5 text-fg-tertiary",
+                                            )}
+                                        >
+                                            <Bell className="size-5" />
+                                        </span>
+                                        <span className="min-w-0 flex-1">
+                                            <span className="block text-[15px] font-medium text-fg-primary">New matching jobs</span>
+                                            <span className="mt-0.5 block text-[13px] leading-relaxed text-fg-tertiary">
+                                                When jobs that match your titles, places and work type arrive. Shown on the bell.
+                                            </span>
+                                        </span>
+                                        <Toggle
+                                            label="New matching jobs"
+                                            on={newMatchesOn}
+                                            onChange={(value) => saveNotifications.mutate({ newMatches: value })}
+                                        />
+                                    </label>
+                                    {saveNotifications.isError && (
+                                        <p role="alert" className="flex items-center gap-1.5 text-[13px] text-status-amber">
+                                            <CircleAlert className="size-3.5 shrink-0" /> {saveNotifications.error.message}
+                                        </p>
+                                    )}
+                                </div>
                             )}
 
                             {active === "account" && (
@@ -438,7 +416,7 @@ export function SettingsPanels({
                         {active === "ai" && <ConnectionPanel provider={provider} status={ai.status} />}
                         {active === "job-collection" && <JobCollectionPanel connected={apify.status === "saved"} />}
                         {active === "interview-practice" && <InterviewPracticePanel connected={livekit.status === "saved"} />}
-                        {active === "notifications" && <NotificationsPreview notify={notify} />}
+                        {active === "notifications" && <NotificationsPreview on={newMatchesOn} />}
                         {active === "account" && <AccountPanel name={name} fullName={fullName} email={email} authEnabled={authEnabled} />}
                     </div>
                 </aside>
@@ -603,47 +581,38 @@ function InterviewPracticePanel({ connected }: { connected: boolean }) {
     );
 }
 
-/** Example notifications, one per setting; switched-off ones fade back. */
-function NotificationsPreview({ notify }: { notify: Record<NotificationId, boolean> }) {
-    const on = Object.values(notify).filter(Boolean).length;
+/** What the bell shows when jobs arrive; faded when the switch is off. */
+function NotificationsPreview({ on }: { on: boolean }) {
     return (
         <Frame
-            pill="Examples"
+            pill="Example"
             icon={<BellRing className="size-3" strokeWidth={2.5} />}
-            title={on === 0 ? "A quiet inbox." : "Only what's worth it."}
-            body={on === 0 ? "No emails at all. Your matches still collect on the dashboard." : "This is the kind of email you'll get, and nothing more."}
+            title={on ? "New jobs, as they arrive." : "A quiet bell."}
+            body={
+                on
+                    ? "The bell lights up when jobs matching you are collected. Score them in Job matches."
+                    : "Nothing on the bell. Job matches still has every job; press Refresh to score new ones."
+            }
         >
-            <ul className="w-full max-w-sm space-y-3">
-                {NOTIFICATIONS.map((item, i) => {
-                    const isOn = notify[item.id];
-                    const Icon = item.icon;
-                    return (
-                        <li
-                            key={item.id}
-                            className={cn(
-                                "ob-rise flex items-start gap-3 rounded-[16px] border p-4 transition-[opacity,filter,translate] duration-500",
-                                isOn
-                                    ? "translate-x-0 border-white/10 bg-[#121415]/95 opacity-100"
-                                    : "translate-x-3 border-white/5 bg-[#121415]/60 opacity-35 grayscale",
-                            )}
-                            style={{ "--i": i } as CSSProperties}
-                        >
-                            <span className="flex size-9 shrink-0 items-center justify-center rounded-full border border-white/8 bg-[#16191a]">
-                                <JobakMark size={18} />
-                            </span>
-                            <span className="min-w-0 flex-1">
-                                <span className="flex items-center justify-between gap-2">
-                                    <span className="truncate text-[13px] font-medium text-fg-primary">{item.example.title}</span>
-                                    <span className="shrink-0 text-[11px] text-fg-quaternary">{isOn ? "now" : "off"}</span>
-                                </span>
-                                <span className="mt-0.5 flex items-center gap-1.5 truncate text-[12px] text-fg-tertiary">
-                                    <Icon className="size-3 shrink-0" /> {item.example.body}
-                                </span>
-                            </span>
-                        </li>
-                    );
-                })}
-            </ul>
+            <div
+                className={cn(
+                    "ob-rise flex w-full max-w-sm items-start gap-3 rounded-[16px] border p-4 transition-[opacity,filter,translate] duration-500",
+                    on ? "translate-x-0 border-white/10 bg-[#121415]/95 opacity-100" : "translate-x-3 border-white/5 bg-[#121415]/60 opacity-35 grayscale",
+                )}
+            >
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-full border border-white/8 bg-[#16191a]">
+                    <JobakMark size={18} />
+                </span>
+                <span className="min-w-0 flex-1">
+                    <span className="flex items-center justify-between gap-2">
+                        <span className="truncate text-[13px] font-medium text-fg-primary">12 new jobs match your titles</span>
+                        <span className="shrink-0 text-[11px] text-fg-quaternary">{on ? "now" : "off"}</span>
+                    </span>
+                    <span className="mt-0.5 flex items-center gap-1.5 truncate text-[12px] text-fg-tertiary">
+                        <Bell className="size-3 shrink-0" /> Frontend Engineer, Acme · Dubai
+                    </span>
+                </span>
+            </div>
         </Frame>
     );
 }

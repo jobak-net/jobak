@@ -58,7 +58,8 @@ export interface JobPreferences {
   /** Skills, tools or domains to look for in postings. */
   keywords: string[];
   jobTypes: JobType[];
-  seniority: Seniority | null;
+  /** The levels they're aiming for, in the order of the scale. Empty means any level. */
+  seniorities: Seniority[];
   /** The catalogue field the titles were picked from, if any. */
   field: string | null;
 }

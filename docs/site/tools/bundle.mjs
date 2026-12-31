@@ -45,13 +45,22 @@ function proseLines(text) {
 /**
  * GitHub's heading id: the heading's text, lower-cased, with everything but
  * letters, digits, spaces, hyphens and underscores removed, and spaces as
- * hyphens. A repeated id gets -1, -2… Keep in step with slug() in index.html.
+ * hyphens. A repeated id gets -1, -2… index.html has the same headingText() and
+ * slug(): heading-text.test.mjs runs both.
  */
-function headingText(raw) {
-  return raw
+export function headingText(raw) {
+  let text = raw
     .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
-    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
-    .replace(/<[^>]+>/g, "")
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1");
+
+  let prev;
+  do {
+    prev = text;
+    text = text.replace(/<[^<>]*>/g, "");
+  } while (text !== prev);
+
+  return text
+    .replace(/[<>]/g, "") // remove any bracket left after iterative tag stripping
     .replace(/[`*]/g, "")
     .trim();
 }

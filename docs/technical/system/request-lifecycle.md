@@ -106,6 +106,9 @@ sequenceDiagram
 | `GET /api/v1/applications` | required | — | — | `applications.list` | `loadApplications` (server) |
 | `PUT /api/v1/applications/[jobId]` | required | — | params `applicationParamsSchema`, body `applicationMoveSchema` | `applications.move` | `moveApplication` → `useMoveApplication` |
 | `DELETE /api/v1/applications/[jobId]` | required | — | params `applicationParamsSchema` | `applications.remove` | `removeApplication` → `useRemoveApplication` |
+| `GET /api/v1/notifications` | required | — | — | `notifications.get` | `fetchNotifications` → `useNotifications` (bell, Settings) |
+| `POST /api/v1/notifications/seen` | required | — | — | `notifications.seen` | `markNotificationsSeen` → `useMarkNotificationsSeen` |
+| `PUT /api/v1/notifications/settings` | required | — | body `notificationSettingsSchema` | `notifications.settings` | `saveNotificationSettings` → `useSaveNotificationSettings` |
 | `GET /api/v1/job-fields` | none | — | — | `jobCatalogue.listFields` | `loadOnboardingQuestions`, `loadPreferencesForm` (server) |
 | `GET /api/v1/job-titles` | required | `job-titles` 120/min | query `jobTitleSearchSchema` | `jobCatalogue.search` | `searchJobTitles` → `useJobTitleSearch` |
 | `GET /api/v1/job-board` | none | `job-board` 120/min per IP | query `jobBoardQuerySchema` | `jobBoard.list` | `loadJobBoard` (server) |

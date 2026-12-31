@@ -1,0 +1,5 @@
+# Every pull request asks for a review from the maintainers' accounts. With
+# "Require review from Code Owners" on (docs/technical/operations/repository-rules.md),
+# one of them approves before a merge. GitHub never counts an author's own
+# approval, so a pull request opened from one account is approved from the other.
+* @jobak-net @hamdyyemad

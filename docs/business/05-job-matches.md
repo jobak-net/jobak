@@ -55,6 +55,15 @@ Collecting jobs and scoring them are two separate jobs, and **neither runs insid
 | **Saved jobs** page | the same list, only bookmarked jobs |
 | **Apply** | opens the original listing in a new tab |
 
+## The bell
+
+The bell at the top of every dashboard page says how many jobs matching the member arrived since they last opened it, and lists the newest five (title, company, place), with a link here to score them with **Refresh**.
+
+- **Matching** means what this list means: their titles, places and work type. Nothing is scored in the background, so the bell says the jobs *match your titles*, never that they're strong matches.
+- A job they already have here (scored or bookmarked) isn't new.
+- Opening the bell marks them seen; the dot shows only when something is new. It checks every five minutes and when the tab comes back into view.
+- The first visit starts the count, so a new member isn't told about every job already collected. Switching notifications back on in Settings starts it again ([18](18-settings-and-account.md)).
+
 The dashboard's **Overview** holds a getting-started list: preferences set, connect your AI key, upload your CV (ticked once any AI tool has saved one), check your matches.
 
 ## Rules

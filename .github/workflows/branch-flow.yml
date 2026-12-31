@@ -1,0 +1,34 @@
+# A pull request into main comes from this repository's staging branch, never
+# straight from a feature branch or a fork: features land on staging first.
+# A required check on main only (docs/technical/operations/repository-rules.md).
+#
+# Its own workflow, limited to pull requests into main, so a pass on a
+# staging pull request can never stand in for it; and run on `edited` too,
+# because changing a pull request's base from staging to main is an edit,
+# which re-runs nothing else.
+
+name: Branch flow
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, edited]
+
+permissions: {}
+
+jobs:
+  branch-flow:
+    name: Branch flow
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Pull requests into main come from staging
+        env:
+          HEAD: ${{ github.event.pull_request.head.ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          if [ "$HEAD" != "staging" ] || [ "$HEAD_REPO" != "$GITHUB_REPOSITORY" ]; then
+            echo "::error::Pull requests into main come from this repository's staging branch. Open this one into staging instead."
+            exit 1
+          fi
+          echo "OK: $HEAD_REPO:$HEAD -> main"
