@@ -4,14 +4,14 @@ Jobs members find on Find jobs elsewhere go into `jobs` as `origin = 'member'`, 
 
 ## Removing a member's contributions
 
-Close them, don't delete them:
+Close them and mark them removed, don't delete them:
 
 ```sql
-UPDATE jobs SET is_active = false
+UPDATE jobs SET is_active = false, is_relevant = false
  WHERE contributed_by = '<users.id>' AND origin = 'member';
 ```
 
-Every reader already hides inactive jobs. Deleting would fail on any job someone bookmarked or was scored on: `user_job_matches.job_id` has no `ON DELETE CASCADE`. A job a collector also found has become `origin = 'collector'` and is left alone.
+Every reader already hides inactive jobs. `is_relevant = false` is what keeps them removed: sending the same link again refreshes a member job only while it is still relevant, so an expired job comes back and a removed one doesn't. Nor can the member who sent a removed job bring it back under another link or place: for them, the same title and company counts as a duplicate of it in any country (index from migration 036). Another member who finds the real listing isn't blocked; only the removed job's exact link is, for everyone. Links are stored without tracking parameters or a `#part`, so dressing one up differently doesn't help. A single job: the same, `WHERE apply_url = '<link>' AND origin = 'member'`. Deleting would fail on any job someone bookmarked or was scored on: `user_job_matches.job_id` has no `ON DELETE CASCADE`. A job a collector also found has become `origin = 'collector'` and is left alone.
 
 The member's id is in `users` (by email or Clerk id). Deleting the account keeps their jobs and sets `contributed_by` to null, so remove them first if that's the reason.
 

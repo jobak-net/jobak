@@ -110,7 +110,7 @@ When the feature is done, the owner's export `jobs-full-stack-developer.csv` (a 
 
 ### Removing a member's contributions
 
-`UPDATE jobs SET is_active = false WHERE contributed_by = '<user id>' AND origin = 'member';`: closing, not deleting, the same as expiry. Every reader already hides inactive jobs, and `user_job_matches.job_id` has no `ON DELETE CASCADE`, so deleting a job someone has bookmarked or scored would fail. Documented in `docs/technical/operations/`.
+`UPDATE jobs SET is_active = false, is_relevant = false WHERE contributed_by = '<user id>' AND origin = 'member';`: closing, not deleting. `is_relevant = false` marks it removed rather than expired, so the same link sent again doesn't reopen it (amended 2026-12-31 after a security review). Amended again the same day: a removed member job also counts as a duplicate by `dedupe_key`, in any country, for the member who sent it only, so they can't bring it back under another link or place, and it never blocks another member who finds the real listing (index on `(contributed_by, dedupe_key)` in migration 036), and contributed links are stored clean (`cleanLink`: lower-case host, no `#part`, no tracking parameters). Every reader already hides inactive jobs, and `user_job_matches.job_id` has no `ON DELETE CASCADE`, so deleting a job someone has bookmarked or scored would fail. Documented in `docs/technical/operations/`.
 
 ### Privacy and docs
 
