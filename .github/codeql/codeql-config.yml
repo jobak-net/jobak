@@ -1,0 +1,6 @@
+# CodeQL settings (security.yml). Third-party bundles vendored for the docs
+# portal are left out: they're minified copies of other projects (marked,
+# mermaid), updated by replacing the file, and only render our own docs.
+name: Jobak CodeQL config
+paths-ignore:
+  - docs/site/vendor/**

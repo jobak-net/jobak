@@ -139,3 +139,12 @@ test("researchCostLabel prices a run at half a cent a page", () => {
     assert.equal(researchCostLabel(3), "$0.015");
     assert.equal(researchCostLabel(1), "$0.005");
 });
+
+/** A JobPosting whose description is `html`, as the JSON-LD would carry it. */
+const posting = (html: string) =>
+    jobFieldsFrom(page({ jsonLd: [{ "@type": "JobPosting", title: "Dev", hiringOrganization: { name: "Acme" }, description: html }] })).posting;
+
+test("jobFieldsFrom decodes each entity once: an escaped entity stays as written", () => {
+    assert.equal(posting("Use &amp;lt;b&amp;gt; for bold &amp; more"), "Use &lt;b&gt; for bold & more");
+});
+

@@ -51,7 +51,7 @@ function headingText(raw) {
   return raw
     .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
     .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
-    .replace(/<[^>]+>/g, "")
+    .replace(/<[^<>]*>/g, "").replace(/[<>]/g, "") // tags, then any bracket left: no tag survives a nested one
     .replace(/[`*]/g, "")
     .trim();
 }

@@ -16,7 +16,19 @@
 import { cvDocumentHtml, parseCv, type CvLayout } from "./cv-layout";
 import { documentFileName, saveBlob, type DocumentMeta } from "./export-document";
 
-const RTL = /[֐-ࣿיִ-﷿ﹰ-﻿]/;
+/*
+ * Hebrew, Arabic, Syriac, Thaana, N'Ko… (U+0590–U+08FF) and the Hebrew and
+ * Arabic presentation forms (U+FB1D–U+FDFF, U+FE70–U+FEFF). Written as escapes:
+ * typed as characters, U+FB1D was saved decomposed (U+05D9 U+05B4), which
+ * turned the second range into U+05B4–U+FDFF and swept in CJK, Hangul and
+ * Devanagari.
+ */
+const RTL = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/;
+
+/** Whether a line is in a right-to-left script (Arabic, Hebrew, Syriac, Thaana…). */
+export function isRightToLeft(text: string): boolean {
+  return RTL.test(text);
+}
 
 /** pt → mm. */
 const MM = 0.3528;
@@ -135,7 +147,7 @@ export async function downloadCvDocx(text: string, meta: DocumentMeta): Promise<
   const layout: CvLayout = parseCv(text);
   const { AlignmentType, BorderStyle, Document, LevelFormat, Packer, Paragraph, Tab, TabStopPosition, TabStopType, TextRun } =
     await import("docx");
-  const rtl = RTL.test(text);
+  const rtl = isRightToLeft(text);
   const run = (value: string, options: { size: number; bold?: boolean; allCaps?: boolean; characterSpacing?: number }) =>
     new TextRun({ text: value, font: "Arial", rightToLeft: rtl, ...options });
   // Sizes in half-points: 10 pt is 20.
