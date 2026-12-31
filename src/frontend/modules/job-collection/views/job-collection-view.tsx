@@ -14,6 +14,7 @@ import { SitePicker } from "../components/site-picker";
 import { ACTORS } from "../config/actors";
 import { useActorPrices, useCollection } from "../hooks/use-collection";
 import { useScrollToResults } from "../hooks/use-scroll-to-results";
+import { contributionNote } from "../lib/contribution-note";
 import { useSearchForm } from "../hooks/use-search-form";
 import { planSites, totalEstimate } from "../lib/plans";
 
@@ -35,6 +36,7 @@ function Collector({ accountId, token, initialCountry }: { accountId: string; to
 
     const plans = planSites(form.runnable, form.search, livePrices);
     const estimate = totalEstimate(plans);
+    const note = contributionNote(collection.contributed);
     const creditLeft = collection.limits ? Math.max(0, collection.limits.limitUsd - collection.limits.usedUsd) : null;
 
     function run() {
@@ -92,6 +94,9 @@ function Collector({ accountId, token, initialCountry }: { accountId: string; to
                         {collection.collecting ? <Loader2 className="animate-spin" /> : <Play />}
                         {form.runnable.length > 0 ? `Run search, up to about $${estimate.toFixed(2)}` : "Run search"}
                     </Button>
+                    <p className="basis-full text-right text-[12px] text-fg-quaternary">
+                        Jobs you find are added to Jobak&apos;s shared job pool, so other members see them too. Your name isn&apos;t shown.
+                    </p>
                 </div>
             </div>
 
@@ -106,6 +111,7 @@ function Collector({ accountId, token, initialCountry }: { accountId: string; to
             {/* scroll-mt keeps the table's header clear of the dashboard's top bar when it scrolls into view. */}
             <div ref={results} className="scroll-mt-24">
                 <ResultsTable jobs={collection.jobs} title={collection.search?.title ?? form.title} />
+                {note && <p className="mt-3 text-[13px] text-fg-tertiary">{note}</p>}
             </div>
         </div>
     );

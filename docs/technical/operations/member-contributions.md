@@ -1,0 +1,34 @@
+# Member job contributions: operations
+
+Jobs members find on Find jobs elsewhere go into `jobs` as `origin = 'member'`, with `contributed_by` set to the member's `users.id` ([spec](../design-records/specs/2026-12-31-member-job-contributions.md), [flow 14](../../business/14-find-jobs-elsewhere.md)). There is no review screen; these are the operations.
+
+## Removing a member's contributions
+
+Close them, don't delete them:
+
+```sql
+UPDATE jobs SET is_active = false
+ WHERE contributed_by = '<users.id>' AND origin = 'member';
+```
+
+Every reader already hides inactive jobs. Deleting would fail on any job someone bookmarked or was scored on: `user_job_matches.job_id` has no `ON DELETE CASCADE`. A job a collector also found has become `origin = 'collector'` and is left alone.
+
+The member's id is in `users` (by email or Clerk id). Deleting the account keeps their jobs and sets `contributed_by` to null, so remove them first if that's the reason.
+
+## Seeing what came in
+
+```sql
+SELECT date_trunc('day', created_at) AS day, count(*) AS jobs, count(DISTINCT contributed_by) AS members
+  FROM jobs WHERE origin = 'member'
+ GROUP BY 1 ORDER BY 1 DESC LIMIT 14;
+```
+
+## Importing a search's CSV export
+
+`scripts/db/contribute-csv.ts` sends a Find jobs elsewhere CSV export through the same use case as the page (same rules, same duplicate checks), as a given member:
+
+```bash
+pnpm tsx scripts/db/contribute-csv.ts <file.csv> <users.id> "<catalogue title>" <country code> --yes
+```
+
+It reads `DATABASE_URL` like the app. Staging and production share one database, so this writes to production. Without `--yes` it only counts what it would send.

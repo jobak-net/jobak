@@ -5,9 +5,11 @@ import { useQueries } from "@tanstack/react-query";
 
 import { useGenericMutation, useGenericQuery } from "@/frontend/shared/api";
 
+import { useContributeJobs } from "../api/job-contributions.mutations";
 import { actorById } from "../config/actors";
 import { abortRun, actorPrice, datasetItems, getLimits, getRun, retryApify, startRun, type ActorPrice } from "../lib/apify-client";
 import { collectionReducer, initialCollection, isCollecting } from "../lib/collection-state";
+import { contributionFor } from "../lib/contribution-request";
 import { addHistory, readHistory, type HistoryEntry } from "../lib/history";
 import { mergeJobs } from "../lib/results";
 import { runCollection, type CollectionClient, type SitePlan } from "../lib/run-collection";
@@ -48,6 +50,11 @@ interface StartArgs {
  * One search across sites, run from this browser on the user's Apify
  * account (`runCollection`), with its rows, merged jobs, Stop, and the
  * searches remembered on this device.
+ *
+ * A new search also adds each site's jobs to Jobak's shared pool as that site
+ * finishes (the page says so before it starts). Reopening a saved search
+ * doesn't send them again. A contribution that fails is left alone: the
+ * member's own results don't depend on it.
  */
 export function useCollection(accountId: string, token: string) {
     const [state, dispatch] = useReducer(collectionReducer, initialCollection);
@@ -56,6 +63,9 @@ export function useCollection(accountId: string, token: string) {
     /** The running search's signals: Stop, and leaving the page. */
     const controllers = useRef<{ stop: AbortController; leave: AbortController } | null>(null);
     const [stopping, setStopping] = useState(false);
+    /** New jobs this search added to the shared pool. */
+    const [contributed, setContributed] = useState(0);
+    const { mutateAsync: contribute } = useContributeJobs();
 
     // Leaving the page (or the token being removed, which swaps in the lock) starts nothing new.
     // Runs already going finish on Apify and stay in history, so they can be reopened.
@@ -70,6 +80,7 @@ export function useCollection(accountId: string, token: string) {
             controllers.current = signals;
             setStopping(false);
             setSearch(nextSearch);
+            setContributed(0);
             const id = entryId ?? crypto.randomUUID();
             const startedAt = new Date().toISOString();
             const runs = sites.filter((site) => site.runId).map((site) => ({ site: site.entry.id, runId: site.runId! }));
@@ -88,6 +99,15 @@ export function useCollection(accountId: string, token: string) {
                     if (action.type === "started") {
                         runs.push({ site: action.site, runId: action.run.id });
                         setHistory(addHistory(accountId, { id, search: nextSearch, runs: [...runs], startedAt }));
+                    }
+                    if (action.type === "fetched" && !entryId) {
+                        const request = contributionFor(nextSearch, action.site, action.jobs);
+                        if (request) {
+                            contribute(request).then(
+                                (result) => setContributed((total) => total + result.added),
+                                () => {},
+                            );
+                        }
                     }
                 },
             });
@@ -127,6 +147,7 @@ export function useCollection(accountId: string, token: string) {
         start,
         resume,
         stop,
+        contributed,
         history,
         limits: limits.data ?? null,
     };

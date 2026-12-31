@@ -21,6 +21,9 @@ import { LegalProse, LegalSection, LegalUpdated } from "../components/legal-pros
  *  - Apify, Steel, LiveKit in the browser job-collection/lib/token-store.ts,
  *                                         ai-tools/shared/lib/steel-key-store.ts,
  *                                         interview-prep/lib/livekit-settings.ts
+ *  - jobs found with Apify, shared pool   job-collection/lib/contribution-request.ts,
+ *                                         backend job-contributions module
+ *                                         (jobs.contributed_by, 035)
  *  - feedback sent to the team's Telegram backend feedback module (notifier)
  *  - error reports to Sentry (EU)         shared/observability (scrubbing),
  *                                         instrumentation*.ts, sentry.*.config.ts
@@ -32,8 +35,9 @@ import { LegalProse, LegalSection, LegalUpdated } from "../components/legal-pros
  *
  * If any of those change, this page is part of the change. The 2026-12-27
  * additions (CVs, the AI tools, the browser tools, Telegram, AI assistants)
- * and the 2026-12-30 one (Sentry) are a draft awaiting the owner's legal
- * review: see the pre-production checklist.
+ * the 2026-12-30 one (Sentry) and the 2026-12-31 one (jobs found elsewhere
+ * going into the shared pool) are a draft awaiting the owner's legal review:
+ * see the pre-production checklist.
  */
 
 export function PrivacyView() {
@@ -208,8 +212,14 @@ export function PrivacyView() {
           <ul className="list-disc pl-5 space-y-1.5">
             <li>
               <strong className="text-foreground">Finding jobs elsewhere</strong>{" "}
-              uses your Apify account to search other job sites. The jobs it
-              finds stay in your browser.
+              uses your Apify account to search other job sites. The search
+              runs from your browser, and the jobs it finds are added to
+              Jobak&apos;s shared job pool, so other members see them too.
+              With them go the job title and country you searched for (not the
+              city). Your name is never shown with them. We keep a record of
+              which account added each job, only so we can remove them if
+              that&apos;s ever needed; deleting your account removes that link
+              and leaves the jobs.
             </li>
             <li>
               <strong className="text-foreground">Company research</strong> uses
@@ -223,8 +233,8 @@ export function PrivacyView() {
           </ul>
           <p>
             The keys for these services are kept in your browser and sent only
-            to that service. They never reach our servers, and we can&apos;t see
-            what you do with them. What those services do with your data is
+            to that service. They never reach our servers, and apart from the
+            jobs above, we can&apos;t see what you do with them. What those services do with your data is
             covered by your own agreement with them.
           </p>
         </LegalSection>

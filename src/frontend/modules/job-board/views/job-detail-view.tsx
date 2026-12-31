@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowUpRight, Banknote, Building2, Clock, MapPin, Wifi } from "lucide-react";
+import { ArrowUpRight, Banknote, Building2, Clock, MapPin, Users, Wifi } from "lucide-react";
 
 import { AudienceSwitch } from "@/frontend/modules/marketing";
 import { JsonLd } from "@/frontend/shared/components";
@@ -65,6 +65,7 @@ export function JobDetailView({ job }: { job: PublicJob }) {
             </Pill>
             {job.salary && <Pill icon={Banknote}>{job.salary}</Pill>}
             <Pill icon={Clock}>{formatPostedAt(job.postedAt)}</Pill>
+            {job.foundByMember && <Pill icon={Users}>Found by a member</Pill>}
           </div>
 
           <div className="flex flex-wrap items-center gap-3 mb-12">

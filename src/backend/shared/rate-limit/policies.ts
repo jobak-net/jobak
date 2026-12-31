@@ -25,6 +25,9 @@ export const RATE_LIMIT_POLICIES = {
     /** The public job board and its job pages: a page view is one call. */
     "job-board": { limit: 120, windowSeconds: 60, by: "ip" },
 
+    /** Members' Find jobs elsewhere results into the shared pool: one call per site searched (39 sites × a few searches an hour). */
+    "job-contributions": { limit: 120, windowSeconds: 3600, by: "user" },
+
     /** The jobs feed self-hosted installs import (up to 500 jobs a page): enough for an hourly import, too few to scrape the pool through us. */
     "jobs-feed": { limit: 30, windowSeconds: 60, by: "ip" },
 

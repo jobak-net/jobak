@@ -1,6 +1,6 @@
 # 06. Public job board
 
-`/jobs` is the one part of the job pool anyone can browse, with no account. It's Jobak's shop window: every filter is a real link that search engines can follow, and every job has its own shareable page.
+`/jobs` is the one part of the job pool anyone can browse, with no account. Signed out, it shows the jobs Jobak collects itself; signed in, also the jobs members found on [Find jobs elsewhere](14-find-jobs-elsewhere.md). It's Jobak's shop window: every filter is a real link that search engines can follow, and every job has its own shareable page.
 
 **Previous:** [05. Job matches](05-job-matches.md) · **Next:** [07. Talent directory](07-talent-directory.md) · [All flows](README.md)
 
@@ -50,6 +50,8 @@ flowchart TD
 A job's page shows the title, company, place, workplace, salary when known, when it was posted, tags and the full description. It never names the job platform the listing was collected from (owner's rule); **Apply** goes to the original listing. Its buttons go to the original listing and, when Jobak found them, the company's own careers page and LinkedIn.
 
 ## Rules
+
+- **Jobs members found are for members.** Signed out, they're left out of the board, which says how many match the same filters: "Members have found 140 more jobs. Sign in to see them.", linking to sign-in and back to the same view. Opening one's page signed out goes to sign-in, then back to the job. Signed in, they're listed like any job, marked "Found by a member". They're never in the LinkedIn posts, the self-hosters' feed or search engines' view.
 
 - **Only jobs fit to show.** A job appears when it is active, judged relevant, and has a public address. The rest of the pool stays private.
 - **The description is cleaned** on the server before it's shown, so a posting can't run scripts on Jobak's page.

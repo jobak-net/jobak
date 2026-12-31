@@ -1,6 +1,6 @@
 # 05. Job matches and saved jobs
 
-The member's ranked list of jobs: the reason most people come back. It's built from Jobak's shared pool of collected jobs, narrowed by their [preferences](03-job-preferences.md), and ranked by a match score where one exists.
+The member's ranked list of jobs: the reason most people come back. It's built from Jobak's shared pool of jobs, collected by Jobak or [found by members](14-find-jobs-elsewhere.md), narrowed by their [preferences](03-job-preferences.md), and ranked by a match score where one exists.
 
 **Previous:** [04. Connecting an AI provider](04-connecting-ai.md) · **Next:** [06. Public job board](06-public-job-board.md) · [All flows](README.md)
 
@@ -13,6 +13,7 @@ The member's ranked list of jobs: the reason most people come back. It's built f
 flowchart LR
     boards["Job boards and<br/>company career pages"]:::ext
     collect["Collectors<br/>(run outside the app)"]:::ext
+    members["Members' searches on<br/>Find jobs elsewhere (14)"]:::fe
     pool[("Shared job pool")]:::db
     scorer["Match scoring<br/>(runs outside the app)"]:::ext
     scores[("Scores per member")]:::db
@@ -22,6 +23,7 @@ flowchart LR
     sample["Sample jobs,<br/>marked as samples"]:::err
 
     boards --> collect --> pool
+    members --> pool
     pool --> scorer --> scores
     prefs --> pick
     pool --> pick

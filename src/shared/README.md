@@ -22,7 +22,7 @@ barrel could pull server code into the proxy.
 | `onboarding/` | The onboarding step rules, which the browser and the backend both run. |
 | `preferences/` | The search rules applied to preferences, on both sides. |
 | `referral/` | The referral cookie's name. |
-| `countries/` | The generated MENA country list (`scripts/countries/generate-countries.ts` writes it). |
+| `countries/` | The generated MENA country list (`scripts/countries/generate-countries.ts` writes it), and every country a job search can name (`COUNTRY_CODES`, `countryLabel`). |
 | `routes/` | The app's page URLs. |
 | `observability/` | Sentry's settings (`sentryOptions`, off without a DSN) and the scrubbing every report goes through (`scrubEvent`). |
 

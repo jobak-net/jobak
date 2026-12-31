@@ -14,7 +14,8 @@ import {
 import { jobLookupFrom, type JobLookup } from "../lib/job-lookup";
 
 /**
- * One page of the public board for `/jobs` (`GET /api/v1/job-board`).
+ * One page of the board for `/jobs` (`GET /api/v1/job-board`). The visitor's
+ * cookie goes with it, so a signed-in member also sees the jobs members found.
  *
  * Empty when it couldn't be read, as before: the page then says nothing
  * matches rather than failing. (`serverFetch` logs the failure.)
@@ -27,12 +28,13 @@ export async function loadJobBoard(query: JobBoardQuery): Promise<JobBoardPage> 
   const search = params.toString();
 
   const result = await serverFetch<JobBoardPage>(search ? `${JOB_BOARD_API_PATH}?${search}` : JOB_BOARD_API_PATH);
-  return result.kind === "ok" ? result.data : { jobs: [], total: 0 };
+  return result.kind === "ok" ? result.data : { jobs: [], total: 0, hiddenMemberJobs: 0 };
 }
 
 /**
- * One public job for `/jobs/[slug]` (`GET /api/v1/job-board/{slug}`): found,
- * gone (the API answered 404) or unavailable (`jobLookupFrom`).
+ * One job for `/jobs/[slug]` (`GET /api/v1/job-board/{slug}`): found, gone
+ * (404), members-only (401: a member found it, and the visitor isn't signed
+ * in) or unavailable (`jobLookupFrom`).
  *
  * `cache`d for the request: `generateMetadata` and the page both ask for it,
  * and should cost one API call, not two.

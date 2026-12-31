@@ -1,6 +1,6 @@
 import { firstText, isoDate, safeUrl } from "../../lib/read-fields";
 import type { ActorEntry, CollectedJob, SearchInput } from "../../types/catalogue";
-import { countryLabel } from "../country-codes";
+import { countryLabel } from "@/shared/countries";
 
 /** Where each value usually sits in job actors' output, most common first. */
 export interface JobPaths {

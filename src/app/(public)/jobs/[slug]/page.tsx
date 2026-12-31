@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 
-import { CLOSED_JOB_HREF, JobDetailView, jobPageMetadata } from "@/frontend/modules/job-board";
+import { CLOSED_JOB_HREF, JobDetailView, jobPageMetadata, signInHref } from "@/frontend/modules/job-board";
 import { loadJobBoardJob } from "@/frontend/modules/job-board/server";
 
-/** One job, readable by anyone: the page the LinkedIn posts point at. */
+/**
+ * One job: the page the LinkedIn posts point at. Anyone may read a job Jobak
+ * collected; a job a member found is for signed-in members.
+ */
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -34,6 +37,8 @@ export default async function PublicJobPage({ params }: PageProps) {
   // posts) land on the board with a note, not on a bare "not found". A
   // temporary redirect, since a re-collected job comes back under its slug.
   if (lookup.kind === "gone") redirect(CLOSED_JOB_HREF);
+  // A job a member found, opened signed out: sign in, then back to it.
+  if (lookup.kind === "members-only") redirect(signInHref(`/jobs/${slug}`));
   if (lookup.kind === "unavailable") notFound();
 
   return <JobDetailView job={lookup.job} />;
