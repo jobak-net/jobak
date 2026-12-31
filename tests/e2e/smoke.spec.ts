@@ -8,9 +8,16 @@ test("the owner gets from home to saved preferences", async ({ page }) => {
     await page.goto("/");
     await expect(page).toHaveTitle(/Jobak/);
 
-    // A new owner is sent from the dashboard to onboarding.
+    // A new browser sees the cookie notice. The journey never dismisses it, so
+    // it also proves the notice covers none of the buttons clicked below.
+    const cookieNotice = page.getByRole("region", { name: "Cookie notice" });
+    await expect(cookieNotice).toBeVisible();
+
+    // A new owner is sent from the dashboard to onboarding, where the notice
+    // stays out of the way of the bottom bar's buttons.
     await page.goto("/dashboard");
     await expect(page).toHaveURL(/\/onboarding/);
+    await expect(cookieNotice).toHaveCount(0);
 
     // 1. Location
     await page.getByRole("button", { name: "Egypt" }).click();
