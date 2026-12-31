@@ -61,6 +61,7 @@ flowchart LR
 - **n8n on Hugging Face** runs jobak.net's four workflows. Their JSON lives in the scraper repo (`n8n/`), because they only make sense with that scraper:
   - **Collect public**, every 15 minutes: `collect_targets_public(1)` → scrape → upsert.
   - **Collect private**, every 30 minutes: `collect_targets_private(60)` → scrape → upsert.
+  - Both upserts take over a link a member contributed first ([member contributions](../operations/member-contributions.md)): it becomes `origin = 'collector'` with no `contributed_by`, so the public board shows it too.
   - **Expire stale**, nightly at 03:00 UTC: `expire_stale_jobs(30)`.
   - **Alert**, every hour: `collection_alert()` → a Telegram message, sent through the scraper's `POST /api/alert`, when there's something to report ([alerts](#alerts)).
 
@@ -139,7 +140,7 @@ Contract: `src/shared/contracts/jobs-feed.ts`. Use case: `job-board/application/
 
 1. reads the local cursor;
 2. reads up to 10 pages of 500 from `JOBAK_FEED_URL` (default `https://jobak.net`);
-3. writes, in one statement: the job upserts on `apply_url`, the cursor move and a `collection_runs` row with collector `feed`.
+3. writes, in one statement: the job upserts on `apply_url`, the cursor move and a `collection_runs` row with collector `feed`. Like the collectors, an upsert takes over a link a local member contributed first.
 
 A self-hosted dashboard then shows that pool, scored with its own members' keys. Its rules are checked by [`tests/architecture/n8n-workflows.test.ts`](../../../tests/architecture/n8n-workflows.test.ts):
 
