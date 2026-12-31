@@ -5,7 +5,7 @@ import {
 } from "@/shared/contracts/job-board";
 import { categoryKeywords } from "@/shared/job-categories";
 
-import type { JobBoardRepository } from "../domain/job-board.repository";
+import type { JobBoardRepository, Viewer } from "../domain/job-board.repository";
 
 /**
  * The board's listings — `GET /api/v1/job-board`.
@@ -14,11 +14,14 @@ import type { JobBoardRepository } from "../domain/job-board.repository";
  * the end answers no jobs with the real total: collection runs continuously,
  * so a bookmarked `?page=9` goes stale on its own, and the page should say
  * "past the end" rather than "nothing matches".
+ *
+ * Signed out, jobs members found are left out and counted instead, so the
+ * board can say how many more there are behind sign-in.
  */
 export class ListJobBoardUseCase {
   constructor(private readonly board: JobBoardRepository) {}
 
-  execute(query: Required<JobBoardQuery>): Promise<JobBoardPage> {
+  execute(query: Required<JobBoardQuery>, viewer: Viewer): Promise<JobBoardPage> {
     return this.board.list(
       {
         region: query.region,
@@ -27,6 +30,7 @@ export class ListJobBoardUseCase {
         categoryKeywords: categoryKeywords(query.category) ?? [],
       },
       { limit: query.limit, offset: (query.page - 1) * query.limit },
+      viewer,
     );
   }
 }

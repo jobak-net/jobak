@@ -1,4 +1,4 @@
-import { countryLabel } from "../country-codes";
+import { countryLabel } from "@/shared/countries";
 import { defineActor, isoCodes, placeText } from "./define";
 
 const INDEED_COUNTRIES = isoCodes([

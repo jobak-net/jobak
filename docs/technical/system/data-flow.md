@@ -10,7 +10,7 @@ Where each kind of data comes from, where it is validated, transformed and store
 | [E2 Jobs and match scores](#e2-job-data-written-outside-the-app-read-by-it) | jobs: n8n + the scraper (**outside this repo**, as `jobak_collector`); scores: `ScoreMatchesUseCase` with the member's key | scraper sanitises; `sanitizeDescription` on read; scores parsed with Zod | `jobs`, `user_job_matches` | dashboard, matches, saved, public board, jobs feed |
 | [E3 AI keys](#e3-ai-provider-keys) | Settings / onboarding AI step | zod key shape, then the provider itself | `user_preferences.ai_keys_encrypted` (AES-256-GCM) | `clientForUser` → AI provider |
 | [E4 CVs and the applicant's name](#e4-cvs-and-the-applicants-name) | a file read in the browser, or pasted text | zod (`saveCvSchema`), DB check constraints | `user_cvs`, `user_preferences.applicant_name` | AI tools' CV pickers and prompts |
-| [E5 Browser-only integrations](#e5-browser-only-data-apify-livekit-and-steel) | the user's own Apify / LiveKit / Steel accounts | in the browser; company pages again by zod and the posting scan on the server | `localStorage` (credentials), `sessionStorage` (research results) | Apify API, LiveKit Cloud, Steel; company pages also ride along in AI tool requests |
+| [E5 Browser-only integrations](#e5-browser-only-data-apify-livekit-and-steel) | the user's own Apify / LiveKit / Steel accounts | in the browser; company pages again by zod and the posting scan on the server; jobs found by zod `jobContributionSchema` and the contribution rules | `localStorage` (credentials), `sessionStorage` (research results), `jobs` (jobs found, `origin = 'member'`) | Apify API, LiveKit Cloud, Steel; company pages also ride along in AI tool requests; jobs found reach the shared pool |
 | [E6 Public data](#e6-public-data-job-board-and-talent) | `jobs`, `user_profiles` | zod query/params | (read only) | `/jobs`, `/talent` |
 | [E7 Referrals](#e7-referral-attribution) | `/register?ref=<code>` | `isReferralCode` regex | cookie → `referrals` | `/dashboard/referrals` |
 
@@ -177,7 +177,7 @@ Files are parsed **in the browser**: the server only ever receives text. The tab
 
 ## E5. Browser-only data: Apify, LiveKit and Steel
 
-**Starts:** the user's own credentials, entered on the page. **Ends:** a third-party API. **Jobak's server never sees this data.**
+**Starts:** the user's own credentials, entered on the page. **Ends:** a third-party API. **Jobak's server never sees the credentials, or what the user does with Steel and LiveKit.** One exception, on purpose: the jobs Find jobs elsewhere finds are sent to the shared pool (below).
 
 <!-- diagram: data-browser-only -->
 ```mermaid
@@ -186,6 +186,7 @@ flowchart LR
         tok["Apify token → localStorage key per account<br/><i>job-collection/lib/token-store.ts</i>"]:::fe
         hist["Search history and site picks → localStorage<br/><i>job-collection/lib/history.ts</i>"]:::fe
         cli["apify-client.ts — fetch to api.apify.com/v2 only<br/>run through TanStack Query (useCollection, useApifyToken)"]:::fe
+        contrib["each site's jobs, new searches only<br/><i>lib/contribution-request.ts, useContributeJobs</i>"]:::fe
     end
     subgraph ip["Interview practice — /dashboard/interview-prep"]
         lk["LiveKit token server id + agent name → localStorage<br/><i>interview-prep/lib/livekit-settings.ts</i>"]:::fe
@@ -200,10 +201,13 @@ flowchart LR
     apify(["Apify API<br/>actors run on the user's account"]):::ext
     livekit(["LiveKit Cloud<br/>the user's agent"]):::ext
     steel(["Steel<br/>pages read on the user's account"]):::ext
+    contribApi["POST /api/v1/job-contributions (signed in, 120/hour)<br/>zod jobContributionSchema, catalogue title check<br/>ContributeJobsUseCase: drop no company · over 30 days · off-topic,<br/>skip duplicates (link, or job_dedupe_key + country)"]:::infra
+    jobs[("jobs, origin = 'member'<br/>contributed_by = the member")]:::db
     api["POST /api/v1/ai-tools/* with company: CompanyResearch<br/>zod companyResearchSchema (COMPANY_TEXT_MAX per tool)<br/>scanCompanyPages, fitCompanyToPrompt"]:::infra
 
     tok --> cli --> apify
     apify -- "datasets → results table, CSV" --> hist
+    apify -- "a site's jobs" --> contrib --> contribApi --> jobs
     lk --> sdk --> livekit
     livekit -- "transcript, evaluation tool call" --> pdf
     sk --> sc --> steel
@@ -213,9 +217,12 @@ flowchart LR
     classDef fe fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
     classDef ext fill:#ffedd5,stroke:#ea580c,color:#7c2d12
     classDef infra fill:#f3f4f6,stroke:#6b7280,color:#111827
+    classDef db fill:#dcfce7,stroke:#16a34a,color:#14532d
 ```
 
-Company research is the one browser-only integration whose output reaches Jobak's server: not the key, but the pages the user chose to keep, as the optional `company` field of the cover letter, CV tailor and HR email requests (`src/shared/contracts/company-research.ts`). The server treats them like a pasted posting: re-validated by zod, scanned for hidden instructions and planted words, and trimmed last page first to fit the AI's limit. Interview practice instead adds them to the job description sent to the user's own LiveKit agent. Feature guide: [company research](../features/company-research.md).
+Find jobs elsewhere sends the jobs it finds to the shared pool: as each site finishes, one `POST /api/v1/job-contributions` with that site's jobs (at most 100) and the search's catalogue title and country, never the token or the city. The server checks the title against `job_titles`, drops what doesn't belong, and inserts the rest as `origin = 'member'` with `contributed_by`, one statement per job in one transaction, never changing a collected job. Signed-in members see them everywhere; signed-out visitors never do (E6). Spec: [member job contributions](../design-records/specs/2026-12-31-member-job-contributions.md).
+
+Company research also reaches Jobak's server: not the key, but the pages the user chose to keep, as the optional `company` field of the cover letter, CV tailor and HR email requests (`src/shared/contracts/company-research.ts`). The server treats them like a pasted posting: re-validated by zod, scanned for hidden instructions and planted words, and trimmed last page first to fit the AI's limit. Interview practice instead adds them to the job description sent to the user's own LiveKit agent. Feature guide: [company research](../features/company-research.md).
 
 Apify and Steel are the documented exceptions to the "call `clientFetch`, never `fetch`" rule (AGENTS.md). The server's only role is the page loaders, which hand the account id (used to key `localStorage`) and a starting country or candidate name to the view.
 
@@ -225,7 +232,7 @@ Apify and Steel are the documented exceptions to the "call `clientFetch`, never 
 
 | | Job board (`/jobs`, `/jobs/[slug]`) | Talent (`/talent`) |
 |---|---|---|
-| Source | `jobs` joined with `companies`, `sources`, `regions`; only rows that are `is_active AND is_relevant` and have a `public_slug` (set by the `jobs_public_slug` trigger, migration `009`) | the `public_talent` **view** (migration `010`): `user_profiles` + `user_preferences`, each field shown only when its own toggle is on |
+| Source | `jobs` joined with `companies`, `sources`, `regions`; only rows that are `is_active AND is_relevant` and have a `public_slug` (set by the `jobs_public_slug` trigger, migration `009`); `origin = 'member'` rows only for a signed-in viewer (`auth: "optional"`), counted as `hiddenMemberJobs` otherwise, never in the feed | the `public_talent` **view** (migration `010`): `user_profiles` + `user_preferences`, each field shown only when its own toggle is on |
 | Repository | `PgJobBoardRepository.list / findBySlug` (`job-board/infrastructure/pg-job-board.repository.ts`) | `PgPublicTalentRepository` (`talent/infrastructure/pg-public-talent.repository.ts`) |
 | Validation | zod `jobBoardQuerySchema` (region, workplace, q, category, page, limit) / `jobSlugParamsSchema` | — |
 | Rate limit | `job-board` 120/min per IP | `talent` 60/min per IP |

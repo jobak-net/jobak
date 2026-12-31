@@ -3,8 +3,11 @@
  *
  * A literal list (not built from `Intl` at runtime) so it's the same in every
  * browser. Historic codes and uninhabited territories are left out. The
- * shared `@/shared/countries` list is the onboarding's 25 MENA markets; job
+ * generated `countries` list beside it is the onboarding's MENA markets; job
  * boards cover far more.
+ *
+ * Shared because both sides read it: Find jobs elsewhere offers these, and
+ * the job contributions API refuses a search country outside them.
  */
 export const COUNTRY_CODES: readonly string[] = [
     "AD", "AE", "AF", "AG", "AI", "AL", "AM", "AO", "AR", "AS", "AT", "AU", "AW", "AX", "AZ", "BA",

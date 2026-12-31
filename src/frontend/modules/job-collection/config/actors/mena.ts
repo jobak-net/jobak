@@ -1,4 +1,4 @@
-import { countryLabel } from "../country-codes";
+import { countryLabel } from "@/shared/countries";
 import { defineActor } from "./define";
 
 const GULF = ["AE", "SA", "QA", "KW", "BH", "OM"] as const;

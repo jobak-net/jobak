@@ -2,7 +2,7 @@
 
 import { History } from "lucide-react";
 
-import { countryLabel } from "../config/country-codes";
+import { countryLabel } from "@/shared/countries";
 import type { HistoryEntry } from "../lib/history";
 
 function ago(iso: string): string {

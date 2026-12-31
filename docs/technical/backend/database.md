@@ -86,7 +86,8 @@ flowchart LR
 | `PgBookmarkRepository` | `job-search/infrastructure/pg-bookmark.repository.ts` | — | `user_job_matches` upsert `is_bookmarked` |
 | `PgApplicationRepository` | `applications/infrastructure/pg-application.repository.ts` | `user_job_matches` ⨝ `jobs` (active or not) | `user_job_matches` upsert `application_stage`, `is_applied`, `applied_at`, `stage_changed_at` (and `is_bookmarked` for Saved / removal) |
 | `PgMatchScoringRepository` | `job-search/infrastructure/pg-match-scoring.repository.ts` | `match_candidate_jobs()` | `user_job_matches` multi-row upsert of scores (never `is_bookmarked` / `is_applied`) |
-| `PgJobBoardRepository` | `job-board/infrastructure/pg-job-board.repository.ts` | `jobs` ⨝ `companies`, `sources`, `regions` (active, relevant, with slug); the feed: all jobs by `(updated_at, id)` ⨝ `sources`, `regions` | — |
+| `PgJobBoardRepository` | `job-board/infrastructure/pg-job-board.repository.ts` | `jobs` ⨝ `companies`, `sources`, `regions` (active, relevant, with slug; `origin = 'member'` only signed in); the feed: collected jobs by `(updated_at, id)` ⨝ `sources`, `regions` | — |
+| `PgJobContributionsRepository` | `job-contributions/infrastructure/pg-job-contributions.repository.ts` | `regions`, `sources` (ids by code and name); open `jobs` by `dedupe_key` + `country_code`, and the sender's own removed jobs by `dedupe_key` | `jobs` insert `origin = 'member'`, one statement per job **in a transaction**; `ON CONFLICT (apply_url)` refreshes member rows only |
 | `PgJobCatalogueRepository` | `job-catalogue/infrastructure/pg-job-catalogue.repository.ts` | `job_fields`, `job_titles` (trigram search) | — |
 | `PgReferralRepository` | `referrals/infrastructure/referral.repository.ts` | `referrals` ⨝ `users` | `INSERT … SELECT … ON CONFLICT (referred_id) DO NOTHING` |
 | `PgFeedbackRepository` | `feedback/infrastructure/pg-feedback.repository.ts` | — | `feedback` insert |
@@ -98,7 +99,7 @@ flowchart LR
 
 ## G2. Tables and relationships
 
-**What it shows:** the tables the application reads or writes, with the columns that matter to it. Tables that only outside workflows use (`collection_runs`, `collection_cursor`, `feed_cursor`, `search_requests`, `user_marketing`, `waitlist`, `linkedin_post_cursor`) are left out. **Source:** migrations `001`–`034` (later `ALTER`s folded in).
+**What it shows:** the tables the application reads or writes, with the columns that matter to it. Tables that only outside workflows use (`collection_runs`, `collection_cursor`, `feed_cursor`, `search_requests`, `user_marketing`, `waitlist`, `linkedin_post_cursor`) are left out. **Source:** migrations `001`–`036` (later `ALTER`s folded in).
 
 <!-- diagram: db-erd -->
 ```mermaid
@@ -111,6 +112,7 @@ erDiagram
     users ||--o{ referrals : "referrer_id (cascade)"
     users ||--o| referrals : "referred_id unique (cascade)"
     users |o--o{ feedback : "user_id (set null)"
+    users |o--o{ jobs : "contributed_by (set null, 035)"
     jobs ||--o{ user_job_matches : "job_id"
     sources |o--o{ jobs : "source_id"
     regions |o--o{ jobs : "region_id"
@@ -169,6 +171,9 @@ erDiagram
         boolean is_active
         boolean is_relevant
         text public_slug UK "trigger-set"
+        text origin "collector | member (035)"
+        uuid contributed_by FK "member jobs only (035)"
+        text dedupe_key "generated: job_dedupe_key(title, company)"
         int source_id FK
         int region_id FK
         int company_id FK
@@ -250,7 +255,7 @@ The codebase uses three ways to keep writes consistent:
 
 | Mechanism | Where | Why |
 |---|---|---|
-| **Explicit transaction** (`transaction(fn)` in `backend/shared/database/client.ts`: `BEGIN` / `COMMIT`, `ROLLBACK` on throw, client always released) | `PgApplicantRepository.saveCv` only | insert-or-bump plus "keep only the newest N" must happen together, or two saves at once could leave more than N |
+| **Explicit transaction** (`transaction(fn)` in `backend/shared/database/client.ts`: `BEGIN` / `COMMIT`, `ROLLBACK` on throw, client always released) | `PgApplicantRepository.saveCv`; `PgJobContributionsRepository.add` | a CV's insert-or-bump plus "keep only the newest N" must happen together, or two saves at once could leave more than N; a site's jobs go in together, each checked against the ones before it, so a repeat in one request goes in once |
 | **Single-statement upserts** (`INSERT … ON CONFLICT`) | users, preferences, bookmarks, referrals, CV dedupe | a concurrent first request, or a retried webhook, can't fail on a unique index |
 | **Atomic SQL function** | `consume_rate_limit()` (`015_rate_limits.sql`) | count-or-start-window in one upsert, so concurrent calls can't all read the same count |
 | **JSONB key-level updates** | `PgAiSettingsRepository` (`ai_keys_encrypted \|\| jsonb_build_object(…)`, `- $2`) | two tabs saving different providers don't overwrite each other |
@@ -287,6 +292,9 @@ There is no Redis or other external cache. All caching is in-process memory or i
 | trigger `feedback_flood` → `feedback_flood_guard()` | `011` | raises `check_violation` past 5 submissions a minute in total. `PgFeedbackRepository` maps SQLSTATE `23514` to `TooManyRequestsError` (429) |
 | generated column `users.referral_code` | `019` | the referral claim joins on it; the app computes the same value with `referralCodeFor()` |
 | trigger `jobs_public_slug` → `set_job_public_slug()` | `009` | gives jobs the slugs the public board serves |
+| generated column `jobs.dedupe_key` → `job_dedupe_key(title, company)` | `035` | the contributions insert skips a job already open in the same country under another link; computed for collected rows too, with no change to the collectors |
+| index `idx_jobs_dedupe_removed_member` on `(contributed_by, dedupe_key)` for removed member jobs (`origin = 'member' AND NOT is_relevant`) | `036` | a removed member job counts as a duplicate for the member who sent it, so they can't send it back in under another link or place; other members are blocked from its exact link only |
+| `next_linkedin_posts(batch, max_age)` | `009`/`022`/`035` | not called by `src/`: the LinkedIn workflow's picks. Since 035, collected jobs only |
 | triggers `*_updated_at` → `set_updated_at()` | `001`, `006`, `010`, `014` | `users`, `user_preferences`, `companies`, `user_profiles` |
 | trigger `jobs_touch_updated_at`, index `idx_jobs_updated_at_id` | `027` | keeps `jobs.updated_at`, which the jobs feed orders and pages by |
 | `match_candidate_jobs(user, limit)` | `001`/`012` | `ScoreMatchesUseCase`'s candidates (`PgSearchStatsRepository` also copies its filters) |

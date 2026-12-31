@@ -51,6 +51,7 @@ From `policies.ts`:
 |---|---|---|---|
 | `feedback` | 3 / minute | user, else address | `POST /api/v1/feedback` (the database's flood guard stays as a backstop) |
 | `job-board` | 120 / minute | address | `GET /api/v1/job-board`, `GET /api/v1/job-board/[slug]` |
+| `job-contributions` | 120 / hour | user | `POST /api/v1/job-contributions` (one call per site a member searches) |
 | `talent` | 60 / minute | address | `GET /api/v1/talent` |
 | `job-titles` | 120 / minute | user | `GET /api/v1/job-titles` (search as you type) |
 | `referrals.claim` | 10 / minute | user, else address | `POST /api/v1/referrals/claim` |

@@ -7,7 +7,16 @@ import { FilterRow } from "../components/filter-row";
 import { JobCard } from "../components/job-card";
 import { JobSearch } from "../components/job-search";
 import { Pagination } from "../components/pagination";
-import { CATEGORY_OPTIONS, PAGE_SIZE, REGIONS, WORKPLACES, hrefFor, type BoardView } from "../lib/board-url";
+import {
+  CATEGORY_OPTIONS,
+  PAGE_SIZE,
+  REGIONS,
+  WORKPLACES,
+  hiddenJobsNote,
+  hrefFor,
+  signInHref,
+  type BoardView,
+} from "../lib/board-url";
 import { jobBoardJsonLd } from "../lib/job-json-ld";
 
 /**
@@ -26,12 +35,16 @@ export function JobBoardView({
   view,
   jobs,
   total,
+  hiddenMemberJobs,
 }: {
   view: BoardView;
   jobs: PublicJobCard[];
   total: number;
+  /** Signed out: jobs members found that match this view, behind sign-in. */
+  hiddenMemberJobs: number;
 }) {
   const { region, workplace, category, search, page } = view;
+  const membersNote = hiddenJobsNote(hiddenMemberJobs);
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const offset = (page - 1) * PAGE_SIZE;
 
@@ -125,6 +138,19 @@ export function JobBoardView({
           </span>
         )}
       </p>
+
+      {membersNote && (
+        <p className="mt-2 text-sm text-muted-foreground">
+          {membersNote}{" "}
+          <Link
+            href={signInHref(hrefFor({ region, workplace, category, q: search, page }))}
+            className="text-accent-text underline underline-offset-4 hover:text-foreground"
+          >
+            Sign in to see them
+          </Link>
+          .
+        </p>
+      )}
 
       {/*
         An out-of-range page is its own case. Collection runs continuously, so

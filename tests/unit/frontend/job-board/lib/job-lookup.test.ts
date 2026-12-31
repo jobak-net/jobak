@@ -20,5 +20,8 @@ test("any other failure is not proof the job is gone", () => {
         kind: "unavailable",
     });
     assert.deepEqual(jobLookupFrom(networkFailure()), { kind: "unavailable" });
-    assert.deepEqual(jobLookupFrom({ kind: "unauthorized", code: "unauthorized", message: "" }), { kind: "unavailable" });
+});
+
+test("a 401 means a job a member found, asked for signed out", () => {
+    assert.deepEqual(jobLookupFrom({ kind: "unauthorized", code: "unauthorized", message: "" }), { kind: "members-only" });
 });

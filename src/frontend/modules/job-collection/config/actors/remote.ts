@@ -1,4 +1,4 @@
-import { countryLabel } from "../country-codes";
+import { countryLabel } from "@/shared/countries";
 import { defineActor, placeText } from "./define";
 
 /** Remote work and startups. Remote boards list jobs by role, so they cover every country. */

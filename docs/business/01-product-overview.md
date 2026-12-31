@@ -59,7 +59,7 @@ There is no plan, no trial and no card. The costs that would normally fall on a 
 | Voice interview practice | the person's LiveKit account | LiveKit's own pricing |
 | Hosting, database, the job pool and its scoring | Jobak | — |
 
-Keys for AI are stored **encrypted** on Jobak's server. The Apify, LiveKit and Steel credentials never leave the person's browser.
+Keys for AI are stored **encrypted** on Jobak's server. The Apify, LiveKit and Steel credentials never leave the person's browser. The jobs a member finds with Apify go into the shared pool, for every signed-in member ([14](14-find-jobs-elsewhere.md)).
 
 ## What is live, and what is not yet
 

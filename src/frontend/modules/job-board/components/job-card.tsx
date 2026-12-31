@@ -1,9 +1,19 @@
 import Link from "next/link";
-import { Banknote, Clock, MapPin, Wifi } from "lucide-react";
+import { Banknote, Clock, MapPin, Users, Wifi } from "lucide-react";
 
 import type { PublicJobCard } from "@/shared/contracts/job-board";
 
 import { formatPostedAt } from "../lib/format-posted-at";
+
+/** Marks a job a member found on Find jobs elsewhere (shown only to signed-in members). */
+export function FoundByMember() {
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <Users className="w-3 h-3 shrink-0" />
+      Found by a member
+    </span>
+  );
+}
 
 /** One listing on the board, linking to its own page. */
 export function JobCard({ job }: { job: PublicJobCard }) {
@@ -45,9 +55,12 @@ export function JobCard({ job }: { job: PublicJobCard }) {
         )}
       </div>
 
-      <div className="flex items-center gap-2 mt-auto pt-4 text-xs text-muted-foreground/70">
-        <Clock className="w-3 h-3 shrink-0" />
-        {formatPostedAt(job.postedAt)}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-auto pt-4 text-xs text-muted-foreground/70">
+        <span className="inline-flex items-center gap-2">
+          <Clock className="w-3 h-3 shrink-0" />
+          {formatPostedAt(job.postedAt)}
+        </span>
+        {job.foundByMember && <FoundByMember />}
       </div>
     </Link>
   );

@@ -60,6 +60,11 @@ Each item says who can close it:
 - [ ] **config: `NEXT_PUBLIC_APP_ENV=production` on the production build**, set at build time: `NEXT_PUBLIC_*` values are fixed during `next build`. Nothing else lets search engines in, and unset means "don't index" (`src/frontend/shared/config/site.ts`).
 - [ ] **config: check after the first production deploy.** `curl https://jobak.net/robots.txt` should show `Allow: /` and `Sitemap: https://jobak.net/sitemap.xml`, `/sitemap.xml` should list the public pages, and the page should carry `<meta name="robots" content="index, follow">`. Staging should show the opposite, with an empty sitemap.
 
+### Member job contributions ([spec](../design-records/specs/2026-12-31-member-job-contributions.md))
+
+- [ ] **config: apply migration `035_member_job_contributions.sql`** to the shared database before the code that reads `jobs.origin` deploys. Additive; it rewrites `jobs` once, a few seconds.
+- [ ] **config: the collectors claim a job they also find.** In the n8n save step of "Jobak: collect private" and "collect public" (and the scraper repo's `n8n/` copies), add `origin = 'collector', contributed_by = NULL` to the `ON CONFLICT … DO UPDATE`, after 035 is applied.
+
 ### Legal
 
 - [ ] **decide: legal review of `/privacy` and `/terms`.** A draft dated 27 December 2026 added to `/privacy` (`privacy-view.tsx`):
@@ -69,6 +74,7 @@ Each item says who can close it:
       - AI assistants connected over MCP;
       - Sentry (EU) as a fifth processor, for error reports (30 December 2026);
       - "Cookies and browser storage": Clerk's sign-in cookies, `jobak_ref`, and what stays in the browser's own storage (31 December 2026).
+      - "Tools that run in your browser": the jobs Find jobs elsewhere finds now go into the shared job pool for other members, with the search title and country, never the member's name; Jobak keeps which account added them, to remove abuse (31 December 2026, [member job contributions](../design-records/specs/2026-12-31-member-job-contributions.md)).
 
       Review the whole page, not only the additions. It promises that material changes are emailed to account holders before they take effect: decide whether this draft is one. `/terms` is unchanged.
 - [x] **decide: a cookie banner.** Decided 31 December 2026: a one-line notice, not a consent prompt, because only essential cookies are set (Clerk's sign-in cookies and `jobak_ref`). It links to the policy's Cookies section and is remembered per browser (`src/frontend/modules/cookie-notice/`). Adding any analytics or tracking cookie means a consent prompt first, and raising `NOTICE_VERSION`.

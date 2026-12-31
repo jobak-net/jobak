@@ -9,10 +9,15 @@
  *
  *   GET /api/v1/job-board/{slug}
  *     200  PublicJob
+ *     401  { error }      a job a member found, asked for signed out
  *     404  { error }      no public job with that slug
  *
+ * Anyone may call both. Signed in, the pool also holds the jobs members found
+ * on Find jobs elsewhere (`foundByMember`); signed out, those are left out and
+ * only counted (`hiddenMemberJobs`).
+ *
  * Nothing per-user is ever part of it: no scores, no bookmarks, nothing about
- * who was shown what.
+ * who was shown what, and never who found a job.
  */
 
 export const JOB_BOARD_API_PATH = "/api/v1/job-board";
@@ -64,16 +69,20 @@ export interface PublicJob {
   companyWebsite: string | null;
   companyLinkedin: string | null;
   companyCareers: string | null;
+  /** Found by a member on Find jobs elsewhere, not by Jobak's collectors. Only ever true signed in. */
+  foundByMember: boolean;
 }
 
 /** Card-sized subset, for the board. */
 export type PublicJobCard = Pick<
   PublicJob,
-  "slug" | "title" | "company" | "location" | "workplace" | "salary" | "postedAt" | "tags"
+  "slug" | "title" | "company" | "location" | "workplace" | "salary" | "postedAt" | "tags" | "foundByMember"
 >;
 
 export interface JobBoardPage {
   jobs: PublicJobCard[];
   /** Matching jobs across every page, for the pager. */
   total: number;
+  /** Signed out: jobs members found that match the same filters, left out of `jobs` and `total`. 0 signed in. */
+  hiddenMemberJobs: number;
 }

@@ -6,7 +6,7 @@ import { Check, ExternalLink, Search } from "lucide-react";
 import { Input } from "@/frontend/shared/ui";
 import { cn } from "@/frontend/shared/lib";
 
-import { countryLabel } from "../config/country-codes";
+import { countryLabel } from "@/shared/countries";
 import { groupSites, type SiteGroup } from "../lib/site-selection";
 import type { ActorEntry } from "../types/catalogue";
 
