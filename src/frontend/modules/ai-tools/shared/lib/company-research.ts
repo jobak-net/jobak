@@ -148,16 +148,21 @@ function text(value: unknown): string {
     return typeof value === "string" ? value.trim() : "";
 }
 
+const ENTITIES: Record<string, string> = { nbsp: " ", amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'" };
+
+/**
+ * A posting's HTML as plain text. The result is only ever shown as text (a
+ * textarea, a prompt), never as HTML; still, tags are stripped until none is
+ * left (a tag split around another one comes back together once the inner one
+ * goes), and entities are decoded in one pass, so "&amp;lt;" stays "&lt;".
+ */
 function htmlToText(html: string): string {
-    return html
-        .replace(/<\s*(br|\/p|\/li|\/div|\/h\d)\b[^>]*>/gi, "\n")
-        .replace(/<[^>]*>/g, "")
-        .replace(/&nbsp;/g, " ")
-        .replace(/&amp;/g, "&")
-        .replace(/&lt;/g, "<")
-        .replace(/&gt;/g, ">")
-        .replace(/&quot;/g, '"')
-        .replace(/&#39;/g, "'");
+    let text = html.replace(/<\s*(br|\/p|\/li|\/div|\/h\d)\b[^>]*>/gi, "\n");
+    for (let previous = ""; previous !== text; ) {
+        previous = text;
+        text = text.replace(/<[^<>]*>/g, "");
+    }
+    return text.replace(/[<>]/g, "").replace(/&(nbsp|amp|lt|gt|quot|#39);/g, (_, name: string) => ENTITIES[name]!);
 }
 
 function fromPageTitle(title: string): { title: string; company: string } {
