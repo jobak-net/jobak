@@ -297,8 +297,9 @@ There is no Redis or other external cache. All caching is in-process memory or i
 | `next_linkedin_posts(batch, max_age)` | `009`/`022`/`035` | not called by `src/`: the LinkedIn workflow's picks. Since 035, collected jobs only |
 | triggers `*_updated_at` → `set_updated_at()` | `001`, `006`, `010`, `014` | `users`, `user_preferences`, `companies`, `user_profiles` |
 | trigger `jobs_touch_updated_at`, index `idx_jobs_updated_at_id` | `027` | keeps `jobs.updated_at`, which the jobs feed orders and pages by |
-| `match_candidate_jobs(user, limit)` | `001`/`012` | `ScoreMatchesUseCase`'s candidates (`PgSearchStatsRepository` also copies its filters) |
-| `new_matching_jobs(user, since)` | `034` | the bell's count: `match_candidate_jobs`' filter for jobs first seen (`created_at`) after `since` and not in the member's `user_job_matches`. The twin of 012: change one, change both (`tests/integration/database/notifications.test.ts` holds them to the same answer) |
+| `job_title_norm(text)`, `job_title_matches(title, wanted)` | `039` | the dashboard's title rule (`job-search/domain/title-match.ts`) in SQL, for the three below. `tests/support/title-match-cases.ts` holds the two to the same cases (`tests/integration/database/title-match.test.ts`) |
+| `match_candidate_jobs(user, limit)` | `001`/`012`/`039` | `ScoreMatchesUseCase`'s candidates (`PgSearchStatsRepository` also copies its filters). Since 039: `job_title_matches`, and a job with no workplace counts as on-site, as on the dashboard |
+| `new_matching_jobs(user, since)` | `034`/`039` | the bell's count: `match_candidate_jobs`' filter for jobs first seen (`created_at`) after `since` and not in the member's `user_job_matches`. The twin of 012: change one, change both (`tests/integration/database/notifications.test.ts` holds them to the same answer) |
 | view `public_talent` (`security_barrier`) | `010` | the talent directory: published profiles only, each field gated by its own toggle |
 | `CHECK` constraints | `020`, `021`, `024`, `025` | location shape, worldwide implies remote, `ai_models` shape, applicant name and CV bounds |
 

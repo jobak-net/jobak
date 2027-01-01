@@ -57,6 +57,32 @@ describe("notifications (034)", () => {
         assert.deepEqual(fresh, [match.id]);
     });
 
+    test("both use the dashboard's rules: its title match, and no workplace counts as on-site", async () => {
+        const saved = await call(savePreferences, {
+            method: "PUT",
+            path: "/api/v1/preferences",
+            body: {
+                ...VALID_PREFERENCES,
+                jobTitles: ["Frontend Engineer"],
+                location: { worldwide: false, countries: ["EG"] },
+                workModes: ["remote", "on-site"],
+            },
+        });
+        assert.equal(saved.status, 200);
+        const userId = await owner();
+        const frontEnd = await seedJob({ title: "Front-End Developer" });
+        const unknownWorkplace = await seedJob({ title: "Senior Frontend Developer", jobType: null });
+        await seedJob({ title: "Engineer" }); // the old reverse match: a bare "Engineer" is no "Frontend Engineer"
+        await seedJob({ title: "Backend Developer" });
+
+        const candidates = await getPool().query<{ id: string }>("SELECT id FROM match_candidate_jobs($1, 1000)", [userId]);
+        const fresh = await newIds(userId, "-infinity");
+
+        const expected = new Set([frontEnd.id, unknownWorkplace.id]);
+        assert.deepEqual(new Set(candidates.rows.map((row) => row.id)), expected, "the scorer's candidates");
+        assert.deepEqual(new Set(fresh), expected, "the bell's new jobs");
+    });
+
     test("only jobs first seen after since, newest first", async () => {
         await savePrefs();
         const userId = await owner();
