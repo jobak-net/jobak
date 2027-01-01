@@ -7,12 +7,12 @@ import type { SearchCriteria, SearchStepData, SourcesStepData } from "../domain/
 
 /*
  * Each filter as a boolean over `jobs j`, written to match
- * `match_candidate_jobs` (012) line for line. Parameters:
+ * `match_candidate_jobs` (012, rewritten in 039) line for line. Parameters:
  *   $1 titles TEXT[]   $2 countries TEXT[]   $3 worldwide BOOLEAN   $4 job types TEXT[]
  */
+// job_title_matches (039) is the dashboard's title rule in SQL.
 const TITLE_OK = `(cardinality($1::text[]) = 0 OR EXISTS (
-    SELECT 1 FROM unnest($1::text[]) AS t
-    WHERE j.title ILIKE '%' || t || '%' OR t ILIKE '%' || j.title || '%'))`;
+    SELECT 1 FROM unnest($1::text[]) AS t WHERE job_title_matches(j.title, t)))`;
 
 // Remote jobs and jobs with no known region pass, as in the matcher: the
 // remote-first boards rarely say where a job is, and dropping them here would
@@ -20,7 +20,9 @@ const TITLE_OK = `(cardinality($1::text[]) = 0 OR EXISTS (
 const LOCATION_OK = `($3::boolean OR cardinality($2::text[]) = 0 OR j.job_type = 'remote' OR j.region_id IS NULL
     OR EXISTS (SELECT 1 FROM regions r WHERE r.id = j.region_id AND r.country_code = ANY($2::text[])))`;
 
-const WORK_OK = `(cardinality($4::text[]) = 0 OR j.job_type = ANY($4::text[]))`;
+// A job with no workplace counts as on-site, as on the dashboard.
+const WORK_OK = `(cardinality($4::text[]) = 0 OR j.job_type = ANY($4::text[])
+    OR (j.job_type IS NULL AND 'onsite' = ANY($4::text[])))`;
 
 const params = (c: SearchCriteria) => [c.titles, c.countries, c.worldwide, c.jobTypes];
 

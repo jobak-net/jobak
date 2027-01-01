@@ -36,6 +36,7 @@ comment explains what it does and why; this table is just the map.
 | `033_titles_and_seniorities.sql` | Forward Deployed Engineer and AI Automation Engineer under Software Engineering; `user_preferences.seniorities` (several levels, empty = any), backfilled from `seniority`, which stays in step for code that still reads it until a later migration drops it. |
 | `034_notifications.sql` | In-app notifications: `notification_settings` (the "New matching jobs" switch and when the member last opened the bell, browser roles locked out) and `new_matching_jobs(user, since)`, the twin of `match_candidate_jobs` for jobs first seen after a time and not yet in the member's matches, with a plain `jobs(created_at)` index for it. |
 | `038_member_jobs_remote_workplace.sql` | Data only: member jobs with no workplace that came from a remote-only board (Himalayas, Remote OK, We Work Remotely, by link), say Remote / Worldwide / Anywhere, or are Wellfound jobs with no place are marked `remote`, so remote-only members see them. Safe to run again. |
+| `039_shared_title_match.sql` | `job_title_matches(title, wanted)`: the dashboard's title rule in SQL (developer = engineer, front end / back end / full stack folded, iOS / Android count as mobile, words match from the start of a word). `match_candidate_jobs` (the scorer) and `new_matching_jobs` (the bell) use it, and count a job with no workplace as on-site. Safe to run again. |
 
 ## Requirements
 
