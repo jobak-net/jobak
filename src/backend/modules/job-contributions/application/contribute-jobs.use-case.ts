@@ -40,7 +40,7 @@ export class ContributeJobsUseCase {
                 postedAt: postedDate(job.postedAt, now),
                 salary: job.salary || null,
                 countryCode: countryFromLocation(job.location, search.country),
-                jobType: workplaceOf(job),
+                jobType: workplaceOf(job, site),
                 site,
                 contributedBy: userId,
             }));

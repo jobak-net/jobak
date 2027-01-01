@@ -47,7 +47,19 @@ export function keepable(job: ContributedJob, searchTitle: string, now: Date): b
     return sharesTitleWord(searchTitle, job.title);
 }
 
-/** `remote` when the title or location says so; otherwise unknown (the board shows on-site). */
-export function workplaceOf(job: Pick<ContributedJob, "title" | "location">): "remote" | null {
-    return /\bremote\b/i.test(`${job.title} ${job.location ?? ""}`) ? "remote" : null;
+/** Boards that list remote jobs only, by their id in Find jobs elsewhere's catalogue. */
+const REMOTE_ONLY_SITES = new Set(["himalayas", "remote-ok", "we-work-remotely"]);
+
+/**
+ * `remote` when the job is: the title or location says so ("Remote",
+ * "Worldwide", "Anywhere"), the site lists remote jobs only, or it's a
+ * Wellfound job with no place (Wellfound is searched for remote jobs unless
+ * the member gave a city). Otherwise unknown, which the board and the
+ * dashboard show as on-site.
+ */
+export function workplaceOf(job: Pick<ContributedJob, "title" | "location">, site: string): "remote" | null {
+    if (/\b(remote|worldwide|anywhere)\b/i.test(`${job.title} ${job.location ?? ""}`)) return "remote";
+    if (REMOTE_ONLY_SITES.has(site)) return "remote";
+    if (site === "wellfound" && !job.location?.trim()) return "remote";
+    return null;
 }

@@ -7,7 +7,7 @@ export interface SeededJob {
 }
 
 export async function seedJob(
-    overrides: { title?: string; company?: string; jobType?: "remote" | "onsite" | "hybrid"; isActive?: boolean } = {},
+    overrides: { title?: string; company?: string; jobType?: "remote" | "onsite" | "hybrid" | null; isActive?: boolean } = {},
 ): Promise<SeededJob> {
     const { title = "Software Developer", company = "Acme", jobType = "remote", isActive = true } = overrides;
     const result = await getPool().query<{ id: string; public_slug: string }>(

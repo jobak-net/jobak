@@ -38,9 +38,27 @@ test("an off-topic job is dropped", () => {
 });
 
 test("remote when the title or location says so, else unknown", () => {
-    assert.equal(workplaceOf(job({ location: "Remote" })), "remote");
-    assert.equal(workplaceOf(job({ title: "Full Stack Developer (Remote)" })), "remote");
-    assert.equal(workplaceOf(job()), null);
+    assert.equal(workplaceOf(job({ location: "Remote" }), "linkedin"), "remote");
+    assert.equal(workplaceOf(job({ title: "Full Stack Developer (Remote)" }), "linkedin"), "remote");
+    assert.equal(workplaceOf(job(), "linkedin"), null);
+});
+
+test("a job listed as worldwide or anywhere is remote", () => {
+    assert.equal(workplaceOf(job({ location: "Worldwide" }), "yc-startups"), "remote");
+    assert.equal(workplaceOf(job({ location: "Anywhere" }), "yc-startups"), "remote");
+});
+
+test("every job on a remote-only board is remote", () => {
+    for (const site of ["himalayas", "remote-ok", "we-work-remotely"]) {
+        assert.equal(workplaceOf(job({ location: "Germany" }), site), "remote", site);
+    }
+});
+
+test("a Wellfound job without a place came from its remote search", () => {
+    assert.equal(workplaceOf(job({ location: null }), "wellfound"), "remote");
+    assert.equal(workplaceOf(job({ location: "  " }), "wellfound"), "remote");
+    assert.equal(workplaceOf(job({ location: "San Francisco" }), "wellfound"), null);
+    assert.equal(workplaceOf(job({ location: null }), "yc-startups"), null);
 });
 
 test("a posting date is read from ISO or from relative text", () => {

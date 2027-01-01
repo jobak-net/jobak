@@ -1,6 +1,9 @@
 /** How the database narrows the pool before titles are matched in memory. */
 export interface PoolFilter {
-    /** `jobs.job_type` values to keep; empty keeps every arrangement. */
+    /**
+     * `jobs.job_type` values to keep; empty keeps every arrangement. A job with
+     * none counts as `onsite`, as the board and the dashboard's card show it.
+     */
     workplaces: string[];
     /**
      * ISO country codes; empty means anywhere. Jobs with no known region stay

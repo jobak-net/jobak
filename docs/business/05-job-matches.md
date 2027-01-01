@@ -42,8 +42,8 @@ Collecting jobs and scoring them are two separate jobs, and **neither runs insid
 
 ## How the list is built
 
-1. Jobak takes the 400 newest active jobs that fit the member's **work modes** and, unless they chose anywhere in the world, their **countries**.
-2. It keeps those whose title matches one of the member's **job titles**, word by word: "Senior Backend Engineer, Payments" counts as a "Backend Engineer".
+1. Jobak takes the 400 newest active jobs that fit the member's **work modes** and, unless they chose anywhere in the world, their **countries**. A job whose work mode isn't known counts as on-site, as the job board shows it.
+2. It keeps those whose title matches one of the member's **job titles**, word by word: "Senior Backend Engineer, Payments" counts as a "Backend Engineer". "Developer" and "Engineer" count as the same word, and "Front-End", "Front End" and "Frontend" (likewise back end and full stack) are read alike, so a "Front-End Developer" counts as a "Frontend Engineer".
 3. It attaches the member's **score** (0–100) and the reasons for it, where the scorer has rated that job.
 4. It shows at most **100**, best score first.
 
