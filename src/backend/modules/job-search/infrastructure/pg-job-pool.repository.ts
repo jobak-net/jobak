@@ -42,7 +42,9 @@ export class PgJobPoolRepository implements JobPoolRepository {
                FROM jobs j
                LEFT JOIN sources s ON s.id = j.source_id
               WHERE j.is_active
-                AND (cardinality($1::text[]) = 0 OR j.job_type = ANY($1::text[]))
+                AND (cardinality($1::text[]) = 0
+                     OR j.job_type = ANY($1::text[])
+                     OR (j.job_type IS NULL AND 'onsite' = ANY($1::text[])))
                 AND (cardinality($2::text[]) = 0
                      OR j.region_id IS NULL
                      OR j.region_id IN (SELECT r.id FROM regions r WHERE r.country_code = ANY($2::text[])))

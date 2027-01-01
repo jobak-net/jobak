@@ -35,6 +35,7 @@ comment explains what it does and why; this table is just the map.
 | `032_application_stages.sql` | `user_job_matches.application_stage` (applied / interviewing / offer / closed, or NULL for saved) and `stage_changed_at`, for the applications tracker; a partial index on the board's rows. |
 | `033_titles_and_seniorities.sql` | Forward Deployed Engineer and AI Automation Engineer under Software Engineering; `user_preferences.seniorities` (several levels, empty = any), backfilled from `seniority`, which stays in step for code that still reads it until a later migration drops it. |
 | `034_notifications.sql` | In-app notifications: `notification_settings` (the "New matching jobs" switch and when the member last opened the bell, browser roles locked out) and `new_matching_jobs(user, since)`, the twin of `match_candidate_jobs` for jobs first seen after a time and not yet in the member's matches, with a plain `jobs(created_at)` index for it. |
+| `038_member_jobs_remote_workplace.sql` | Data only: member jobs with no workplace that came from a remote-only board (Himalayas, Remote OK, We Work Remotely, by link), say Remote / Worldwide / Anywhere, or are Wellfound jobs with no place are marked `remote`, so remote-only members see them. Safe to run again. |
 
 ## Requirements
 
