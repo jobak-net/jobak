@@ -248,9 +248,9 @@ flowchart TD
 flowchart LR
     uc["ListUserJobsUseCase.execute(userId)<br/><i>job-search/application/list-user-jobs.use-case.ts</i>"]:::logic
     prefs["PreferencesReader.get → getPreferencesModule().get<br/>no titles → return []"]:::logic
-    pool["PgJobPoolRepository.pool({ workplaces, countries, limit: 400 })<br/>jobs WHERE is_active, workplace and country filters"]:::db
+    pool["PgJobPoolRepository.pool({ workplaces, countries, limit: 400 })<br/>jobs WHERE is_active, workplace (none = onsite) and country filters"]:::db
     matches["PgJobPoolRepository.matches(userId)<br/>user_job_matches: score, scored_at, bookmark, reason"]:::db
-    filter["filter: title matches a wanted title<br/>(normalise, then every word longer than 2 chars)"]:::logic
+    filter["filter: titleMatches(job.title, wanted)<br/><i>job-search/domain/title-match.ts</i><br/>(normalise, fold front end / back end / full stack,<br/>then every word longer than 2 chars; engineer = developer)"]:::logic
     map["map to Job: merge score and bookmark,<br/>sanitizeDescription(html)<br/><i>src/backend/shared/html/sanitize-description.ts</i>"]:::logic
     sort["sort by score desc (unscored last), slice(0, 100)"]:::logic
     out(["Job[] — src/shared/contracts/jobs.ts"]):::logic

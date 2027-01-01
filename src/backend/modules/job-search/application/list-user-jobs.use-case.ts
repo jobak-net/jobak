@@ -3,6 +3,7 @@ import type { Job, Workplace } from "@/shared/contracts/jobs";
 
 import type { JobPoolRepository, UserMatch } from "../domain/job-pool.repository";
 import type { PreferencesReader } from "../domain/preferences-reader";
+import { titleMatches } from "../domain/title-match";
 
 /**
  * How much of the pool to consider before narrowing by title in memory.
@@ -64,10 +65,9 @@ export class ListUserJobsUseCase {
     ]);
 
     const matchByJob = new Map<string, UserMatch>(matches.map((m) => [m.jobId, m]));
-    const wanted = titles.map(normalise);
 
     return pool
-      .filter((job) => wanted.some((title) => titleMatches(normalise(job.title), title)))
+      .filter((job) => titles.some((title) => titleMatches(job.title, title)))
       .map((job) => {
         const match = matchByJob.get(job.id);
         return {
@@ -113,31 +113,6 @@ export class ListUserJobsUseCase {
       .sort((a, b) => (b.score ?? -1) - (a.score ?? -1))
       .slice(0, MAX_RESULTS);
   }
-}
-
-/** Lowercase, punctuation stripped, so "Mobile Engineer (iOS)" can match "mobile engineer ios". */
-function normalise(value: string): string {
-  return value
-    .toLowerCase()
-    .replace(/[^a-z0-9\s]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-/**
- * Whether a posting's title is the role the user asked for.
- *
- * Substring alone is too narrow — "Senior Backend Engineer, Payments" does not
- * contain "backend engineer" as a phrase once punctuation is stripped, but it is
- * plainly the same job. Requiring every significant word of the target instead
- * keeps that match and still rejects "Engineering Manager".
- */
-function titleMatches(jobTitle: string, target: string): boolean {
-  if (!target) return false;
-  if (jobTitle.includes(target)) return true;
-
-  const words = target.split(" ").filter((w) => w.length > 2);
-  return words.length > 0 && words.every((word) => jobTitle.includes(word));
 }
 
 /**

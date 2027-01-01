@@ -51,6 +51,24 @@ describe("job search", () => {
         assert.equal(found.type, null);
     });
 
+    test("a job with no workplace counts as on-site, as the board shows it", async () => {
+        const job = await seedJob({ title: "Senior Software Developer", jobType: null });
+
+        // Worldwide is remote-only (020), so on-site needs a country; the job has no region, which any country keeps.
+        const saved = await call(savePreferences, {
+            method: "PUT",
+            path: "/api/v1/preferences",
+            body: { ...VALID_PREFERENCES, location: { worldwide: false, countries: ["EG"] }, workModes: ["remote", "on-site"] },
+        });
+        assert.equal(saved.status, 200);
+        const onSite = await call<Job[]>(listJobs, { path: "/api/v1/jobs" });
+        assert.equal(onSite.body.find((j) => j.id === job.id)?.workplace, "onsite", "listed for someone open to on-site");
+
+        await call(savePreferences, { method: "PUT", path: "/api/v1/preferences", body: VALID_PREFERENCES });
+        const remoteOnly = await call<Job[]>(listJobs, { path: "/api/v1/jobs" });
+        assert.ok(!remoteOnly.body.some((j) => j.id === job.id), "hidden from someone who wants remote only");
+    });
+
     test("bookmarking an unknown job is 404 not-found", async () => {
         const id = "00000000-0000-4000-8000-000000000000";
         const response = await call<{ code: string }>(bookmark, {
