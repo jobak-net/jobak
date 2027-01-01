@@ -250,7 +250,7 @@ flowchart LR
     prefs["PreferencesReader.get → getPreferencesModule().get<br/>no titles → return []"]:::logic
     pool["PgJobPoolRepository.pool({ workplaces, countries, limit: 400 })<br/>jobs WHERE is_active, workplace (none = onsite) and country filters"]:::db
     matches["PgJobPoolRepository.matches(userId)<br/>user_job_matches: score, scored_at, bookmark, reason"]:::db
-    filter["filter: titleMatches(job.title, wanted)<br/><i>job-search/domain/title-match.ts</i><br/>(normalise, fold front end / back end / full stack,<br/>then every word longer than 2 chars; engineer = developer)"]:::logic
+    filter["filter: titleMatches(job.title, wanted)<br/><i>job-search/domain/title-match.ts</i><br/>(normalise, fold front end / back end / full stack,<br/>then every word longer than 2 chars starts a word;<br/>engineer = developer, mobile = iOS / Android;<br/>SQL twin job_title_matches, 039)"]:::logic
     map["map to Job: merge score and bookmark,<br/>sanitizeDescription(html)<br/><i>src/backend/shared/html/sanitize-description.ts</i>"]:::logic
     sort["sort by score desc (unscored last), slice(0, 100)"]:::logic
     out(["Job[] — src/shared/contracts/jobs.ts"]):::logic
