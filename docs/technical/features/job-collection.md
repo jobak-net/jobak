@@ -5,6 +5,12 @@
 account, straight from their browser**. Jobak's server never sees the Apify
 token, the search or the jobs found.
 
+Links to apify.com carry Jobak's Apify partner code, `?fpr=smr8by`, built in
+one place: `config/apify-links.ts`. That covers each actor's store page and
+step 1 of the token form, "Create a free Apify account". People who already
+have an account skip to step 2, the console (API & Integrations), which has
+no partner code.
+
 Design: [`docs/technical/design-records/specs/2026-11-24-apify-marketplace-design.md`](../design-records/specs/2026-11-24-apify-marketplace-design.md).
 Code: `src/frontend/modules/job-collection/`.
 
