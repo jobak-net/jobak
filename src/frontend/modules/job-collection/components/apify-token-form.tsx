@@ -8,6 +8,7 @@ import { cn } from "@/frontend/shared/lib";
 
 import { useApifyToken } from "../hooks/use-apify-token";
 import { ApifyError } from "../lib/apify-client";
+import { ApifySignupLink } from "./apify-signup-link";
 
 const CONSOLE_TOKENS_URL = "https://console.apify.com/settings/integrations";
 
@@ -70,15 +71,23 @@ export function ApifyTokenForm({
         <form onSubmit={submit} className="space-y-4">
             {variant === "full" ? (
                 <ol className="space-y-2 text-[13px] leading-relaxed text-fg-tertiary">
-                    <li>1. Open {consoleLink}.</li>
                     <li>
-                        2. Create a token. If you turn on &ldquo;Limit token permissions&rdquo;, it must still be able to read your account,
+                        1. <ApifySignupLink>Create a free Apify account</ApifySignupLink> ($5 of credit a month). Already have one? Go to step 2.
+                    </li>
+                    <li>2. Open {consoleLink}.</li>
+                    <li>
+                        3. Create a token. If you turn on &ldquo;Limit token permissions&rdquo;, it must still be able to read your account,
                         run actors and read their results; otherwise searches fail with &ldquo;not allowed&rdquo;.
                     </li>
-                    <li>3. Paste it here.</li>
+                    <li>4. Paste it here.</li>
                 </ol>
             ) : (
-                <p className="text-[13px] leading-relaxed text-fg-tertiary">Copy a token from {consoleLink} and paste it here.</p>
+                <ol className="space-y-1 text-[13px] leading-relaxed text-fg-tertiary">
+                    <li>
+                        1. <ApifySignupLink>Create a free Apify account</ApifySignupLink> ($5 of credit a month). Already have one? Go to step 2.
+                    </li>
+                    <li>2. Copy a token from {consoleLink} and paste it here.</li>
+                </ol>
             )}
             <Field label={label} htmlFor={`${id}-token`}>
                 <Input

@@ -1,5 +1,6 @@
 import { firstText, isoDate, safeUrl } from "../../lib/read-fields";
 import type { ActorEntry, CollectedJob, SearchInput } from "../../types/catalogue";
+import { apifyReferralUrl } from "../apify-links";
 import { countryLabel } from "@/shared/countries";
 
 /** Where each value usually sits in job actors' output, most common first. */
@@ -78,7 +79,7 @@ type Definition = Omit<ActorEntry, "storeUrl" | "readJob"> & {
 export function defineActor({ paths, readJob, ...definition }: Definition): ActorEntry {
     return {
         ...definition,
-        storeUrl: `https://apify.com/${definition.actorId}`,
+        storeUrl: apifyReferralUrl(definition.actorId),
         readJob: readJob ?? ((item) => readJobWith(item, paths)),
     };
 }

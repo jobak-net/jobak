@@ -43,7 +43,7 @@ export function ApifyGate({ accountId, children }: { accountId: string; children
                         <ApifyTokenForm accountId={accountId} variant="compact" />
                     ),
             }}
-            note="Kept in this browser only. Free Apify accounts get $5 of credit a month. You can remove it in Settings."
+            note="Kept in this browser only. You can remove it in Settings."
         >
             <CatalogueOverview />
         </LockedFeature>
